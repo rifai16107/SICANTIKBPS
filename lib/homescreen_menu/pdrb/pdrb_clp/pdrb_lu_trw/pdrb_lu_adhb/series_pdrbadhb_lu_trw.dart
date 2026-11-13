@@ -20,7 +20,7 @@ class _SeriesPdrbadhbLuTrw extends State<SeriesPdrbadhbLuTrw> {
     return Scaffold(
       appBar: AppBar(
         title: const Text(
-          'PDRB ADHB Menurut Lapangan Usaha',
+          'PDRB ADHB Menurut Lapus',
           style: TextStyle(fontSize: 16, color: Colors.white),
         ),
         backgroundColor: Colors.black,
@@ -41,143 +41,74 @@ class _SeriesPdrbadhbLuTrw extends State<SeriesPdrbadhbLuTrw> {
                         padding: const EdgeInsets.all(5),
                         alignment: Alignment.centerLeft,
                         child: const Text(
-                          "Kode Lapangan Usaha",
+                          "KODE LAPANGAN USAHA",
                           style: TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ),
                       Container(
-                        padding: const EdgeInsets.all(5),
+                        padding: const EdgeInsets.all(2),
                         alignment: Alignment.centerLeft,
                         child: const Text(
-                          "A = Pertanian, kehutanan, dan perikanan",
+                          "Sektor Primer:",
                           textAlign: TextAlign.justify,
+                          style: TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ),
                       Container(
-                        padding: const EdgeInsets.all(5),
+                        padding: const EdgeInsets.all(2),
                         alignment: Alignment.centerLeft,
-                        child: const Text(
-                          "B = Pertambangan dan penggalian",
+                        child: Text(
+                          'A = Pertanian, kehutanan, dan perikanan\n'
+                          'B = Pertambangan dan penggalian',
                           textAlign: TextAlign.justify,
                         ),
                       ),
+
                       Container(
-                        padding: const EdgeInsets.all(5),
+                        padding: const EdgeInsets.all(2),
                         alignment: Alignment.centerLeft,
                         child: const Text(
-                          "C = Industri",
+                          "Sektor Sekunder:",
                           textAlign: TextAlign.justify,
+                          style: TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ),
                       Container(
-                        padding: const EdgeInsets.all(5),
+                        padding: const EdgeInsets.all(2),
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'C = Industri\n'
+                          'D = Pengadaan listrik dan gas\n'
+                          'E = Pengadaan air, pengelolaan sampah/limbah dan daur ulang\n'
+                          'F = Konstruksi',
+                          textAlign: TextAlign.left,
+                        ),
+                      ),
+
+                      Container(
+                        padding: const EdgeInsets.all(2),
                         alignment: Alignment.centerLeft,
                         child: const Text(
-                          "D = Pengadaan listrik dan gas",
+                          "Sektor Tersier:",
                           textAlign: TextAlign.justify,
+                          style: TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ),
                       Container(
-                        padding: const EdgeInsets.all(5),
+                        padding: const EdgeInsets.all(2),
                         alignment: Alignment.centerLeft,
-                        child: const Text(
-                          "E = Pengadaan air, pengelolaan sampah/limbah dan daur ulang",
-                          textAlign: TextAlign.justify,
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.all(5),
-                        alignment: Alignment.centerLeft,
-                        child: const Text(
-                          "F = Konstruksi",
-                          textAlign: TextAlign.justify,
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.all(5),
-                        alignment: Alignment.centerLeft,
-                        child: const Text(
-                          "G = Perdagangan, reparasi mobil/motor",
-                          textAlign: TextAlign.justify,
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.all(5),
-                        alignment: Alignment.centerLeft,
-                        child: const Text(
-                          "H = Transportasi dan pergudangan",
-                          textAlign: TextAlign.justify,
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.all(5),
-                        alignment: Alignment.centerLeft,
-                        child: const Text(
-                          "I = Penyediaan akomodasi dan makan minum",
-                          textAlign: TextAlign.justify,
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.all(5),
-                        alignment: Alignment.centerLeft,
-                        child: const Text(
-                          "J = Informasi dan komunikasi",
-                          textAlign: TextAlign.justify,
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.all(5),
-                        alignment: Alignment.centerLeft,
-                        child: const Text(
-                          "K = Jasa keuangan dan asuransi",
-                          textAlign: TextAlign.justify,
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.all(5),
-                        alignment: Alignment.centerLeft,
-                        child: const Text(
-                          "L = Real estate",
-                          textAlign: TextAlign.justify,
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.all(5),
-                        alignment: Alignment.centerLeft,
-                        child: const Text(
-                          "M_N = Jasa perusahaan",
-                          textAlign: TextAlign.justify,
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.all(5),
-                        alignment: Alignment.centerLeft,
-                        child: const Text(
-                          "O = Adm pemerintahan, pertahanan, dam jaminan sosial wajib",
-                          textAlign: TextAlign.justify,
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.all(5),
-                        alignment: Alignment.centerLeft,
-                        child: const Text(
-                          "P = Jasa pendidikan",
-                          textAlign: TextAlign.justify,
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.all(5),
-                        alignment: Alignment.centerLeft,
-                        child: const Text(
-                          "Q = Jasa kesehatan dan kegiatan sosial",
-                          textAlign: TextAlign.justify,
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.all(5),
-                        alignment: Alignment.centerLeft,
-                        child: const Text(
-                          "R_S_T_U = Jasa lainnya",
+                        child: Text(
+                          'G = Perdagangan, reparasi mobil/motor\n'
+                          'H = Transportasi dan pergudangan\n'
+                          'I = Penyediaan akomodasi dan makan minum\n'
+                          'J = Informasi dan komunikasi\n'
+                          'K = Jasa keuangan dan asuransi\n'
+                          'L = Real estate\n'
+                          'M_N = Jasa perusahaan\n'
+                          'O = Adm pemerintahan, pertahanan, dam jaminan sosial wajib\n'
+                          'P = Jasa pendidikan\n'
+                          'Q = Jasa kesehatan dan kegiatan sosial\n'
+                          'R_S_T_U = Jasa lainnya',
                           textAlign: TextAlign.justify,
                         ),
                       ),

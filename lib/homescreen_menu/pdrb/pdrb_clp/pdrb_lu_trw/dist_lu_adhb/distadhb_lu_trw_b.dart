@@ -90,38 +90,38 @@ class _DistadhbLuTrwBState extends State<DistadhbLuTrwB> {
             return PageView.builder(
               itemCount: 1,
               itemBuilder: (context, index) {
-                String komponen1 = isipdrb[index = 16].komponen;
-                String komponen2 = isipdrb[index = 17].komponen;
-                String komponen3 = isipdrb[index = 18].komponen;
-                String komponen4 = isipdrb[index = 19].komponen;
+                String komponen1 = isipdrb[index = 20].komponen;
+                String komponen2 = isipdrb[index = 21].komponen;
+                String komponen3 = isipdrb[index = 22].komponen;
+                String komponen4 = isipdrb[index = 23].komponen;
 
                 //pdrb trw
-                String primer_dis_trw1 = isipdrb[index = 16].dis_trw1;
-                String sekunder_dis_trw1 = isipdrb[index = 17].dis_trw1;
-                String tersier_dis_trw1 = isipdrb[index = 18].dis_trw1;
-                String total_dis_trw1 = isipdrb[index = 19].dis_trw1;
+                String primer_dis_trw1 = isipdrb[index = 20].dis_trw1;
+                String sekunder_dis_trw1 = isipdrb[index = 21].dis_trw1;
+                String tersier_dis_trw1 = isipdrb[index = 22].dis_trw1;
+                String total_dis_trw1 = isipdrb[index = 23].dis_trw1;
 
-                String primer_dis_trw2 = isipdrb[index = 16].dis_trw2;
-                String sekunder_dis_trw2 = isipdrb[index = 17].dis_trw2;
-                String tersier_dis_trw2 = isipdrb[index = 18].dis_trw2;
-                String total_dis_trw2 = isipdrb[index = 19].dis_trw2;
+                String primer_dis_trw2 = isipdrb[index = 20].dis_trw2;
+                String sekunder_dis_trw2 = isipdrb[index = 21].dis_trw2;
+                String tersier_dis_trw2 = isipdrb[index = 22].dis_trw2;
+                String total_dis_trw2 = isipdrb[index = 23].dis_trw2;
 
-                String primer_dis_trw3 = isipdrb[index = 16].dis_trw3;
-                String sekunder_dis_trw3 = isipdrb[index = 17].dis_trw3;
-                String tersier_dis_trw3 = isipdrb[index = 18].dis_trw3;
-                String total_dis_trw3 = isipdrb[index = 19].dis_trw3;
+                String primer_dis_trw3 = isipdrb[index = 20].dis_trw3;
+                String sekunder_dis_trw3 = isipdrb[index = 21].dis_trw3;
+                String tersier_dis_trw3 = isipdrb[index = 22].dis_trw3;
+                String total_dis_trw3 = isipdrb[index = 23].dis_trw3;
 
-                String primer_dis_trw4 = isipdrb[index = 16].dis_trw4;
-                String sekunder_dis_trw4 = isipdrb[index = 17].dis_trw4;
-                String tersier_dis_trw4 = isipdrb[index = 18].dis_trw4;
-                String total_dis_trw4 = isipdrb[index = 19].dis_trw4;
+                String primer_dis_trw4 = isipdrb[index = 20].dis_trw4;
+                String sekunder_dis_trw4 = isipdrb[index = 21].dis_trw4;
+                String tersier_dis_trw4 = isipdrb[index = 22].dis_trw4;
+                String total_dis_trw4 = isipdrb[index = 23].dis_trw4;
 
-                String primer_dis_total = isipdrb[index = 16].dis_total;
-                String sekunder_dis_total = isipdrb[index = 17].dis_total;
-                String tersier_dis_total = isipdrb[index = 18].dis_total;
-                String dis_total = isipdrb[index = 19].dis_total;
+                String primer_dis_total = isipdrb[index = 20].dis_total;
+                String sekunder_dis_total = isipdrb[index = 21].dis_total;
+                String tersier_dis_total = isipdrb[index = 22].dis_total;
+                String dis_total = isipdrb[index = 23].dis_total;
 
-                String thn1 = isipdrb[index = 16].tahun;
+                String thn1 = isipdrb[index = 20].tahun;
 
                 return Scaffold(
                   body: Column(
@@ -901,7 +901,7 @@ class _DistadhbLuTrwBState extends State<DistadhbLuTrwB> {
                                         text:
                                             " Tahun " +
                                             thn1 +
-                                            ' Angka Sementara',
+                                            ' Angka Sangat Sementara',
                                         style: const TextStyle(
                                           fontSize: 11,
                                           fontFamily: 'Roboto',
