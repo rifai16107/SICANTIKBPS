@@ -62,7 +62,7 @@ class _hasilSKDContentState extends State<hasilSKDContent> {
                             padding: const EdgeInsets.all(5),
                             alignment: Alignment.centerLeft,
                             child: const Text(
-                              "Ketimpangan",
+                              "PST (Pelayanan Statistik Terpadu)",
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 color: Colors.blue,
@@ -75,7 +75,7 @@ class _hasilSKDContentState extends State<hasilSKDContent> {
                             child: Column(
                               children: [
                                 const Text(
-                                  "   Ukuran Tingkat Ketimpangan merupakan salah tolak ukur untuk melihat pemerataan tingkat kesejahteraan. Ukuran yang biasa digunakan untuk melihat tingkat ketimpangan atau pemerataan kesejahteraan diantaranya adalah distirbusi pendapatan menurut kriteria Bank Dunia  dan Angka Gini rasio (Koefisien Gini).",
+                                  "   PST (Pelayanan Statistik Terpadu) merupakan salah satu layanan yang disediakan oleh Badan Pusat Statistik untuk memberikan informasi statistik yang akurat dan terkini kepada pengguna jasa.",
                                   textAlign: TextAlign.justify,
                                 ),
                               ],
@@ -85,18 +85,18 @@ class _hasilSKDContentState extends State<hasilSKDContent> {
                             padding: const EdgeInsets.all(5),
                             alignment: Alignment.centerLeft,
                             child: const Text(
-                              "Distribusi Pendapatan Menurut Kriteria Bank Dunia",
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: Colors.blue,
-                              ),
+                              "Monitoring dan evaluasi pelayanan yang diselenggarakan BPS melalui PST perlu dilakukan guna meningkatkan kualitas data dan informasi statistik serta kualitas pelayanan yang diberikan. Salah satu upaya yang dilakukan BPS adalah menyelenggarakan Survei Kebutuhan Data (SKD)",
                             ),
                           ),
                           Container(
                             padding: const EdgeInsets.all(5),
                             alignment: Alignment.centerLeft,
                             child: const Text(
-                              "   Distribusi pendapatan menurut kriteria Bank Dunia membagi kelompok penduduk menjadi 3 kelompok, yaitu Desil ke- 4 yang merupakan 40 persen penduduk berpendapatan rendah, desil ke- 8 merupakan 40 persen penduduk berpendapatan sedang dan desil ke-10 merupakan 20 persen penduduk berpendapatan tinggi.",
+                              "Indikator yang diperoleh dari SKD ini diantaranya adalah: ",
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: Colors.blue,
+                              ),
                               textAlign: TextAlign.justify,
                             ),
                           ),
@@ -106,280 +106,15 @@ class _hasilSKDContentState extends State<hasilSKDContent> {
                             child: Column(
                               children: [
                                 const Text(
-                                  "   Untuk menghitung pendapatan penduduk pada desil ke-i dihitung dengan formula sebagai berikut:",
-                                  textAlign: TextAlign.justify,
-                                ),
-                                Image.asset(
-                                  './assets/images/modal/ketimpangan_modal.jpeg',
-                                  alignment: Alignment.center,
-                                  scale: 2,
-                                ),
-                                const Text(
-                                  "   Hasil penghitungan dari formula di atas digunakan untuk menghitung distribusi pendapatan berdasarkan kriteria bank dunia.",
-                                  textAlign: TextAlign.justify,
-                                ),
-                              ],
-                            ),
-                          ),
-                          //klasifikasi Kriteria bank dunia
-                          Container(
-                            padding: const EdgeInsets.all(5),
-                            alignment: Alignment.centerLeft,
-                            child: const Text(
-                              "Kriteria ketimpangan Bank Dunia :",
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: Colors.blue,
-                              ),
-                            ),
-                          ),
-                          Row(
-                            children: [
-                              Column(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.only(left: 5),
-                                    width: screenWidth * 0.97,
-                                    child: const Text(
-                                      "Tingkat ketimpangan pendapatan menurut Bank Dunia dapat dikategorikan menjadi tiga, yaitu:",
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                        //fontSize: 13,
-                                      ),
-                                      textAlign: TextAlign.left,
-                                    ),
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.only(
-                                      top: 5,
-                                      left: 9,
-                                    ),
-                                    width: screenWidth * 0.97,
-                                    child: const Text(
-                                      "Ketimpangan Tinggi, jika 40% penduduk berpendapatan rendah menerima lebih kecil dari 12% dari jumlah pendapatan",
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.normal,
-                                        fontSize: 13,
-                                      ),
-                                      textAlign: TextAlign.justify,
-                                    ),
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.only(
-                                      top: 5,
-                                      left: 9,
-                                    ),
-                                    width: screenWidth * 0.97,
-                                    child: const Text(
-                                      "Ketimpangan Sedang/Moderat/Menengah, jika 40% penduduk berpendapatan rendah menerima 12%-17% dari jumlah pendapatan",
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.normal,
-                                        fontSize: 13,
-                                      ),
-                                      textAlign: TextAlign.justify,
-                                    ),
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.only(
-                                      top: 5,
-                                      left: 9,
-                                    ),
-                                    width: screenWidth * 0.97,
-                                    child: const Text(
-                                      "Ketimpangan Rendah, jika 40% penduduk berpendapatan rendah menerima lebih dari 17% dari jumlah pendapatan",
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.normal,
-                                        fontSize: 13,
-                                      ),
-                                      textAlign: TextAlign.justify,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                          Container(
-                            padding: const EdgeInsets.only(top: 10, bottom: 5),
-                            alignment: Alignment.centerLeft,
-                            child: const Text(
-                              "Gini Rasio (Koefisien Gini Ratio)",
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: Colors.blue,
-                              ),
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.only(left: 5),
-                            alignment: Alignment.centerLeft,
-                            child: const Text(
-                              "   Ukuran lain yang biasa digunakan untuk mengukur tingkat ketimpangan adalah Angka Gini Rasio atau Koefisien Gini, angka ini berada pada rnage 0 - 1, semakin mendekati '0'  tingkat ketimpangan semakin rendah atau tingkat pemerataan kesejahteraan semakinbaik. Sementara mendekati '1' tingkat ketimpangan semakin tinggi atau tingkat pemerataan kesejahteraan semakini buruk.",
-                              textAlign: TextAlign.justify,
-                            ),
-                          ),
-
-                          Container(
-                            padding: const EdgeInsets.all(5),
-                            alignment: Alignment.centerLeft,
-                            child: Column(
-                              children: [
-                                const Text(
-                                  "   Sementara untuk menghitung Koefisien Gini Rasio dihitung dengan formula sebagai berikut:",
-                                  textAlign: TextAlign.justify,
-                                ),
-                                Image.asset(
-                                  './assets/images/modal/gini_modal.jpeg',
-                                  alignment: Alignment.center,
-                                  scale: 2,
+                                  '1. IPKP : Indeks Persepsi Kualitas Pelayanan (triwulanan)\n'
+                                  '2. IPAK : Indeks Persepsi Anti Korupsi (triwulanan)\n'
+                                  '3. IKK  : Indeks Kepuasaan Konsumen (tahunan)\n'
+                                  '4. IPAK : Indeks Persepsi Anti Korupsi (tahunan)',
                                 ),
                               ],
                             ),
                           ),
 
-                          //Klasifikasi Gini rasio
-                          Container(
-                            padding: const EdgeInsets.all(5),
-                            alignment: Alignment.centerLeft,
-                            child: const Text(
-                              "Beberapa kriteria ketimpangan berdasarkan Angka Gini Rasio diantaranya adalah sebagai berikut:",
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: Colors.blue,
-                              ),
-                            ),
-                          ),
-                          Row(
-                            children: [
-                              Column(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.only(left: 5),
-                                    width: screenWidth * 0.97,
-                                    child: const Text(
-                                      "Menurut Oshima, Kriteria Ketimpangan Berdasarkan Gini Rasio sebagai berikut:",
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 14,
-                                      ),
-                                      textAlign: TextAlign.left,
-                                    ),
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.only(left: 5),
-                                    width: screenWidth * 0.97,
-                                    child: const Text(
-                                      "1. Ketimpangan rendah jika Gini Rasio < 0,35",
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.normal,
-                                        fontSize: 13,
-                                      ),
-                                      textAlign: TextAlign.left,
-                                    ),
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.only(left: 5),
-                                    width: screenWidth * 0.97,
-                                    child: const Text(
-                                      "2. Ketimpangan sedang jika Gini Rasio 0,35 - 0,50",
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.normal,
-                                        fontSize: 13,
-                                      ),
-                                      textAlign: TextAlign.left,
-                                    ),
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.only(left: 5),
-                                    width: screenWidth * 0.97,
-                                    child: const Text(
-                                      "3. Ketimpangan tinggi jika Gini Rasio > 0,50",
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.normal,
-                                        fontSize: 13,
-                                      ),
-                                      textAlign: TextAlign.left,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                          Row(
-                            children: [
-                              Column(
-                                children: [
-                                  SizedBox(
-                                    height: screenHeight * 0.01,
-                                    width: screenWidth * 0.97,
-                                    child: const Text(
-                                      " ",
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.normal,
-                                        fontSize: 10,
-                                      ),
-                                      textAlign: TextAlign.left,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                          Row(
-                            children: [
-                              Column(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.only(left: 5),
-                                    width: screenWidth * 0.97,
-                                    child: const Text(
-                                      "Menurut Micahel Todaro (Ekonom Italia), Kriteria Ketimpangan Berdasarkan Gini Rasio sebagai berikut:",
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                        fontSize: 14,
-                                      ),
-                                      textAlign: TextAlign.left,
-                                    ),
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.only(left: 5),
-                                    width: screenWidth * 0.97,
-                                    child: const Text(
-                                      "1. Ketimpangan rendah jika Gini Rasio 0,20 - 0,35",
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.normal,
-                                        fontSize: 13,
-                                      ),
-                                      textAlign: TextAlign.left,
-                                    ),
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.only(left: 5),
-                                    width: screenWidth * 0.97,
-                                    child: const Text(
-                                      "2. Ketimpangan sedang jika Gini Rasio 0,36 - 0,49",
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.normal,
-                                        fontSize: 13,
-                                      ),
-                                      textAlign: TextAlign.left,
-                                    ),
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.only(left: 5),
-                                    width: screenWidth * 0.97,
-                                    child: const Text(
-                                      "3. Ketimpangan tinggi jika Gini Rasio 0,50 - 0,70",
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.normal,
-                                        fontSize: 13,
-                                      ),
-                                      textAlign: TextAlign.left,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
                           Row(
                             children: [
                               Column(
