@@ -1,13 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
-import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_lu_trw/lajuqq_lu_adhk/lajuadhkqq_lu_trw_1.dart';
 import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_lu_trw/lajuqq_lu_adhk/lajuadhkqq_lu_trw_a.dart';
 import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_lu_trw/lajuqq_lu_adhk/lajuadhkqq_lu_trw_b.dart';
+import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_lu_trw/lajuqq_lu_adhk/lajuadhkqq_lu_trw_c.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 class RepositoryLajuadhkLuTrw {
-  final _baseURL = 'https://bps-3301-asap.my.id/api/pdrb-trw-laju';
+  final _baseURL = 'https://bps-3301-asap.my.id/api/pdrb-trw-lapu17-laju';
 
   Future getData() async {
     try {
@@ -29,19 +29,19 @@ class RepositoryLajuadhkLuTrw {
 // ignore_for_file: non_constant_identifier_names
 class ModelLajuadhkLuTrw {
   final int id;
-  final String komponen;
+  final String sektor;
   final String tahun;
 
   ModelLajuadhkLuTrw({
     required this.id,
-    required this.komponen,
+    required this.sektor,
     required this.tahun,
   });
 
   factory ModelLajuadhkLuTrw.fromJson(Map<String, dynamic> json) {
     return ModelLajuadhkLuTrw(
       id: json['id'],
-      komponen: json['komponen'],
+      sektor: json['sektor'],
       tahun: json['tahun'],
     );
   }
@@ -73,9 +73,12 @@ class _BodyLajuadhkLuTrwState extends State<BodyLajuadhkLuTrw> {
             itemCount: 1,
             itemBuilder: (context, index) {
               //tahun 2019-2023
-              String thn0 = isipdrb[index = 15].tahun;
-              String thn1 = isipdrb[index = 19].tahun;
-              String thn2 = isipdrb[index = 23].tahun;
+              int tahun1 = int.parse(isipdrb[index = 0].tahun) - 2;
+              String thn1 = tahun1.toString();
+              int tahun2 = int.parse(isipdrb[index = 18].tahun) - 2;
+              String thn2 = '$tahun2*';
+              int tahun3 = int.parse(isipdrb[index = 36].tahun) - 2;
+              String thn3 = '$tahun3**';
 
               return DefaultTabController(
                 length: 3,
@@ -92,17 +95,17 @@ class _BodyLajuadhkLuTrwState extends State<BodyLajuadhkLuTrw> {
                       unselectedLabelColor: Colors.grey,
                       indicatorColor: Colors.orange,
                       tabs: [
-                        Tab(text: thn0),
                         Tab(text: thn1),
                         Tab(text: thn2),
+                        Tab(text: thn3),
                       ],
                     ),
                   ),
                   body: const TabBarView(
                     children: [
-                      LajuadhkLuTrw1(),
-                      LajuadhkLuTrwA(),
-                      LajuadhkLuTrwB(),
+                      LajuadhkqqLuTrwA(),
+                      LajuadhkqqLuTrwB(),
+                      LajuadhkqqLuTrwC(),
                     ],
                   ),
                 ),

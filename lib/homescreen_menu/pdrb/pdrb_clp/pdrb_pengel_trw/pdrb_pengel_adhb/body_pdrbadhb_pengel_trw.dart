@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 class RepositoryPdrbadhbPengelTrw {
-  final _baseURL = 'https://bps-3301-asap.my.id/api/pdrb-trw-pengel';
+  final _baseURL = 'https://bps-3301-asap.my.id/api/pdrb-trw-pengel-adhb';
 
   Future getData() async {
     try {
@@ -74,9 +74,13 @@ class _BodyPdrbadhbPengelTrwState extends State<BodyPdrbadhbPengelTrw> {
             itemCount: 1,
             itemBuilder: (context, index) {
               //tahun 2019-2023
-              String thn1 = isipdrb[index = 15].tahun;
-              String thn2 = isipdrb[index = 20].tahun;
-              String thn3 = isipdrb[index = 25].tahun;
+              int tahun1 = int.parse(isipdrb[index = 0].tahun) - 2;
+              String thn1 = tahun1.toString();
+              int tahun2 = int.parse(isipdrb[index = 7].tahun) - 2;
+              String thn2 = '$tahun2*';
+
+              int tahun3 = int.parse(isipdrb[index = 14].tahun) - 2;
+              String thn3 = '$tahun3**';
 
               return DefaultTabController(
                 length: 3,

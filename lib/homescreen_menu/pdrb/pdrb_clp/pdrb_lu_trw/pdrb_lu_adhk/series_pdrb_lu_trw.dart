@@ -152,6 +152,14 @@ class _SeriesPdrbLuTrw extends State<SeriesPdrbLuTrw> {
                     fontSize: 12,
                   ),
                 ),
+                Text(
+                  'geser kolom berisi data ke kiri untuk melihat isian kolom lainnya',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.normal,
+                    fontSize: 11,
+                  ),
+                ),
               ],
             ),
           ),

@@ -63,16 +63,16 @@ class ModelLajuadhkTrwLu {
   }
 }
 
-class LajuadhkLuTrwA extends StatefulWidget {
-  const LajuadhkLuTrwA({Key? key}) : super(key: key);
+class LajuadhkqqLuTrwA extends StatefulWidget {
+  const LajuadhkqqLuTrwA({Key? key}) : super(key: key);
 
   @override
-  State<LajuadhkLuTrwA> createState() => _LajuadhkLuTrwAState();
+  State<LajuadhkqqLuTrwA> createState() => _LajuadhkqqLuTrwAState();
 }
 
 RepositoryLajuadhkLuTrw repositoryLajuadhk = RepositoryLajuadhkLuTrw();
 
-class _LajuadhkLuTrwAState extends State<LajuadhkLuTrwA> {
+class _LajuadhkqqLuTrwAState extends State<LajuadhkqqLuTrwA> {
   @override
   Widget build(BuildContext context) {
     final screenHeight =
