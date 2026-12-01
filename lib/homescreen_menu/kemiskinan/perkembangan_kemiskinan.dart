@@ -54,36 +54,11 @@ class _PerkembanganKemiskinanState extends State<PerkembanganKemiskinan> {
             return ListView.builder(
               itemCount: 1,
               itemBuilder: (context, index) {
-                String th1 =
-                    (isikemiskinan[index = 0].created_at[0] +
-                            isikemiskinan[index = 0].created_at[1] +
-                            isikemiskinan[index = 0].created_at[2] +
-                            isikemiskinan[index = 0].created_at[3])
-                        .toString();
-                String th2 =
-                    (isikemiskinan[index = 1].created_at[0] +
-                            isikemiskinan[index = 1].created_at[1] +
-                            isikemiskinan[index = 1].created_at[2] +
-                            isikemiskinan[index = 1].created_at[3])
-                        .toString();
-                String th3 =
-                    (isikemiskinan[index = 2].created_at[0] +
-                            isikemiskinan[index = 2].created_at[1] +
-                            isikemiskinan[index = 2].created_at[2] +
-                            isikemiskinan[index = 2].created_at[3])
-                        .toString();
-                String th4 =
-                    (isikemiskinan[index = 3].created_at[0] +
-                            isikemiskinan[index = 3].created_at[1] +
-                            isikemiskinan[index = 3].created_at[2] +
-                            isikemiskinan[index = 3].created_at[3])
-                        .toString();
-                String th5 =
-                    (isikemiskinan[index = 4].created_at[0] +
-                            isikemiskinan[index = 4].created_at[1] +
-                            isikemiskinan[index = 4].created_at[2] +
-                            isikemiskinan[index = 4].created_at[3])
-                        .toString();
+                String th1 = isikemiskinan[index = 0].tahun.substring(0, 4);
+                String th2 = isikemiskinan[index = 0].tahun.substring(5, 9);
+                String th3 = isikemiskinan[index = 0].tahun.substring(10, 14);
+                String th4 = isikemiskinan[index = 0].tahun.substring(15, 19);
+                String th5 = isikemiskinan[index = 0].tahun.substring(20, 24);
 
                 double jpm1 = double.parse(isikemiskinan[index = 0].pddk_mskn);
                 double jpm2 = double.parse(isikemiskinan[index = 1].pddk_mskn);
@@ -771,7 +746,7 @@ class _PerkembanganKemiskinanState extends State<PerkembanganKemiskinan> {
                           primaryYAxis: NumericAxis(
                             majorGridLines: const MajorGridLines(width: 0),
                             minimum: 0,
-                            maximum: 500,
+                            //maximum: 500,
                             interval: 100,
                           ),
                           tooltipBehavior: tooltip,
@@ -954,15 +929,16 @@ class _PerkembanganKemiskinanState extends State<PerkembanganKemiskinan> {
                         ),
                       ),
                       SizedBox(
-                      child: const Text(
-                        " Sentuh legenda untuk mengaktifkan/non aktifkan series",
-                        style: TextStyle(
-                          fontSize: 9, fontStyle: FontStyle.italic,
-                          fontWeight: FontWeight.normal,
+                        child: const Text(
+                          " Sentuh legenda untuk mengaktifkan/non aktifkan series",
+                          style: TextStyle(
+                            fontSize: 9,
+                            fontStyle: FontStyle.italic,
+                            fontWeight: FontWeight.normal,
+                          ),
                         ),
                       ),
-                    ),
-                    const Divider(indent: 5, color: Colors.transparent),
+                      const Divider(indent: 5, color: Colors.transparent),
                     ],
                   ),
                 );

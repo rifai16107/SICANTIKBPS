@@ -20,10 +20,12 @@ class _GrafikMiskinKabKotState extends State<GrafikMiskinKabKot> {
 
   @override
   Widget build(BuildContext context) {
-    final screenHeight = MediaQuery.of(context).size.height -
+    final screenHeight =
+        MediaQuery.of(context).size.height -
         MediaQuery.of(context).padding.top -
         MediaQuery.of(context).padding.bottom;
-    final screenWidth = MediaQuery.of(context).size.width -
+    final screenWidth =
+        MediaQuery.of(context).size.width -
         MediaQuery.of(context).padding.left -
         MediaQuery.of(context).padding.right;
     return FutureBuilder(
@@ -113,7 +115,10 @@ class _GrafikMiskinKabKotState extends State<GrafikMiskinKabKot> {
               toString();
               data = [
                 _ChartData(
-                    kabkota1, p0_1, const Color.fromARGB(255, 207, 154, 38)),
+                  kabkota1,
+                  p0_1,
+                  const Color.fromARGB(255, 207, 154, 38),
+                ),
                 _ChartData(kabkota2, p0_2, const Color.fromRGBO(9, 0, 136, 1)),
                 _ChartData(kabkota3, p0_3, const Color.fromRGBO(9, 0, 136, 1)),
                 _ChartData(kabkota4, p0_4, const Color.fromRGBO(9, 0, 136, 1)),
@@ -123,59 +128,140 @@ class _GrafikMiskinKabKotState extends State<GrafikMiskinKabKot> {
                 _ChartData(kabkota8, p0_8, const Color.fromRGBO(9, 0, 136, 1)),
                 _ChartData(kabkota9, p0_9, const Color.fromRGBO(9, 0, 136, 1)),
                 _ChartData(
-                    kabkota10, p0_10, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota10,
+                  p0_10,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota11, p0_11, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota11,
+                  p0_11,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota12, p0_12, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota12,
+                  p0_12,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota13, p0_13, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota13,
+                  p0_13,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota14, p0_14, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota14,
+                  p0_14,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota15, p0_15, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota15,
+                  p0_15,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota16, p0_16, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota16,
+                  p0_16,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota17, p0_17, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota17,
+                  p0_17,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota18, p0_18, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota18,
+                  p0_18,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota19, p0_19, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota19,
+                  p0_19,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota20, p0_20, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota20,
+                  p0_20,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota21, p0_21, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota21,
+                  p0_21,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota22, p0_22, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota22,
+                  p0_22,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota23, p0_23, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota23,
+                  p0_23,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota24, p0_24, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota24,
+                  p0_24,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota25, p0_25, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota25,
+                  p0_25,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota26, p0_26, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota26,
+                  p0_26,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota27, p0_27, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota27,
+                  p0_27,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota28, p0_28, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota28,
+                  p0_28,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota29, p0_29, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota29,
+                  p0_29,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota30, p0_30, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota30,
+                  p0_30,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota31, p0_31, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota31,
+                  p0_31,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota32, p0_32, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota32,
+                  p0_32,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota33, p0_33, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota33,
+                  p0_33,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota34, p0_34, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota34,
+                  p0_34,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota35, p0_35, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota35,
+                  p0_35,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota36, p0_36, const Color.fromARGB(255, 243, 53, 243)),
+                  kabkota36,
+                  p0_36,
+                  const Color.fromARGB(255, 243, 53, 243),
+                ),
               ];
               tooltip = TooltipBehavior(enable: true);
 
@@ -183,58 +269,62 @@ class _GrafikMiskinKabKotState extends State<GrafikMiskinKabKot> {
                 height: screenHeight,
                 width: screenWidth,
                 child: SfCartesianChart(
-                    title: ChartTitle(
-                        text:
-                            'Tingkat Kemiskinan Kabupaten/Kota Di Jawa Tengah Tahun $th1',
-                        // Aligns the chart title to left
-                        alignment: ChartAlignment.center,
-                        textStyle: const TextStyle(
-                          color: Color.fromARGB(255, 10, 10, 10),
-                          fontFamily: 'Roboto',
-                          fontStyle: FontStyle.italic,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 11,
-                        )),
-                    primaryXAxis: CategoryAxis(
-                        majorGridLines: const MajorGridLines(width: 0),
-                        labelStyle: const TextStyle(
-                          color: Color.fromARGB(255, 12, 12, 12),
-                          fontFamily: 'Roboto',
-                          fontSize: 10,
-                          fontStyle: FontStyle.normal,
-                        )),
-                    legend: Legend(
-                        // Visibility of legend
+                  title: ChartTitle(
+                    text:
+                        'Tingkat Kemiskinan Kabupaten/Kota Di Jawa Tengah Tahun $th1',
+                    // Aligns the chart title to left
+                    alignment: ChartAlignment.center,
+                    textStyle: const TextStyle(
+                      color: Color.fromARGB(255, 10, 10, 10),
+                      fontFamily: 'Roboto',
+                      fontStyle: FontStyle.italic,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 11,
+                    ),
+                  ),
+                  primaryXAxis: CategoryAxis(
+                    majorGridLines: const MajorGridLines(width: 0),
+                    labelStyle: const TextStyle(
+                      color: Color.fromARGB(255, 12, 12, 12),
+                      fontFamily: 'Roboto',
+                      fontSize: 10,
+                      fontStyle: FontStyle.normal,
+                    ),
+                  ),
+                  legend: Legend(
+                    // Visibility of legend
+                    isVisible: true,
+                    textStyle: const TextStyle(fontSize: 11),
+                    toggleSeriesVisibility: true,
+                    position: LegendPosition.top,
+                  ),
+                  primaryYAxis: NumericAxis(
+                    majorGridLines: const MajorGridLines(width: 1),
+                    numberFormat: NumberFormat.decimalPattern('vi_VN'),
+                    minimum: 0,
+                    //maximum: 22,
+                    interval: 5,
+                  ),
+                  tooltipBehavior: tooltip,
+                  series: <CartesianSeries>[
+                    BarSeries<_ChartData, String>(
+                      dataSource: data,
+                      xValueMapper: (_ChartData data, _) => data.x,
+                      yValueMapper: (_ChartData data, _) => data.y,
+                      pointColorMapper: (_ChartData data, _) => data.color,
+                      // Sorting based on the specified field
+                      sortingOrder: SortingOrder.descending,
+                      sortFieldValueMapper: (_ChartData data, _) => data.y,
+                      dataLabelSettings: const DataLabelSettings(
+                        // Renders the data label
                         isVisible: true,
-                        textStyle: const TextStyle(
-                        fontSize: 11,
-                        ),
-                        toggleSeriesVisibility: true,
-                        position: LegendPosition.top),
-                    primaryYAxis: NumericAxis(
-                        majorGridLines: const MajorGridLines(width: 1),
-                        numberFormat: NumberFormat.decimalPattern('vi_VN'),
-                        minimum: 0,
-                        maximum: 22,
-                        interval: 5),
-                    tooltipBehavior: tooltip,
-                    series: <CartesianSeries>[
-                      BarSeries<_ChartData, String>(
-                        dataSource: data,
-                        xValueMapper: (_ChartData data, _) => data.x,
-                        yValueMapper: (_ChartData data, _) => data.y,
-                        pointColorMapper: (_ChartData data, _) => data.color,
-                        // Sorting based on the specified field
-                        sortingOrder: SortingOrder.descending,
-                        sortFieldValueMapper: (_ChartData data, _) => data.y,
-                        dataLabelSettings: const DataLabelSettings(
-                            // Renders the data label
-                            isVisible: true,
-                            textStyle: TextStyle(fontSize: 9)),
-                        name: 'Nilai P0 (Persentase Kemiskinan)',
-                        color: const Color.fromRGBO(9, 0, 136, 1),
+                        textStyle: TextStyle(fontSize: 9),
                       ),
-                    ]),
+                      name: 'Nilai P0 (Persentase Kemiskinan)',
+                      color: const Color.fromRGBO(9, 0, 136, 1),
+                    ),
+                  ],
+                ),
               );
             },
           );
@@ -242,10 +332,7 @@ class _GrafikMiskinKabKotState extends State<GrafikMiskinKabKot> {
         if (snapshot.hasError) {
           return const Text("Database Error");
         }
-        return const Center(
-            child: CircularProgressIndicator(
-          strokeWidth: 1,
-        ));
+        return const Center(child: CircularProgressIndicator(strokeWidth: 1));
       },
     );
   }

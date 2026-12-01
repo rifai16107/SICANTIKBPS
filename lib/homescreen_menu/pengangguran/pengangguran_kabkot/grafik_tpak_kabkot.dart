@@ -20,10 +20,12 @@ class _GrafikTpakKabkotState extends State<GrafikTpakKabkot> {
 
   @override
   Widget build(BuildContext context) {
-    final screenHeight = MediaQuery.of(context).size.height -
+    final screenHeight =
+        MediaQuery.of(context).size.height -
         MediaQuery.of(context).padding.top -
         MediaQuery.of(context).padding.bottom;
-    final screenWidth = MediaQuery.of(context).size.width -
+    final screenWidth =
+        MediaQuery.of(context).size.width -
         MediaQuery.of(context).padding.left -
         MediaQuery.of(context).padding.right;
     return FutureBuilder(
@@ -34,8 +36,10 @@ class _GrafikTpakKabkotState extends State<GrafikTpakKabkot> {
           return PageView.builder(
             itemCount: 1,
             itemBuilder: (context, index) {
-              String th1 =
-                  isipengangguranKabkot[index = 0].tahun.substring(20, 24);
+              String th1 = isipengangguranKabkot[index = 0].tahun.substring(
+                20,
+                24,
+              );
 
               String kabkota1 = isipengangguranKabkot[index = 0].kab_kota;
               String kabkota2 = isipengangguranKabkot[index = 1].kab_kota;
@@ -74,83 +78,122 @@ class _GrafikTpakKabkotState extends State<GrafikTpakKabkot> {
               String kabkota35 = isipengangguranKabkot[index = 34].kab_kota;
               String kabkota36 = isipengangguranKabkot[index = 35].kab_kota;
 
-              double tpak1 =
-                  double.parse(isipengangguranKabkot[index = 0].tpak_n5);
-              double tpak2 =
-                  double.parse(isipengangguranKabkot[index = 1].tpak_n5);
-              double tpak3 =
-                  double.parse(isipengangguranKabkot[index = 2].tpak_n5);
-              double tpak4 =
-                  double.parse(isipengangguranKabkot[index = 3].tpak_n5);
-              double tpak5 =
-                  double.parse(isipengangguranKabkot[index = 4].tpak_n5);
-              double tpak6 =
-                  double.parse(isipengangguranKabkot[index = 5].tpak_n5);
-              double tpak7 =
-                  double.parse(isipengangguranKabkot[index = 6].tpak_n5);
-              double tpak8 =
-                  double.parse(isipengangguranKabkot[index = 7].tpak_n5);
-              double tpak9 =
-                  double.parse(isipengangguranKabkot[index = 8].tpak_n5);
-              double tpak10 =
-                  double.parse(isipengangguranKabkot[index = 9].tpak_n5);
-              double tpak11 =
-                  double.parse(isipengangguranKabkot[index = 10].tpak_n5);
-              double tpak12 =
-                  double.parse(isipengangguranKabkot[index = 11].tpak_n5);
-              double tpak13 =
-                  double.parse(isipengangguranKabkot[index = 12].tpak_n5);
-              double tpak14 =
-                  double.parse(isipengangguranKabkot[index = 13].tpak_n5);
-              double tpak15 =
-                  double.parse(isipengangguranKabkot[index = 14].tpak_n5);
-              double tpak16 =
-                  double.parse(isipengangguranKabkot[index = 15].tpak_n5);
-              double tpak17 =
-                  double.parse(isipengangguranKabkot[index = 16].tpak_n5);
-              double tpak18 =
-                  double.parse(isipengangguranKabkot[index = 17].tpak_n5);
-              double tpak19 =
-                  double.parse(isipengangguranKabkot[index = 18].tpak_n5);
-              double tpak20 =
-                  double.parse(isipengangguranKabkot[index = 19].tpak_n5);
-              double tpak21 =
-                  double.parse(isipengangguranKabkot[index = 20].tpak_n5);
-              double tpak22 =
-                  double.parse(isipengangguranKabkot[index = 21].tpak_n5);
-              double tpak23 =
-                  double.parse(isipengangguranKabkot[index = 22].tpak_n5);
-              double tpak24 =
-                  double.parse(isipengangguranKabkot[index = 23].tpak_n5);
-              double tpak25 =
-                  double.parse(isipengangguranKabkot[index = 24].tpak_n5);
-              double tpak26 =
-                  double.parse(isipengangguranKabkot[index = 25].tpak_n5);
-              double tpak27 =
-                  double.parse(isipengangguranKabkot[index = 26].tpak_n5);
-              double tpak28 =
-                  double.parse(isipengangguranKabkot[index = 27].tpak_n5);
-              double tpak29 =
-                  double.parse(isipengangguranKabkot[index = 28].tpak_n5);
-              double tpak30 =
-                  double.parse(isipengangguranKabkot[index = 29].tpak_n5);
-              double tpak31 =
-                  double.parse(isipengangguranKabkot[index = 30].tpak_n5);
-              double tpak32 =
-                  double.parse(isipengangguranKabkot[index = 31].tpak_n5);
-              double tpak33 =
-                  double.parse(isipengangguranKabkot[index = 32].tpak_n5);
-              double tpak34 =
-                  double.parse(isipengangguranKabkot[index = 33].tpak_n5);
-              double tpak35 =
-                  double.parse(isipengangguranKabkot[index = 34].tpak_n5);
-              double tpak36 =
-                  double.parse(isipengangguranKabkot[index = 35].tpak_n5);    
+              double tpak1 = double.parse(
+                isipengangguranKabkot[index = 0].tpak_n5,
+              );
+              double tpak2 = double.parse(
+                isipengangguranKabkot[index = 1].tpak_n5,
+              );
+              double tpak3 = double.parse(
+                isipengangguranKabkot[index = 2].tpak_n5,
+              );
+              double tpak4 = double.parse(
+                isipengangguranKabkot[index = 3].tpak_n5,
+              );
+              double tpak5 = double.parse(
+                isipengangguranKabkot[index = 4].tpak_n5,
+              );
+              double tpak6 = double.parse(
+                isipengangguranKabkot[index = 5].tpak_n5,
+              );
+              double tpak7 = double.parse(
+                isipengangguranKabkot[index = 6].tpak_n5,
+              );
+              double tpak8 = double.parse(
+                isipengangguranKabkot[index = 7].tpak_n5,
+              );
+              double tpak9 = double.parse(
+                isipengangguranKabkot[index = 8].tpak_n5,
+              );
+              double tpak10 = double.parse(
+                isipengangguranKabkot[index = 9].tpak_n5,
+              );
+              double tpak11 = double.parse(
+                isipengangguranKabkot[index = 10].tpak_n5,
+              );
+              double tpak12 = double.parse(
+                isipengangguranKabkot[index = 11].tpak_n5,
+              );
+              double tpak13 = double.parse(
+                isipengangguranKabkot[index = 12].tpak_n5,
+              );
+              double tpak14 = double.parse(
+                isipengangguranKabkot[index = 13].tpak_n5,
+              );
+              double tpak15 = double.parse(
+                isipengangguranKabkot[index = 14].tpak_n5,
+              );
+              double tpak16 = double.parse(
+                isipengangguranKabkot[index = 15].tpak_n5,
+              );
+              double tpak17 = double.parse(
+                isipengangguranKabkot[index = 16].tpak_n5,
+              );
+              double tpak18 = double.parse(
+                isipengangguranKabkot[index = 17].tpak_n5,
+              );
+              double tpak19 = double.parse(
+                isipengangguranKabkot[index = 18].tpak_n5,
+              );
+              double tpak20 = double.parse(
+                isipengangguranKabkot[index = 19].tpak_n5,
+              );
+              double tpak21 = double.parse(
+                isipengangguranKabkot[index = 20].tpak_n5,
+              );
+              double tpak22 = double.parse(
+                isipengangguranKabkot[index = 21].tpak_n5,
+              );
+              double tpak23 = double.parse(
+                isipengangguranKabkot[index = 22].tpak_n5,
+              );
+              double tpak24 = double.parse(
+                isipengangguranKabkot[index = 23].tpak_n5,
+              );
+              double tpak25 = double.parse(
+                isipengangguranKabkot[index = 24].tpak_n5,
+              );
+              double tpak26 = double.parse(
+                isipengangguranKabkot[index = 25].tpak_n5,
+              );
+              double tpak27 = double.parse(
+                isipengangguranKabkot[index = 26].tpak_n5,
+              );
+              double tpak28 = double.parse(
+                isipengangguranKabkot[index = 27].tpak_n5,
+              );
+              double tpak29 = double.parse(
+                isipengangguranKabkot[index = 28].tpak_n5,
+              );
+              double tpak30 = double.parse(
+                isipengangguranKabkot[index = 29].tpak_n5,
+              );
+              double tpak31 = double.parse(
+                isipengangguranKabkot[index = 30].tpak_n5,
+              );
+              double tpak32 = double.parse(
+                isipengangguranKabkot[index = 31].tpak_n5,
+              );
+              double tpak33 = double.parse(
+                isipengangguranKabkot[index = 32].tpak_n5,
+              );
+              double tpak34 = double.parse(
+                isipengangguranKabkot[index = 33].tpak_n5,
+              );
+              double tpak35 = double.parse(
+                isipengangguranKabkot[index = 34].tpak_n5,
+              );
+              double tpak36 = double.parse(
+                isipengangguranKabkot[index = 35].tpak_n5,
+              );
 
               toString();
               data = [
                 _ChartData(
-                    kabkota1, tpak1, const Color.fromARGB(255, 207, 154, 38)),
+                  kabkota1,
+                  tpak1,
+                  const Color.fromARGB(255, 207, 154, 38),
+                ),
                 _ChartData(kabkota2, tpak2, const Color.fromRGBO(9, 0, 136, 1)),
                 _ChartData(kabkota3, tpak3, const Color.fromRGBO(9, 0, 136, 1)),
                 _ChartData(kabkota4, tpak4, const Color.fromRGBO(9, 0, 136, 1)),
@@ -160,59 +203,140 @@ class _GrafikTpakKabkotState extends State<GrafikTpakKabkot> {
                 _ChartData(kabkota8, tpak8, const Color.fromRGBO(9, 0, 136, 1)),
                 _ChartData(kabkota9, tpak9, const Color.fromRGBO(9, 0, 136, 1)),
                 _ChartData(
-                    kabkota10, tpak10, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota10,
+                  tpak10,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota11, tpak11, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota11,
+                  tpak11,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota12, tpak12, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota12,
+                  tpak12,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota13, tpak13, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota13,
+                  tpak13,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota14, tpak14, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota14,
+                  tpak14,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota15, tpak15, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota15,
+                  tpak15,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota16, tpak16, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota16,
+                  tpak16,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota17, tpak17, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota17,
+                  tpak17,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota18, tpak18, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota18,
+                  tpak18,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota19, tpak19, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota19,
+                  tpak19,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota20, tpak20, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota20,
+                  tpak20,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota21, tpak21, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota21,
+                  tpak21,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota22, tpak22, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota22,
+                  tpak22,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota23, tpak23, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota23,
+                  tpak23,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota24, tpak24, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota24,
+                  tpak24,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota25, tpak25, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota25,
+                  tpak25,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota26, tpak26, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota26,
+                  tpak26,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota27, tpak27, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota27,
+                  tpak27,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota28, tpak28, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota28,
+                  tpak28,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota29, tpak29, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota29,
+                  tpak29,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota30, tpak30, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota30,
+                  tpak30,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota31, tpak31, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota31,
+                  tpak31,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota32, tpak32, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota32,
+                  tpak32,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota33, tpak33, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota33,
+                  tpak33,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota34, tpak34, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota34,
+                  tpak34,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota35, tpak35, const Color.fromRGBO(9, 0, 136, 1)),
+                  kabkota35,
+                  tpak35,
+                  const Color.fromRGBO(9, 0, 136, 1),
+                ),
                 _ChartData(
-                    kabkota36, tpak36, const Color.fromARGB(255, 238, 22, 220)),    
+                  kabkota36,
+                  tpak36,
+                  const Color.fromARGB(255, 238, 22, 220),
+                ),
               ];
               tooltip = TooltipBehavior(enable: true);
 
@@ -220,55 +344,60 @@ class _GrafikTpakKabkotState extends State<GrafikTpakKabkot> {
                 height: screenHeight,
                 width: screenWidth,
                 child: SfCartesianChart(
-                    title: ChartTitle(
-                        text:
-                            'Tingkat Partisipasi Angkatan Kerja (TPAK) Kabupaten/Kota Di Jawa Tengah Tahun $th1 (persen)',
-                        // Aligns the chart title to left
-                        alignment: ChartAlignment.center,
-                        textStyle: const TextStyle(
-                          color: Color.fromARGB(255, 10, 10, 10),
-                          fontFamily: 'Roboto',
-                          fontStyle: FontStyle.italic,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 11,
-                        )),
-                    primaryXAxis: CategoryAxis(
-                        majorGridLines: const MajorGridLines(width: 0),
-                        labelStyle: const TextStyle(
-                          color: Color.fromARGB(255, 12, 12, 12),
-                          fontFamily: 'Roboto',
-                          fontSize: 11,
-                          fontStyle: FontStyle.normal,
-                        )),
-                    legend: Legend(
-                        // Visibility of legend
-                        isVisible: false,
-                        position: LegendPosition.top),
-                    primaryYAxis: NumericAxis(
-                        
-                        numberFormat: NumberFormat.decimalPattern('vi_VN'),
-                        majorGridLines: const MajorGridLines(width: 1),
-                        minimum: 0,
-                        maximum: 100,
-                        interval: 20),
-                    tooltipBehavior: tooltip,
-                    series: <CartesianSeries>[
-                      BarSeries<_ChartData, String>(
-                        dataSource: data,
-                        xValueMapper: (_ChartData data, _) => data.x,
-                        yValueMapper: (_ChartData data, _) => data.y,
-                        pointColorMapper: (_ChartData data, _) => data.color,
-                        // Sorting based on the specified field
-                        sortingOrder: SortingOrder.ascending,
-                        sortFieldValueMapper: (_ChartData data, _) => data.y,
-                        dataLabelSettings: const DataLabelSettings(
-                            // Renders the data label
-                            isVisible: true,
-                            textStyle: TextStyle(fontSize: 10)),
-                        name: 'Tingkat Partisipasi Angkatan Kerja (TPAK, Persen)',
-                        color: const Color.fromRGBO(9, 0, 136, 1),
+                  title: ChartTitle(
+                    text:
+                        'Tingkat Partisipasi Angkatan Kerja (TPAK) Kabupaten/Kota Di Jawa Tengah Tahun $th1 (persen)',
+                    // Aligns the chart title to left
+                    alignment: ChartAlignment.center,
+                    textStyle: const TextStyle(
+                      color: Color.fromARGB(255, 10, 10, 10),
+                      fontFamily: 'Roboto',
+                      fontStyle: FontStyle.italic,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 11,
+                    ),
+                  ),
+                  primaryXAxis: CategoryAxis(
+                    majorGridLines: const MajorGridLines(width: 0),
+                    labelStyle: const TextStyle(
+                      color: Color.fromARGB(255, 12, 12, 12),
+                      fontFamily: 'Roboto',
+                      fontSize: 11,
+                      fontStyle: FontStyle.normal,
+                    ),
+                  ),
+                  legend: Legend(
+                    // Visibility of legend
+                    isVisible: false,
+                    position: LegendPosition.top,
+                  ),
+                  primaryYAxis: NumericAxis(
+                    numberFormat: NumberFormat.decimalPattern('vi_VN'),
+                    majorGridLines: const MajorGridLines(width: 1),
+                    minimum: 0,
+                    //maximum: 100,
+                    interval: 20,
+                  ),
+                  tooltipBehavior: tooltip,
+                  series: <CartesianSeries>[
+                    BarSeries<_ChartData, String>(
+                      dataSource: data,
+                      xValueMapper: (_ChartData data, _) => data.x,
+                      yValueMapper: (_ChartData data, _) => data.y,
+                      pointColorMapper: (_ChartData data, _) => data.color,
+                      // Sorting based on the specified field
+                      sortingOrder: SortingOrder.ascending,
+                      sortFieldValueMapper: (_ChartData data, _) => data.y,
+                      dataLabelSettings: const DataLabelSettings(
+                        // Renders the data label
+                        isVisible: true,
+                        textStyle: TextStyle(fontSize: 10),
                       ),
-                    ]),
+                      name: 'Tingkat Partisipasi Angkatan Kerja (TPAK, Persen)',
+                      color: const Color.fromRGBO(9, 0, 136, 1),
+                    ),
+                  ],
+                ),
               );
             },
           );
@@ -276,10 +405,7 @@ class _GrafikTpakKabkotState extends State<GrafikTpakKabkot> {
         if (snapshot.hasError) {
           return const Text("Database Error");
         }
-        return const Center(
-            child: CircularProgressIndicator(
-          strokeWidth: 1,
-        ));
+        return const Center(child: CircularProgressIndicator(strokeWidth: 1));
       },
     );
   }
