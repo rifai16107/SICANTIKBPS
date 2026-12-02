@@ -6,29 +6,44 @@ import 'package:flutter/material.dart';
 //import 'package:bps_cilacap/format_angka.dart';
 import 'package:http/http.dart' as http;
 
-//PDRB ADHB 2022-2024
+//PDRB ADHK 2026-
 
-class RepositoryDistadhbPengelTrw {
-  final _baseURL = 'https://bps-3301-asap.my.id/api/pdrb-trw-pengel';
+void main() => runApp(const DistadhbPengelTrwC());
 
-  Future getData() async {
-    try {
-      final response = await http.get(Uri.parse(_baseURL));
+class DistadhbPengelTrwC extends StatelessWidget {
+  const DistadhbPengelTrwC({super.key});
 
-      if (response.statusCode == 200) {
-        var cokk = jsonDecode(response.body);
-        return (cokk['data'] as List)
-            .map((isipdrb) => ModelDistadhbPengelTrw.fromJson(isipdrb))
-            .toList();
-      }
-    } catch (isipdrb) {
-      // ignore: avoid_print
-      print(isipdrb.toString());
-    }
+  @override
+  Widget build(BuildContext context) {
+    //double screenHeight = MediaQuery.of(context).size.height;
+    //double screenWidth = MediaQuery.of(context).size.width;
+    return Scaffold(
+      body: ListView(
+        children: [
+          SingleChildScrollView(
+            child: Row(
+              children: const [FixedColumnWidget(), ScrollableColumnWidget()],
+            ),
+          ),
+          const CatatanWidget(),
+        ],
+      ),
+    );
   }
 }
 
-class ModelDistadhbPengelTrw {
+Future<List<Data>> fetchData() async {
+  var url = Uri.parse('https://bps-3301-asap.my.id/api/pdrb-trw-pengel-adhb');
+  final response = await http.get(url);
+  if (response.statusCode == 200) {
+    var cokk = jsonDecode(response.body);
+    return (cokk['data'] as List).map((data) => Data.fromJson(data)).toList();
+  } else {
+    throw Exception('Unexpected error occured!');
+  }
+}
+
+class Data {
   final int id;
   final String komponen;
   final String dis_trw1;
@@ -38,7 +53,7 @@ class ModelDistadhbPengelTrw {
   final String dis_total;
   final String tahun;
 
-  ModelDistadhbPengelTrw({
+  Data({
     required this.id,
     required this.komponen,
     required this.dis_trw1,
@@ -49,8 +64,8 @@ class ModelDistadhbPengelTrw {
     required this.tahun,
   });
 
-  factory ModelDistadhbPengelTrw.fromJson(Map<String, dynamic> json) {
-    return ModelDistadhbPengelTrw(
+  factory Data.fromJson(Map<String, dynamic> json) {
+    return Data(
       id: json['id'],
       komponen: json['komponen'],
       dis_trw1: json['dis_trw1'],
@@ -63,1005 +78,450 @@ class ModelDistadhbPengelTrw {
   }
 }
 
-class DistadhbPengelTrwC extends StatefulWidget {
-  const DistadhbPengelTrwC({Key? key}) : super(key: key);
-
-  @override
-  State<DistadhbPengelTrwC> createState() => _DistadhbPengelTrwCState();
-}
-
-RepositoryDistadhbPengelTrw repositorypdrb = RepositoryDistadhbPengelTrw();
-
-class _DistadhbPengelTrwCState extends State<DistadhbPengelTrwC> {
+class FixedColumnWidget extends StatelessWidget {
+  const FixedColumnWidget({super.key});
   @override
   Widget build(BuildContext context) {
-    final screenHeight =
-        MediaQuery.of(context).size.height -
-        MediaQuery.of(context).padding.top -
-        MediaQuery.of(context).padding.bottom;
+    double screenWidth = MediaQuery.of(context).size.width;
+    double screenHeight = MediaQuery.of(context).size.height;
+    return DataTable(
+      columnSpacing: 10,
+      dataRowMinHeight: screenHeight * 0.040,
+      dataRowMaxHeight: screenHeight * 0.060,
+      headingRowColor: WidgetStateProperty.all(
+        const Color.fromARGB(255, 255, 165, 0),
+      ),
+      decoration: const BoxDecoration(
+        border: Border(right: BorderSide(color: Colors.grey, width: 1)),
+      ),
+      columns: [
+        DataColumn(
+          label: SizedBox(
+            width: screenWidth * 0.20,
+            child: const Text(
+              textAlign: TextAlign.center,
+              'Komponen',
+              //maxLines: 2,
+              //overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ),
+      ],
+      rows: const [
+        DataRow(
+          cells: [
+            DataCell(
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Konsumsi Akhir\n'
+                  'Rumah Tangga',
+                  style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
+                ),
+              ),
+            ),
+          ],
+        ),
+        DataRow(
+          color: WidgetStatePropertyAll(Color.fromRGBO(34, 150, 243, 0.2)),
+          cells: [
+            DataCell(
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Konsumsi Akhir\n'
+                  'LNPRT',
+                  style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
+                ),
+              ),
+            ),
+          ],
+        ),
+        DataRow(
+          cells: [
+            DataCell(
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Konsumsi Akhir\n'
+                  'Pemerintah',
+                  style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
+                ),
+              ),
+            ),
+          ],
+        ),
+        DataRow(
+          color: WidgetStatePropertyAll(Color.fromRGBO(34, 150, 243, 0.2)),
+          cells: [
+            DataCell(
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'PMTB',
+                  style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
+                ),
+              ),
+            ),
+          ],
+        ),
+        DataRow(
+          cells: [
+            DataCell(
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Perubahan\n'
+                  'Inventori',
+                  style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
+                ),
+              ),
+            ),
+          ],
+        ),
+        DataRow(
+          color: WidgetStatePropertyAll(Color.fromRGBO(34, 150, 243, 0.2)),
+          cells: [
+            DataCell(
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Net Ekspor',
+                  style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
+                ),
+              ),
+            ),
+          ],
+        ),
+        DataRow(
+          cells: [
+            DataCell(
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'PDRB',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+      showBottomBorder: true,
+    );
+  }
+}
+
+class ScrollableColumnWidget extends StatelessWidget {
+  const ScrollableColumnWidget({super.key});
+
+  @override
+  Widget build(BuildContext context) {
     // ignore: unused_local_variable
-    final screenWidth = MediaQuery.of(context).size.width;
-    return Scaffold(
-      body: FutureBuilder(
-        future: repositorypdrb.getData(),
+    double screenWidth = MediaQuery.of(context).size.width;
+    double screenHeight = MediaQuery.of(context).size.height;
+    return Expanded(
+      child: FutureBuilder<List<Data>>(
+        future: fetchData(),
         builder: (context, snapshot) {
           if (snapshot.hasData) {
-            List isipdrb = snapshot.data as List;
-            return PageView.builder(
-              itemCount: 1,
-              itemBuilder: (context, index) {
-                String komponen1 = isipdrb[index = 25].komponen;
-                String komponen2 = isipdrb[index = 26].komponen;
-                String komponen3 = isipdrb[index = 27].komponen;
-                String komponen4 = isipdrb[index = 28].komponen;
-                String komponen5 = isipdrb[index = 29].komponen;
-
-                //pdrb trw
-                String konsruta_dis_trw1 = isipdrb[index = 25].dis_trw1;
-                String konspem_dis_trw1 = isipdrb[index = 26].dis_trw1;
-                String pmtb_dis_trw1 = isipdrb[index = 27].dis_trw1;
-                String lainnya_dis_trw1 = isipdrb[index = 28].dis_trw1;
-                String total_dis_trw1 = isipdrb[index = 29].dis_trw1;
-
-                String konsruta_dis_trw2 = isipdrb[index = 25].dis_trw2;
-                String konspem_dis_trw2 = isipdrb[index = 26].dis_trw2;
-                String pmtb_dis_trw2 = isipdrb[index = 27].dis_trw2;
-                String lainnya_dis_trw2 = isipdrb[index = 28].dis_trw2;
-                String total_dis_trw2 = isipdrb[index = 29].dis_trw2;
-
-                String konsruta_dis_trw3 = isipdrb[index = 25].dis_trw3;
-                String konspem_dis_trw3 = isipdrb[index = 26].dis_trw3;
-                String pmtb_dis_trw3 = isipdrb[index = 27].dis_trw3;
-                String lainnya_dis_trw3 = isipdrb[index = 28].dis_trw3;
-                String total_dis_trw3 = isipdrb[index = 29].dis_trw3;
-
-                String konsruta_dis_trw4 = isipdrb[index = 25].dis_trw4;
-                String konspem_dis_trw4 = isipdrb[index = 26].dis_trw4;
-                String pmtb_dis_trw4 = isipdrb[index = 27].dis_trw4;
-                String lainnya_dis_trw4 = isipdrb[index = 28].dis_trw4;
-                String total_dis_trw4 = isipdrb[index = 29].dis_trw4;
-
-                String konsruta_dis_total = isipdrb[index = 25].dis_total;
-                String konspem_dis_total = isipdrb[index = 26].dis_total;
-                String pmtb_dis_total = isipdrb[index = 27].dis_total;
-                String lainnya_dis_total = isipdrb[index = 28].dis_total;
-                String total_dis_total = isipdrb[index = 29].dis_total;
-
-                String thn1 = isipdrb[index = 25].tahun;
-
-                return Scaffold(
-                  body: Column(
-                    children: <Widget>[
-                      //Flexible(
-                      //fit: FlexFit.tight,
-                      //flex: 5,
-                      Container(
-                        width: screenWidth * 1.0,
-                        height: screenHeight * 0.04,
-                        color: Colors.orange,
-                        child: Row(
-                          children: [
-                            SizedBox(
-                              width: screenWidth * 0.20,
-                              child: Container(
-                                height: screenHeight * 0.04,
-                                color: Colors.orange,
-                                padding: const EdgeInsets.only(
-                                  right: 0,
-                                  top: 10,
-                                  bottom: 0,
-                                ),
-                                child: const Text(
-                                  "Komponen/",
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12.5,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            SizedBox(
-                              width: screenWidth * 0.78,
-                              child: Container(
-                                height: screenHeight * 0.04,
-                                color: Colors.orange,
-                                padding: const EdgeInsets.only(
-                                  left: 0,
-                                  top: 5,
-                                  bottom: 0,
-                                ),
-                                child: const Text(
-                                  "Distribsusi PDRB dengan Migas",
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12.5,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const Divider(thickness: 2, color: Colors.black),
-                          ],
-                        ),
-                      ),
-
-                      //separator
-                      Container(
-                        width: screenWidth * 1.0,
-                        height: screenHeight * 0.005,
-                        color: Colors.orange,
-                        child: Row(
-                          children: [
-                            SizedBox(
-                              width: screenWidth * 0.22,
-                              child: Container(
-                                height: screenHeight * 0.005,
-                                color: Colors.orange,
-                                padding: const EdgeInsets.only(
-                                  right: 0,
-                                  top: 0,
-                                  bottom: 0,
-                                ),
-                                child: const Text(
-                                  "",
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12.5,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            SizedBox(
-                              width: screenWidth * 0.76,
-                              child: Container(
-                                height: screenHeight * 0.002,
-                                color: Colors.white,
-                                padding: const EdgeInsets.only(
-                                  left: 0,
-                                  top: 0,
-                                  bottom: 0,
-                                ),
-                                child: const Text(
-                                  "__",
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.normal,
-                                    fontSize: 12.5,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      Container(
-                        width: screenWidth * 1.0,
-                        height: screenHeight * 0.04,
-                        color: Colors.orange,
-                        child: Row(
-                          children: [
-                            SizedBox(
-                              width: screenWidth * 0.20,
-                              child: Container(
-                                height: screenHeight * 0.04,
-                                color: Colors.orange,
-                                padding: const EdgeInsets.only(
-                                  right: 0,
-                                  top: 0,
-                                  bottom: 0,
-                                ),
-                                child: const Text(
-                                  "Pengeluaran",
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12.5,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            SizedBox(
-                              width: screenWidth * 0.15,
-                              child: Container(
-                                height: screenHeight * 0.04,
-                                color: Colors.orange,
-                                padding: const EdgeInsets.only(
-                                  right: 15,
-                                  top: 0,
-                                  bottom: 0,
-                                ),
-                                child: const Text(
-                                  "Trw 1",
-                                  textAlign: TextAlign.right,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            SizedBox(
-                              width: screenWidth * 0.15,
-                              child: Container(
-                                height: screenHeight * 0.04,
-                                color: Colors.orange,
-                                padding: const EdgeInsets.only(
-                                  right: 15,
-                                  top: 0,
-                                  bottom: 0,
-                                ),
-                                child: const Text(
-                                  "Trw 2",
-                                  textAlign: TextAlign.right,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            SizedBox(
-                              width: screenWidth * 0.15,
-                              child: Container(
-                                height: screenHeight * 0.04,
-                                color: Colors.orange,
-                                padding: const EdgeInsets.only(
-                                  right: 10,
-                                  top: 0,
-                                  bottom: 0,
-                                ),
-                                child: const Text(
-                                  "Trw 3",
-                                  textAlign: TextAlign.right,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            SizedBox(
-                              width: screenWidth * 0.16,
-                              child: Container(
-                                height: screenHeight * 0.04,
-                                color: Colors.orange,
-                                padding: const EdgeInsets.only(
-                                  right: 10,
-                                  top: 0,
-                                  bottom: 0,
-                                ),
-                                child: const Text(
-                                  "Trw 4",
-                                  textAlign: TextAlign.right,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            SizedBox(
-                              width: screenWidth * 0.16,
-                              child: Container(
-                                height: screenHeight * 0.04,
-                                color: Colors.orange,
-                                padding: const EdgeInsets.only(
-                                  right: 5,
-                                  top: 0,
-                                  bottom: 0,
-                                ),
-                                child: const Text(
-                                  "Total",
-                                  textAlign: TextAlign.right,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      //),
-                      Expanded(
-                        //flex:16,
-                        child: SingleChildScrollView(
-                          //child: Flexible(
-                          //flex: 20,
-                          //fit: FlexFit.tight,
-                          //child: SizedBox(
-                          //width: screenWidth,
-                          //height: screenHeight,
-                          child: Column(
-                            children: [
-                              // Konst Ruta
-                              Container(
-                                width: screenWidth * 1.0,
-                                height: screenHeight * 0.12,
-                                color: Colors.transparent,
-                                child: Row(
-                                  children: [
-                                    SizedBox(
-                                      width: 0.15 * screenWidth,
-                                      child: Container(
-                                        color: Colors.transparent,
-                                        padding: const EdgeInsets.only(
-                                          right: 0,
-                                          top: 1,
-                                          bottom: 1,
-                                        ),
-                                        child: Text(
-                                          komponen1,
-                                          textAlign: TextAlign.left,
-                                          style: const TextStyle(
-                                            fontSize: 11.5,
-                                            fontWeight: FontWeight.normal,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 0.165 * screenWidth,
-                                      child: Container(
-                                        color: Colors.transparent,
-                                        padding: const EdgeInsets.only(
-                                          right: 0,
-                                          top: 1,
-                                          bottom: 1,
-                                        ),
-                                        child: Text(
-                                          konsruta_dis_trw1,
-                                          textAlign: TextAlign.right,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.normal,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 0.165 * screenWidth,
-                                      child: Container(
-                                        color: Colors.transparent,
-                                        padding: const EdgeInsets.only(
-                                          right: 0,
-                                          top: 1,
-                                          bottom: 1,
-                                        ),
-                                        child: Text(
-                                          konsruta_dis_trw2,
-                                          textAlign: TextAlign.right,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.normal,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 0.16 * screenWidth,
-                                      child: Container(
-                                        color: Colors.transparent,
-                                        padding: const EdgeInsets.only(
-                                          right: 0,
-                                          top: 1,
-                                          bottom: 1,
-                                        ),
-                                        child: Text(
-                                          konsruta_dis_trw3,
-                                          textAlign: TextAlign.right,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.normal,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 0.165 * screenWidth,
-                                      child: Container(
-                                        color: Colors.transparent,
-                                        padding: const EdgeInsets.only(
-                                          right: 0,
-                                          top: 1,
-                                          bottom: 1,
-                                        ),
-                                        child: Text(
-                                          konsruta_dis_trw4,
-                                          textAlign: TextAlign.right,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.normal,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 0.18 * screenWidth,
-                                      child: Container(
-                                        color: Colors.transparent,
-                                        padding: const EdgeInsets.only(
-                                          right: 0,
-                                          top: 1,
-                                          bottom: 1,
-                                        ),
-                                        child: Text(
-                                          konsruta_dis_total,
-                                          textAlign: TextAlign.right,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.normal,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-
-                              // Konst Pemerintah
-                              Container(
-                                width: screenWidth * 1.0,
-                                height: screenHeight * 0.095,
-                                color: Colors.grey.shade200,
-                                child: Row(
-                                  children: [
-                                    SizedBox(
-                                      width: 0.15 * screenWidth,
-                                      child: Container(
-                                        color: Colors.transparent,
-                                        padding: const EdgeInsets.only(
-                                          right: 0,
-                                          top: 1,
-                                          bottom: 1,
-                                        ),
-                                        child: Text(
-                                          komponen2,
-                                          textAlign: TextAlign.left,
-                                          style: const TextStyle(
-                                            fontSize: 11.5,
-                                            fontWeight: FontWeight.normal,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 0.165 * screenWidth,
-                                      child: Container(
-                                        color: Colors.transparent,
-                                        padding: const EdgeInsets.only(
-                                          right: 0,
-                                          top: 1,
-                                          bottom: 1,
-                                        ),
-                                        child: Text(
-                                          konspem_dis_trw1,
-                                          textAlign: TextAlign.right,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.normal,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 0.165 * screenWidth,
-                                      child: Container(
-                                        color: Colors.transparent,
-                                        padding: const EdgeInsets.only(
-                                          right: 0,
-                                          top: 1,
-                                          bottom: 1,
-                                        ),
-                                        child: Text(
-                                          konspem_dis_trw2,
-                                          textAlign: TextAlign.right,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.normal,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 0.16 * screenWidth,
-                                      child: Container(
-                                        color: Colors.transparent,
-                                        padding: const EdgeInsets.only(
-                                          right: 0,
-                                          top: 1,
-                                          bottom: 1,
-                                        ),
-                                        child: Text(
-                                          konspem_dis_trw3,
-                                          textAlign: TextAlign.right,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.normal,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 0.165 * screenWidth,
-                                      child: Container(
-                                        color: Colors.transparent,
-                                        padding: const EdgeInsets.only(
-                                          right: 0,
-                                          top: 1,
-                                          bottom: 1,
-                                        ),
-                                        child: Text(
-                                          konspem_dis_trw4,
-                                          textAlign: TextAlign.right,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.normal,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 0.18 * screenWidth,
-                                      child: Container(
-                                        color: Colors.transparent,
-                                        padding: const EdgeInsets.only(
-                                          right: 0,
-                                          top: 1,
-                                          bottom: 1,
-                                        ),
-                                        child: Text(
-                                          konspem_dis_total,
-                                          textAlign: TextAlign.right,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.normal,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-
-                              // PMTB
-                              Container(
-                                width: screenWidth * 1.0,
-                                height: screenHeight * 0.07,
-                                color: Colors.transparent,
-                                child: Row(
-                                  children: [
-                                    SizedBox(
-                                      width: 0.15 * screenWidth,
-                                      child: Container(
-                                        color: Colors.transparent,
-                                        padding: const EdgeInsets.only(
-                                          right: 0,
-                                          top: 1,
-                                          bottom: 1,
-                                        ),
-                                        child: Text(
-                                          komponen3,
-                                          textAlign: TextAlign.left,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.normal,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 0.165 * screenWidth,
-                                      child: Container(
-                                        color: Colors.transparent,
-                                        padding: const EdgeInsets.only(
-                                          right: 0,
-                                          top: 1,
-                                          bottom: 1,
-                                        ),
-                                        child: Text(
-                                          pmtb_dis_trw1,
-                                          textAlign: TextAlign.right,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.normal,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 0.165 * screenWidth,
-                                      child: Container(
-                                        color: Colors.transparent,
-                                        padding: const EdgeInsets.only(
-                                          right: 0,
-                                          top: 1,
-                                          bottom: 1,
-                                        ),
-                                        child: Text(
-                                          pmtb_dis_trw2,
-                                          textAlign: TextAlign.right,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.normal,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 0.16 * screenWidth,
-                                      child: Container(
-                                        color: Colors.transparent,
-                                        padding: const EdgeInsets.only(
-                                          right: 0,
-                                          top: 1,
-                                          bottom: 1,
-                                        ),
-                                        child: Text(
-                                          pmtb_dis_trw3,
-                                          textAlign: TextAlign.right,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.normal,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 0.165 * screenWidth,
-                                      child: Container(
-                                        color: Colors.transparent,
-                                        padding: const EdgeInsets.only(
-                                          right: 0,
-                                          top: 1,
-                                          bottom: 1,
-                                        ),
-                                        child: Text(
-                                          pmtb_dis_trw4,
-                                          textAlign: TextAlign.right,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.normal,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 0.18 * screenWidth,
-                                      child: Container(
-                                        color: Colors.transparent,
-                                        padding: const EdgeInsets.only(
-                                          right: 0,
-                                          top: 1,
-                                          bottom: 1,
-                                        ),
-                                        child: Text(
-                                          pmtb_dis_total,
-                                          textAlign: TextAlign.right,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.normal,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-
-                              // Lainnya
-                              Container(
-                                width: screenWidth * 1.0,
-                                height: screenHeight * 0.07,
-                                color: Colors.grey.shade200,
-                                child: Row(
-                                  children: [
-                                    SizedBox(
-                                      width: 0.15 * screenWidth,
-                                      child: Container(
-                                        color: Colors.transparent,
-                                        padding: const EdgeInsets.only(
-                                          right: 0,
-                                          top: 1,
-                                          bottom: 1,
-                                        ),
-                                        child: Text(
-                                          komponen4,
-                                          textAlign: TextAlign.left,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.normal,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 0.165 * screenWidth,
-                                      child: Container(
-                                        color: Colors.transparent,
-                                        padding: const EdgeInsets.only(
-                                          right: 0,
-                                          top: 1,
-                                          bottom: 1,
-                                        ),
-                                        child: Text(
-                                          lainnya_dis_trw1,
-                                          textAlign: TextAlign.right,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.normal,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 0.165 * screenWidth,
-                                      child: Container(
-                                        color: Colors.transparent,
-                                        padding: const EdgeInsets.only(
-                                          right: 0,
-                                          top: 1,
-                                          bottom: 1,
-                                        ),
-                                        child: Text(
-                                          lainnya_dis_trw2,
-                                          textAlign: TextAlign.right,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.normal,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 0.16 * screenWidth,
-                                      child: Container(
-                                        color: Colors.transparent,
-                                        padding: const EdgeInsets.only(
-                                          right: 0,
-                                          top: 1,
-                                          bottom: 1,
-                                        ),
-                                        child: Text(
-                                          lainnya_dis_trw3,
-                                          textAlign: TextAlign.right,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.normal,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 0.165 * screenWidth,
-                                      child: Container(
-                                        color: Colors.transparent,
-                                        padding: const EdgeInsets.only(
-                                          right: 0,
-                                          top: 1,
-                                          bottom: 1,
-                                        ),
-                                        child: Text(
-                                          lainnya_dis_trw4,
-                                          textAlign: TextAlign.right,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.normal,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 0.18 * screenWidth,
-                                      child: Container(
-                                        color: Colors.transparent,
-                                        padding: const EdgeInsets.only(
-                                          right: 0,
-                                          top: 1,
-                                          bottom: 1,
-                                        ),
-                                        child: Text(
-                                          lainnya_dis_total,
-                                          textAlign: TextAlign.right,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.normal,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-
-                              // TOTAL
-                              Container(
-                                width: screenWidth * 1.0,
-                                height: screenHeight * 0.07,
-                                color: Colors.transparent,
-                                child: Row(
-                                  children: [
-                                    SizedBox(
-                                      width: 0.15 * screenWidth,
-                                      child: Container(
-                                        color: Colors.transparent,
-                                        padding: const EdgeInsets.only(
-                                          right: 0,
-                                          top: 1,
-                                          bottom: 1,
-                                        ),
-                                        child: Text(
-                                          komponen5,
-                                          textAlign: TextAlign.left,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 0.165 * screenWidth,
-                                      child: Container(
-                                        color: Colors.transparent,
-                                        padding: const EdgeInsets.only(
-                                          right: 0,
-                                          top: 1,
-                                          bottom: 1,
-                                        ),
-                                        child: Text(
-                                          total_dis_trw1,
-                                          textAlign: TextAlign.right,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.normal,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 0.165 * screenWidth,
-                                      child: Container(
-                                        color: Colors.transparent,
-                                        padding: const EdgeInsets.only(
-                                          right: 0,
-                                          top: 1,
-                                          bottom: 1,
-                                        ),
-                                        child: Text(
-                                          total_dis_trw2,
-                                          textAlign: TextAlign.right,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.normal,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 0.16 * screenWidth,
-                                      child: Container(
-                                        color: Colors.transparent,
-                                        padding: const EdgeInsets.only(
-                                          right: 0,
-                                          top: 1,
-                                          bottom: 1,
-                                        ),
-                                        child: Text(
-                                          total_dis_trw3,
-                                          textAlign: TextAlign.right,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.normal,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 0.165 * screenWidth,
-                                      child: Container(
-                                        color: Colors.transparent,
-                                        padding: const EdgeInsets.only(
-                                          right: 0,
-                                          top: 1,
-                                          bottom: 1,
-                                        ),
-                                        child: Text(
-                                          total_dis_trw4,
-                                          textAlign: TextAlign.right,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.normal,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 0.18 * screenWidth,
-                                      child: Container(
-                                        color: Colors.transparent,
-                                        padding: const EdgeInsets.only(
-                                          right: 0,
-                                          top: 1,
-                                          bottom: 1,
-                                        ),
-                                        child: Text(
-                                          total_dis_total,
-                                          textAlign: TextAlign.right,
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.normal,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-
-                              const Divider(height: 5, color: Colors.black),
-
-                              Container(
-                                padding: const EdgeInsets.all(1),
-                                alignment: Alignment.centerLeft,
-                                child: RichText(
-                                  textAlign: TextAlign.left,
-                                  text: TextSpan(
-                                    text: 'Keterangan:',
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 12,
-                                    ),
-                                    children: <TextSpan>[
-                                      TextSpan(
-                                        text:
-                                            " Tahun " +
-                                            thn1 +
-                                            ' Angka Sangat Sementara',
-                                        style: const TextStyle(
-                                          fontSize: 11,
-                                          fontFamily: 'Roboto',
-                                          color: Colors.black,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: SingleChildScrollView(
+                child: DataTable(
+                  sortColumnIndex: 0,
+                  sortAscending: true,
+                  border: const TableBorder(
+                    horizontalInside: BorderSide(
+                      width: 0,
+                      color: Color.fromARGB(255, 224, 230, 235),
+                      style: BorderStyle.solid,
+                    ),
+                  ),
+                  columnSpacing: 5,
+                  dataRowMinHeight: screenHeight * 0.040,
+                  dataRowMaxHeight: screenHeight * 0.060,
+                  headingTextStyle: const TextStyle(
+                    //fontStyle: FontStyle.italic,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13.0,
+                    letterSpacing: 0.0,
+                    color: Colors.white,
+                  ),
+                  headingRowColor: WidgetStateColor.resolveWith(
+                    (states) => const Color.fromARGB(255, 255, 165, 0),
+                  ),
+                  columns: [
+                    DataColumn(
+                      label: SizedBox(
+                        width: screenWidth * 0.12,
+                        //width: screenWidth * 0.225,
+                        child: const Text(
+                          'Trw 1',
+                          //maxLines: 2,
+                          //overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
                           ),
+                          //style: TextStyle(
+                          //fontStyle: FontStyle.italic,
+                          //fontWeight: FontWeight.bold,
+                          //fontSize: 15),
+                        ),
+                      ),
+                      numeric: true,
+                    ),
+                    DataColumn(
+                      label: SizedBox(
+                        width: screenWidth * 0.12,
+                        //width: screenWidth * 0.225,
+                        child: const Text(
+                          'Trw 2',
+                          //maxLines: 2,
+                          //overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                          ),
+                          //style: TextStyle(
+                          //fontStyle: FontStyle.italic,
+                          //fontWeight: FontWeight.bold,
+                          //fontSize: 15),
+                        ),
+                      ),
+                      numeric: true,
+                    ),
+                    DataColumn(
+                      label: SizedBox(
+                        width: screenWidth * 0.12,
+                        //width: screenWidth * 0.225,
+                        child: const Text(
+                          'Trw 3',
+                          //maxLines: 2,
+                          //overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                          ),
+                          //style: TextStyle(
+                          //fontStyle: FontStyle.italic,
+                          //fontWeight: FontWeight.bold,
+                          //fontSize: 15),
+                        ),
+                      ),
+                      numeric: true,
+                    ),
+                    DataColumn(
+                      label: SizedBox(
+                        width: screenWidth * 0.12,
+                        //width: screenWidth * 0.225,
+                        child: const Text(
+                          'Trw 4',
+                          //maxLines: 2,
+                          //overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                          ),
+                          //style: TextStyle(
+                          //fontStyle: FontStyle.italic,
+                          //fontWeight: FontWeight.bold,
+                          //fontSize: 15),
+                        ),
+                      ),
+                      numeric: true,
+                    ),
+                    DataColumn(
+                      label: SizedBox(
+                        width: screenWidth * 0.12,
+                        child: const Text(
+                          'Total',
+                          //maxLines: 2,
+                          //overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                          ),
+                          //style: TextStyle(
+                          //fontStyle: FontStyle.italic,
+                          //fontWeight: FontWeight.bold,
+                          //fontSize: 15),
+                        ),
+                      ),
+                      numeric: true,
+                    ),
+                  ],
+                  rows: List<DataRow>.generate(
+                    snapshot.data!.sublist(1, 8).length,
+                    (index) {
+                      var data = snapshot.data![index + 0]; //next tahun 18
+                      return DataRow(
+                        color: WidgetStateColor.resolveWith(
+                          (states) => index % 2 == 1
+                              ? const Color.fromRGBO(34, 150, 243, 0.2)
+                              : const Color.fromARGB(0, 140, 233, 148),
+                        ),
+                        cells: [
+                          DataCell(
+                            Text(
+                              data.dis_trw1,
+                              style: const TextStyle(
+                                color: Color.fromARGB(255, 17, 17, 17),
+                                fontWeight: FontWeight.normal,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                          DataCell(
+                            Text(
+                              data.dis_trw2,
+                              style: const TextStyle(
+                                color: Color.fromARGB(255, 17, 17, 17),
+                                fontWeight: FontWeight.normal,
+                                fontSize: 12,
+                              ),
+                            ),
+                            //textAlign: TextAlign.right,
+                          ),
+                          DataCell(
+                            Text(
+                              data.dis_trw3,
+                              style: const TextStyle(
+                                color: Color.fromARGB(255, 17, 17, 17),
+                                fontWeight: FontWeight.normal,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                          DataCell(
+                            Text(
+                              data.dis_trw4,
+                              style: const TextStyle(
+                                color: Color.fromARGB(255, 17, 17, 17),
+                                fontWeight: FontWeight.normal,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                          DataCell(
+                            Text(
+                              data.dis_total,
+                              style: const TextStyle(
+                                color: Color.fromARGB(255, 17, 17, 17),
+                                fontWeight: FontWeight.normal,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ).toList(),
+                  showBottomBorder: true,
+                ),
+              ),
+            );
+          } else if (snapshot.hasError) {
+            return Text(snapshot.error.toString());
+          }
+          // By default show a loading spinner.
+          return const Center(child: CircularProgressIndicator());
+        },
+      ),
+    );
+  }
+}
+
+class CatatanWidget extends StatelessWidget {
+  const CatatanWidget({super.key});
+  @override
+  Widget build(BuildContext context) {
+    double screenWidth = MediaQuery.of(context).size.width;
+    double screenHeight = MediaQuery.of(context).size.height;
+    return SizedBox(
+      width: screenWidth,
+      height: 0.28 * screenHeight,
+      child: Column(
+        children: [
+          Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(3),
+                alignment: Alignment.centerLeft,
+                child: const Text(
+                  "Keterangan:",
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Colors.blue,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.all(1),
+                alignment: Alignment.centerLeft,
+                child: RichText(
+                  textAlign: TextAlign.left,
+                  text: const TextSpan(
+                    text: '*     :',
+                    style: TextStyle(
+                      color: Colors.black,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                    children: <TextSpan>[
+                      TextSpan(
+                        text: ' Angka Sementara.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontFamily: 'Roboto',
+                          color: Colors.black,
+                          fontWeight: FontWeight.normal,
                         ),
                       ),
                     ],
                   ),
-                );
-              },
-            );
-          }
-          if (snapshot.hasError) {
-            return const Text('Database Error');
-          } else {
-            return const Center(
-              child: CircularProgressIndicator(strokeWidth: 3),
-            );
-          }
-        },
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.all(1),
+                alignment: Alignment.centerLeft,
+                child: RichText(
+                  textAlign: TextAlign.left,
+                  text: const TextSpan(
+                    text: '**   :',
+                    style: TextStyle(
+                      color: Colors.black,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                    children: <TextSpan>[
+                      TextSpan(
+                        text: ' Angka Sangat Sementara.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontFamily: 'Roboto',
+                          color: Colors.black,
+                          fontWeight: FontWeight.normal,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

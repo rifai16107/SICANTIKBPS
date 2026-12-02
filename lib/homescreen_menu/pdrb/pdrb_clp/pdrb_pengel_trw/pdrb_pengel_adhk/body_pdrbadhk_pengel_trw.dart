@@ -1,13 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
-import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_pengel_trw/pdrb_pengel_adhk/pdrb_pengel_trw_a.dart';
-import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_pengel_trw/pdrb_pengel_adhk/pdrb_pengel_trw_b.dart';
-import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_pengel_trw/pdrb_pengel_adhk/pdrb_pengel_trw_c.dart';
+import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_pengel_trw/pdrb_pengel_adhk/pdrbadhk_pengel_trw_a.dart';
+import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_pengel_trw/pdrb_pengel_adhk/pdrbadhk_pengel_trw_b.dart';
+import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_pengel_trw/pdrb_pengel_adhk/pdrbadhk_pengel_trw_c.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
-class RepositoryPdrbPengelTrw {
-  final _baseURL = 'https://bps-3301-asap.my.id/api/pdrb-trw-pengel';
+class RepositoryPdrbadhkPengelTrw {
+  final _baseURL = 'https://bps-3301-asap.my.id/api/pdrb-trw-pengel-adhk';
 
   Future getData() async {
     try {
@@ -16,7 +16,7 @@ class RepositoryPdrbPengelTrw {
       if (response.statusCode == 200) {
         var cokk = jsonDecode(response.body);
         return (cokk['data'] as List)
-            .map((isipdrb) => ModelPdrbPengelTrw.fromJson(isipdrb))
+            .map((isipdrb) => ModelPdrbadhkPengelTrw.fromJson(isipdrb))
             .toList();
       }
     } catch (isipdrb) {
@@ -27,19 +27,19 @@ class RepositoryPdrbPengelTrw {
 }
 
 // ignore_for_file: non_constant_identifier_names
-class ModelPdrbPengelTrw {
+class ModelPdrbadhkPengelTrw {
   final int id;
   final String komponen;
   final String tahun;
 
-  ModelPdrbPengelTrw({
+  ModelPdrbadhkPengelTrw({
     required this.id,
     required this.komponen,
     required this.tahun,
   });
 
-  factory ModelPdrbPengelTrw.fromJson(Map<String, dynamic> json) {
-    return ModelPdrbPengelTrw(
+  factory ModelPdrbadhkPengelTrw.fromJson(Map<String, dynamic> json) {
+    return ModelPdrbadhkPengelTrw(
       id: json['id'],
       komponen: json['komponen'],
       tahun: json['tahun'],
@@ -47,15 +47,16 @@ class ModelPdrbPengelTrw {
   }
 }
 
-class BodyPdrbPengelTrw extends StatefulWidget {
-  const BodyPdrbPengelTrw({super.key});
+class BodyPdrbadhkPengelTrw extends StatefulWidget {
+  const BodyPdrbadhkPengelTrw({super.key});
 
   @override
-  State<BodyPdrbPengelTrw> createState() => _BodyPdrbPengelTrwState();
+  State<BodyPdrbadhkPengelTrw> createState() => _BodyPdrbadhkPengelTrwState();
 }
 
-class _BodyPdrbPengelTrwState extends State<BodyPdrbPengelTrw> {
-  RepositoryPdrbPengelTrw repositoryPdrbPengelTrw = RepositoryPdrbPengelTrw();
+class _BodyPdrbadhkPengelTrwState extends State<BodyPdrbadhkPengelTrw> {
+  RepositoryPdrbadhkPengelTrw repositoryPdrbadhkPengelTrw =
+      RepositoryPdrbadhkPengelTrw();
   @override
   Widget build(BuildContext context) {
     final screenHeight =
@@ -65,7 +66,7 @@ class _BodyPdrbPengelTrwState extends State<BodyPdrbPengelTrw> {
     // ignore: unused_local_variable
     final screenWidth = MediaQuery.of(context).size.width;
     return FutureBuilder(
-      future: repositoryPdrbPengelTrw.getData(),
+      future: repositoryPdrbadhkPengelTrw.getData(),
       builder: (context, snapshot) {
         if (snapshot.hasData) {
           List isipdrb = snapshot.data as List;
@@ -73,9 +74,13 @@ class _BodyPdrbPengelTrwState extends State<BodyPdrbPengelTrw> {
             itemCount: 1,
             itemBuilder: (context, index) {
               //tahun 2019-2023
-              String thn1 = isipdrb[index = 0].tahun;
-              String thn2 = isipdrb[index = 5].tahun;
-              String thn3 = isipdrb[index = 10].tahun;
+              int tahun1 = int.parse(isipdrb[index = 0].tahun) - 2;
+              String thn1 = tahun1.toString();
+              int tahun2 = int.parse(isipdrb[index = 7].tahun) - 2;
+              String thn2 = '$tahun2*';
+
+              int tahun3 = int.parse(isipdrb[index = 14].tahun) - 2;
+              String thn3 = '$tahun3**';
 
               return DefaultTabController(
                 length: 3,
@@ -100,9 +105,9 @@ class _BodyPdrbPengelTrwState extends State<BodyPdrbPengelTrw> {
                   ),
                   body: const TabBarView(
                     children: [
-                      PdrbPengelTrwA(),
-                      PdrbPengelTrwB(),
-                      PdrbPengelTrwC(),
+                      PdrbadhkPengelTrwA(),
+                      PdrbadhkPengelTrwB(),
+                      PdrbadhkPengelTrwC(),
                     ],
                   ),
                 ),

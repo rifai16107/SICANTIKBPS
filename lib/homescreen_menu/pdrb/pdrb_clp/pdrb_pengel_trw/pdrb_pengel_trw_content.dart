@@ -1,7 +1,7 @@
 // ignore_for_file: camel_case_types, prefer_const_constructors
 
 import 'package:bps_cilacap/Icons/back_icons_icons.dart';
-import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_pengel_trw/pdrb_pengel_adhk/series_pdrb_pengel_trw.dart';
+import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_pengel_trw/pdrb_pengel_adhk/series_pdrbadhk_pengel_trw.dart';
 import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_pengel_trw/pdrb_pengel_adhb/series_pdrbadhb_pengel_trw.dart';
 import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_pengel_trw/dist_pengel_adhb/series_distadhb_pengel_trw.dart';
 import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_pengel_trw/lajuqq_pengel_adhk/series_lajuadhkqq_pengel_trw.dart';
@@ -130,7 +130,7 @@ class _pdrbpengeltrwContentState extends State<pdrbpengeltrwContent> {
                   Navigator.push(
                     context,
                     CustomPageRoute(
-                      child: const SeriesPdrbPengelTrw(),
+                      child: const SeriesPdrbadhkPengelTrw(),
                       direction: AxisDirection.left,
                     ),
                   );
@@ -183,7 +183,7 @@ class _pdrbpengeltrwContentState extends State<pdrbpengeltrwContent> {
                   Navigator.push(
                     context,
                     CustomPageRoute(
-                      child: const SeriesDistadhbPengelTrw(),
+                      child: const SeriesDistadhbPengwlTrw(),
                       direction: AxisDirection.left,
                     ),
                   );

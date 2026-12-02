@@ -2,14 +2,14 @@ import 'package:bps_cilacap/Icons/back_icons_icons.dart';
 import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_pengel_trw/dist_pengel_adhb/body_distadhb_pengel_trw.dart';
 import 'package:flutter/material.dart';
 
-class SeriesDistadhbPengelTrw extends StatefulWidget {
-  const SeriesDistadhbPengelTrw({super.key});
+class SeriesDistadhbPengwlTrw extends StatefulWidget {
+  const SeriesDistadhbPengwlTrw({super.key});
 
   @override
-  State<SeriesDistadhbPengelTrw> createState() => _SeriesDistadhbPengelTrw();
+  State<SeriesDistadhbPengwlTrw> createState() => _SeriesDistadhbPengwlTrw();
 }
 
-class _SeriesDistadhbPengelTrw extends State<SeriesDistadhbPengelTrw> {
+class _SeriesDistadhbPengwlTrw extends State<SeriesDistadhbPengwlTrw> {
   @override
   Widget build(BuildContext context) {
     final screenHeight =
@@ -40,12 +40,12 @@ class _SeriesDistadhbPengelTrw extends State<SeriesDistadhbPengelTrw> {
         padding: const EdgeInsets.all(2),
         children: [
           Container(
-            height: 0.1 * screenHeight,
+            height: 70,
             color: Colors.white,
             child: Column(
               children: const [
                 Text(
-                  ' Distribusi PDRB Triwulanan Menurut Pengeluaran di Kabupaten Cilacap (Milyar Rupiah) ',
+                  ' PDRB Triwulanan Atas Dasar Harga Berlaku Menurut Pengeluaran di Kabupaten Cilacap (Milyar Rupiah) ',
                   style: TextStyle(
                     color: Colors.black,
                     fontWeight: FontWeight.bold,
@@ -54,11 +54,11 @@ class _SeriesDistadhbPengelTrw extends State<SeriesDistadhbPengelTrw> {
                   textAlign: TextAlign.center,
                 ),
                 Text(
-                  '',
+                  'geser kolom berisi data ke kiri untuk melihat isian kolom lainnya',
                   style: TextStyle(
                     color: Colors.black,
                     fontWeight: FontWeight.normal,
-                    fontSize: 12,
+                    fontSize: 11,
                   ),
                 ),
               ],

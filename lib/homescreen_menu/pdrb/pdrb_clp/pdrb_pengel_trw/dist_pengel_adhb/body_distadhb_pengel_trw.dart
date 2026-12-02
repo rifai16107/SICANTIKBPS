@@ -6,8 +6,8 @@ import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_pengel_trw/dist_p
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
-class RepositoryDistadhbPengelTrw {
-  final _baseURL = 'https://bps-3301-asap.my.id/api/pdrb-trw-pengel';
+class RepositoryPdrbadhbPengelTrw {
+  final _baseURL = 'https://bps-3301-asap.my.id/api/pdrb-trw-pengel-adhb';
 
   Future getData() async {
     try {
@@ -16,7 +16,7 @@ class RepositoryDistadhbPengelTrw {
       if (response.statusCode == 200) {
         var cokk = jsonDecode(response.body);
         return (cokk['data'] as List)
-            .map((isipdrb) => ModelDistadhbPengelTrw.fromJson(isipdrb))
+            .map((isipdrb) => ModelPdrbadhbPengelTrw.fromJson(isipdrb))
             .toList();
       }
     } catch (isipdrb) {
@@ -27,19 +27,19 @@ class RepositoryDistadhbPengelTrw {
 }
 
 // ignore_for_file: non_constant_identifier_names
-class ModelDistadhbPengelTrw {
+class ModelPdrbadhbPengelTrw {
   final int id;
   final String komponen;
   final String tahun;
 
-  ModelDistadhbPengelTrw({
+  ModelPdrbadhbPengelTrw({
     required this.id,
     required this.komponen,
     required this.tahun,
   });
 
-  factory ModelDistadhbPengelTrw.fromJson(Map<String, dynamic> json) {
-    return ModelDistadhbPengelTrw(
+  factory ModelPdrbadhbPengelTrw.fromJson(Map<String, dynamic> json) {
+    return ModelPdrbadhbPengelTrw(
       id: json['id'],
       komponen: json['komponen'],
       tahun: json['tahun'],
@@ -55,8 +55,8 @@ class BodyDistadhbPengelTrw extends StatefulWidget {
 }
 
 class _BodyDistadhbPengelTrwState extends State<BodyDistadhbPengelTrw> {
-  RepositoryDistadhbPengelTrw repositoryDistadhbPengelTrw =
-      RepositoryDistadhbPengelTrw();
+  RepositoryPdrbadhbPengelTrw repositoryPdrbadhbPengelTrw =
+      RepositoryPdrbadhbPengelTrw();
   @override
   Widget build(BuildContext context) {
     final screenHeight =
@@ -66,7 +66,7 @@ class _BodyDistadhbPengelTrwState extends State<BodyDistadhbPengelTrw> {
     // ignore: unused_local_variable
     final screenWidth = MediaQuery.of(context).size.width;
     return FutureBuilder(
-      future: repositoryDistadhbPengelTrw.getData(),
+      future: repositoryPdrbadhbPengelTrw.getData(),
       builder: (context, snapshot) {
         if (snapshot.hasData) {
           List isipdrb = snapshot.data as List;
@@ -74,9 +74,13 @@ class _BodyDistadhbPengelTrwState extends State<BodyDistadhbPengelTrw> {
             itemCount: 1,
             itemBuilder: (context, index) {
               //tahun 2019-2023
-              String thn1 = isipdrb[index = 15].tahun;
-              String thn2 = isipdrb[index = 20].tahun;
-              String thn3 = isipdrb[index = 25].tahun;
+              int tahun1 = int.parse(isipdrb[index = 0].tahun) - 2;
+              String thn1 = tahun1.toString();
+              int tahun2 = int.parse(isipdrb[index = 7].tahun) - 2;
+              String thn2 = '$tahun2*';
+
+              int tahun3 = int.parse(isipdrb[index = 14].tahun) - 2;
+              String thn3 = '$tahun3**';
 
               return DefaultTabController(
                 length: 3,

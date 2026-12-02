@@ -1,15 +1,15 @@
 import 'package:bps_cilacap/Icons/back_icons_icons.dart';
-import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_pengel_trw/pdrb_pengel_adhk/body_pdrb_pengel_trw.dart';
+import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_pengel_trw/pdrb_pengel_adhk/body_pdrbadhk_pengel_trw.dart';
 import 'package:flutter/material.dart';
 
-class SeriesPdrbPengelTrw extends StatefulWidget {
-  const SeriesPdrbPengelTrw({super.key});
+class SeriesPdrbadhkPengelTrw extends StatefulWidget {
+  const SeriesPdrbadhkPengelTrw({super.key});
 
   @override
-  State<SeriesPdrbPengelTrw> createState() => _SeriesPdrbPengelTrw();
+  State<SeriesPdrbadhkPengelTrw> createState() => _SeriesPdrbadhkPengelTrw();
 }
 
-class _SeriesPdrbPengelTrw extends State<SeriesPdrbPengelTrw> {
+class _SeriesPdrbadhkPengelTrw extends State<SeriesPdrbadhkPengelTrw> {
   @override
   Widget build(BuildContext context) {
     final screenHeight =
@@ -40,7 +40,7 @@ class _SeriesPdrbPengelTrw extends State<SeriesPdrbPengelTrw> {
         padding: const EdgeInsets.all(2),
         children: [
           Container(
-            height: 0.1 * screenHeight,
+            height: 70,
             color: Colors.white,
             child: Column(
               children: const [
@@ -54,11 +54,11 @@ class _SeriesPdrbPengelTrw extends State<SeriesPdrbPengelTrw> {
                   textAlign: TextAlign.center,
                 ),
                 Text(
-                  '',
+                  'geser kolom berisi data ke kiri untuk melihat isian kolom lainnya',
                   style: TextStyle(
                     color: Colors.black,
                     fontWeight: FontWeight.normal,
-                    fontSize: 12,
+                    fontSize: 11,
                   ),
                 ),
               ],
@@ -73,7 +73,7 @@ class _SeriesPdrbPengelTrw extends State<SeriesPdrbPengelTrw> {
                 Flexible(
                   fit: FlexFit.tight,
                   flex: 12,
-                  child: BodyPdrbPengelTrw(),
+                  child: BodyPdrbadhkPengelTrw(),
                 ),
               ],
             ),
