@@ -595,28 +595,31 @@ class CatatanWidget extends StatelessWidget {
                 ),
               ),
               Container(
+                padding: const EdgeInsets.all(3),
+                alignment: Alignment.centerLeft,
+                child: const Text(
+                  "Keterangan:",
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Colors.black,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              Container(
                 padding: const EdgeInsets.all(1),
                 alignment: Alignment.centerLeft,
                 child: RichText(
                   textAlign: TextAlign.left,
-                  text: const TextSpan(
-                    text: '*     :',
-                    style: TextStyle(
+                  text: TextSpan(
+                    text:
+                        '*     : Angka Sementara.\n'
+                        '**   : Angka Sangat Sementara.',
+                    style: const TextStyle(
                       color: Colors.black,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
+                      fontWeight: FontWeight.normal,
+                      fontSize: 12,
                     ),
-                    children: <TextSpan>[
-                      TextSpan(
-                        text: ' Angka Sementara.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontFamily: 'Roboto',
-                          color: Colors.black,
-                          fontWeight: FontWeight.normal,
-                        ),
-                      ),
-                    ],
                   ),
                 ),
               ),
@@ -626,15 +629,16 @@ class CatatanWidget extends StatelessWidget {
                 child: RichText(
                   textAlign: TextAlign.left,
                   text: const TextSpan(
-                    text: '**   :',
+                    text: 'q-to-q:',
                     style: TextStyle(
                       color: Colors.black,
                       fontWeight: FontWeight.bold,
-                      fontSize: 14,
+                      fontSize: 12,
                     ),
                     children: <TextSpan>[
                       TextSpan(
-                        text: ' Angka Sangat Sementara.',
+                        text:
+                            ' Pertumbuhan PDRB pada triwulan tertentu dibandingkan dengan triwulan sebelumnya.',
                         style: TextStyle(
                           fontSize: 12,
                           fontFamily: 'Roboto',

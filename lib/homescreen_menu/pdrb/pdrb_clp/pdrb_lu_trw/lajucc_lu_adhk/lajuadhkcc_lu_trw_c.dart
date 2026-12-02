@@ -599,24 +599,15 @@ class CatatanWidget extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: RichText(
                   textAlign: TextAlign.left,
-                  text: const TextSpan(
-                    text: '*     :',
-                    style: TextStyle(
+                  text: TextSpan(
+                    text:
+                        '*     : Angka Sementara.\n'
+                        '**   : Angka Sangat Sementara.',
+                    style: const TextStyle(
                       color: Colors.black,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
+                      fontWeight: FontWeight.normal,
+                      fontSize: 12,
                     ),
-                    children: <TextSpan>[
-                      TextSpan(
-                        text: ' Angka Sementara.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontFamily: 'Roboto',
-                          color: Colors.black,
-                          fontWeight: FontWeight.normal,
-                        ),
-                      ),
-                    ],
                   ),
                 ),
               ),
@@ -626,15 +617,16 @@ class CatatanWidget extends StatelessWidget {
                 child: RichText(
                   textAlign: TextAlign.left,
                   text: const TextSpan(
-                    text: '**   :',
+                    text: 'c-to-c:',
                     style: TextStyle(
                       color: Colors.black,
                       fontWeight: FontWeight.bold,
-                      fontSize: 14,
+                      fontSize: 12,
                     ),
                     children: <TextSpan>[
                       TextSpan(
-                        text: ' Angka Sangat Sementara.',
+                        text:
+                            ' Pertumbuhan jumlah kumulatif PDRB sampai dengan triwulan tertentu dibandingkan dengan jumlah kumulatif PDRB sampai triwulan tertentu tahun sebelumnya.',
                         style: TextStyle(
                           fontSize: 12,
                           fontFamily: 'Roboto',

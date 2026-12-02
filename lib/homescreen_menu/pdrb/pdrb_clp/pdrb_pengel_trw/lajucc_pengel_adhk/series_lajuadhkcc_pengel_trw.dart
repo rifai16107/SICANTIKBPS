@@ -41,7 +41,7 @@ class _SeriesLajuadhkccPengelTrw extends State<SeriesLajuadhkccPengelTrw> {
         padding: const EdgeInsets.all(2),
         children: [
           Container(
-            height: 0.1 * screenHeight,
+            height: 70,
             color: Colors.white,
             child: Column(
               children: const [
@@ -55,11 +55,11 @@ class _SeriesLajuadhkccPengelTrw extends State<SeriesLajuadhkccPengelTrw> {
                   textAlign: TextAlign.center,
                 ),
                 Text(
-                  '',
+                  'geser kolom berisi data ke kiri untuk melihat isian kolom lainnya',
                   style: TextStyle(
                     color: Colors.black,
                     fontWeight: FontWeight.normal,
-                    fontSize: 12,
+                    fontSize: 11,
                   ),
                 ),
               ],

@@ -45,7 +45,7 @@ class _SeriesDistadhbPengwlTrw extends State<SeriesDistadhbPengwlTrw> {
             child: Column(
               children: const [
                 Text(
-                  ' PDRB Triwulanan Atas Dasar Harga Berlaku Menurut Pengeluaran di Kabupaten Cilacap (Milyar Rupiah) ',
+                  ' Distribusi PDRB Triwulanan ADHB Menurut Pengeluaran di Kabupaten Cilacap (Milyar Rupiah) ',
                   style: TextStyle(
                     color: Colors.black,
                     fontWeight: FontWeight.bold,

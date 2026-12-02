@@ -127,8 +127,6 @@ class _LajuadhkccPengelTrwBState extends State<LajuadhkccPengelTrwB> {
                 String lainnya_cc_total = isipdrb[index = 13].cc_total;
                 String total_cc_total = isipdrb[index = 14].cc_total;
 
-                String thn1 = isipdrb[index = 14].tahun;
-
                 return Scaffold(
                   body: Column(
                     children: <Widget>[
@@ -1033,23 +1031,14 @@ class _LajuadhkccPengelTrwBState extends State<LajuadhkccPengelTrwB> {
                                 child: RichText(
                                   textAlign: TextAlign.left,
                                   text: TextSpan(
-                                    text: "Tahun " + thn1,
+                                    text:
+                                        '*     : Angka Sementara.\n'
+                                        '**   : Angka Sangat Sementara.',
                                     style: const TextStyle(
                                       color: Colors.black,
-                                      fontWeight: FontWeight.bold,
+                                      fontWeight: FontWeight.normal,
                                       fontSize: 12,
                                     ),
-                                    children: const <TextSpan>[
-                                      TextSpan(
-                                        text: ' Angka Sangat Sementara. ',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontFamily: 'Roboto',
-                                          color: Colors.black,
-                                          fontWeight: FontWeight.normal,
-                                        ),
-                                      ),
-                                    ],
                                   ),
                                 ),
                               ),

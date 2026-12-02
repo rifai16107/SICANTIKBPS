@@ -121,8 +121,6 @@ class _LajuadhkqqLuTrwAState extends State<LajuadhkqqLuTrwA> {
                 String tersier_qq_total = isipdrb[index = 21].qq_total;
                 String qq_total = isipdrb[index = 22].qq_total;
 
-                String thn1 = isipdrb[index = 19].tahun;
-
                 return Scaffold(
                   body: Column(
                     children: <Widget>[
@@ -902,23 +900,14 @@ class _LajuadhkqqLuTrwAState extends State<LajuadhkqqLuTrwA> {
                                 child: RichText(
                                   textAlign: TextAlign.left,
                                   text: TextSpan(
-                                    text: "Tahun " + thn1,
+                                    text:
+                                        '*     : Angka Sementara.\n'
+                                        '**   : Angka Sangat Sementara.',
                                     style: const TextStyle(
                                       color: Colors.black,
-                                      fontWeight: FontWeight.bold,
+                                      fontWeight: FontWeight.normal,
                                       fontSize: 12,
                                     ),
-                                    children: const <TextSpan>[
-                                      TextSpan(
-                                        text: ' Angka Sementara. ',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontFamily: 'Roboto',
-                                          color: Colors.black,
-                                          fontWeight: FontWeight.normal,
-                                        ),
-                                      ),
-                                    ],
                                   ),
                                 ),
                               ),

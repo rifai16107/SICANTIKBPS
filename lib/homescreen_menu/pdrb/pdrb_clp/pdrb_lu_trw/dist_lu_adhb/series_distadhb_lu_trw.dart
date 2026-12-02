@@ -131,12 +131,12 @@ class _SeriesDistadhbLuTrw extends State<SeriesDistadhbLuTrw> {
         padding: const EdgeInsets.all(2),
         children: [
           Container(
-            height: 0.10 * screenHeight,
+            height: 70,
             color: Colors.white,
             child: Column(
               children: const [
                 Text(
-                  ' Distribusi PDRB Triwulanan Dengan Migas Menurut Lapangan Usaha di Kabupaten Cilacap (Persen) ',
+                  ' Distribusi PDRB Triwulanan Menurut Lapangan Usaha di Kabupaten Cilacap (Persen) ',
                   style: TextStyle(
                     color: Colors.black,
                     fontWeight: FontWeight.bold,
@@ -145,11 +145,11 @@ class _SeriesDistadhbLuTrw extends State<SeriesDistadhbLuTrw> {
                   textAlign: TextAlign.center,
                 ),
                 Text(
-                  '',
+                  'geser kolom berisi data ke kiri untuk melihat isian kolom lainnya',
                   style: TextStyle(
                     color: Colors.black,
                     fontWeight: FontWeight.normal,
-                    fontSize: 12,
+                    fontSize: 11,
                   ),
                 ),
               ],
