@@ -121,8 +121,6 @@ class _DistadhbLuTrwBState extends State<DistadhbLuTrwB> {
                 String tersier_dis_total = isipdrb[index = 22].dis_total;
                 String dis_total = isipdrb[index = 23].dis_total;
 
-                String thn1 = isipdrb[index = 20].tahun;
-
                 return Scaffold(
                   body: Column(
                     children: <Widget>[
@@ -885,31 +883,31 @@ class _DistadhbLuTrwBState extends State<DistadhbLuTrwB> {
                               const Divider(height: 5, color: Colors.black),
 
                               Container(
+                                padding: const EdgeInsets.all(3),
+                                alignment: Alignment.centerLeft,
+                                child: const Text(
+                                  "Keterangan:",
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: Colors.blue,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                              Container(
                                 padding: const EdgeInsets.all(1),
                                 alignment: Alignment.centerLeft,
                                 child: RichText(
                                   textAlign: TextAlign.left,
                                   text: TextSpan(
-                                    text: 'Keterangan:',
+                                    text:
+                                        '*     : Angka Sementara.\n'
+                                        '**   : Angka Sangat Sementara.',
                                     style: const TextStyle(
                                       color: Colors.black,
-                                      fontWeight: FontWeight.bold,
+                                      fontWeight: FontWeight.normal,
                                       fontSize: 12,
                                     ),
-                                    children: <TextSpan>[
-                                      TextSpan(
-                                        text:
-                                            " Tahun " +
-                                            thn1 +
-                                            ' Angka Sangat Sementara',
-                                        style: const TextStyle(
-                                          fontSize: 11,
-                                          fontFamily: 'Roboto',
-                                          color: Colors.black,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ],
                                   ),
                                 ),
                               ),

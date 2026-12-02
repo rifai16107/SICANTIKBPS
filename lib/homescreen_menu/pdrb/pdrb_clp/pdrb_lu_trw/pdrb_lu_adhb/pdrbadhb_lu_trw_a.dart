@@ -916,50 +916,15 @@ class _PdrbadhbLuTrwAState extends State<PdrbadhbLuTrwA> {
                                 alignment: Alignment.centerLeft,
                                 child: RichText(
                                   textAlign: TextAlign.left,
-                                  text: const TextSpan(
-                                    text: '*     :',
-                                    style: TextStyle(
+                                  text: TextSpan(
+                                    text:
+                                        '*     : Angka Sementara.\n'
+                                        '**   : Angka Sangat Sementara.',
+                                    style: const TextStyle(
                                       color: Colors.black,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 14,
+                                      fontWeight: FontWeight.normal,
+                                      fontSize: 12,
                                     ),
-                                    children: <TextSpan>[
-                                      TextSpan(
-                                        text: ' Angka Sementara.',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontFamily: 'Roboto',
-                                          color: Colors.black,
-                                          fontWeight: FontWeight.normal,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.all(1),
-                                alignment: Alignment.centerLeft,
-                                child: RichText(
-                                  textAlign: TextAlign.left,
-                                  text: const TextSpan(
-                                    text: '**   :',
-                                    style: TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 14,
-                                    ),
-                                    children: <TextSpan>[
-                                      TextSpan(
-                                        text: ' Angka Sangat Sementara.',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontFamily: 'Roboto',
-                                          color: Colors.black,
-                                          fontWeight: FontWeight.normal,
-                                        ),
-                                      ),
-                                    ],
                                   ),
                                 ),
                               ),

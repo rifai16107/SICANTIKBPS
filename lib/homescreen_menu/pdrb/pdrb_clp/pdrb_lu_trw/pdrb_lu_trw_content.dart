@@ -36,6 +36,101 @@ class _pdrblutrwContentState extends State<pdrblutrwContent> {
         ),
         backgroundColor: Colors.black,
         iconTheme: const IconThemeData(color: Colors.white),
+        actions: [
+          IconButton(
+            onPressed: () {
+              showModalBottomSheet(
+                backgroundColor: Colors.white,
+                constraints: BoxConstraints.tight(
+                  Size(screenWidth, screenHeight),
+                ),
+                context: context,
+                builder: (context) {
+                  return ListView(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(5),
+                        alignment: Alignment.centerLeft,
+                        child: const Text(
+                          "KODE LAPANGAN USAHA",
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.all(2),
+                        alignment: Alignment.centerLeft,
+                        child: const Text(
+                          "Sektor Primer:",
+                          textAlign: TextAlign.justify,
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.all(2),
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'A = Pertanian, kehutanan, dan perikanan\n'
+                          'B = Pertambangan dan penggalian',
+                          textAlign: TextAlign.justify,
+                        ),
+                      ),
+
+                      Container(
+                        padding: const EdgeInsets.all(2),
+                        alignment: Alignment.centerLeft,
+                        child: const Text(
+                          "Sektor Sekunder:",
+                          textAlign: TextAlign.justify,
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.all(2),
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'C = Industri\n'
+                          'D = Pengadaan listrik dan gas\n'
+                          'E = Pengadaan air, pengelolaan sampah/limbah dan daur ulang\n'
+                          'F = Konstruksi',
+                          textAlign: TextAlign.left,
+                        ),
+                      ),
+
+                      Container(
+                        padding: const EdgeInsets.all(2),
+                        alignment: Alignment.centerLeft,
+                        child: const Text(
+                          "Sektor Tersier:",
+                          textAlign: TextAlign.justify,
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.all(2),
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'G = Perdagangan, reparasi mobil/motor\n'
+                          'H = Transportasi dan pergudangan\n'
+                          'I = Penyediaan akomodasi dan makan minum\n'
+                          'J = Informasi dan komunikasi\n'
+                          'K = Jasa keuangan dan asuransi\n'
+                          'L = Real estate\n'
+                          'M_N = Jasa perusahaan\n'
+                          'O = Adm pemerintahan, pertahanan, dam jaminan sosial wajib\n'
+                          'P = Jasa pendidikan\n'
+                          'Q = Jasa kesehatan dan kegiatan sosial\n'
+                          'R_S_T_U = Jasa lainnya',
+                          textAlign: TextAlign.justify,
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              );
+            },
+            icon: const Icon(Icons.info_outlined),
+          ),
+        ],
         leading: IconButton(
           onPressed: () {
             Navigator.pop(context);

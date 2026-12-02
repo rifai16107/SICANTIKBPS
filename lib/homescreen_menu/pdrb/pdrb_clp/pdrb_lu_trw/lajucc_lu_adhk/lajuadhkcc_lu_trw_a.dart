@@ -888,7 +888,7 @@ class _LajuadhkccLuTrwAState extends State<LajuadhkccLuTrwA> {
                                   "Keterangan:",
                                   style: TextStyle(
                                     fontSize: 13,
-                                    color: Colors.black,
+                                    color: Colors.blue,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),

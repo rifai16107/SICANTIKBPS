@@ -595,18 +595,6 @@ class CatatanWidget extends StatelessWidget {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.all(3),
-                alignment: Alignment.centerLeft,
-                child: const Text(
-                  "Keterangan:",
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Colors.black,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              Container(
                 padding: const EdgeInsets.all(1),
                 alignment: Alignment.centerLeft,
                 child: RichText(
