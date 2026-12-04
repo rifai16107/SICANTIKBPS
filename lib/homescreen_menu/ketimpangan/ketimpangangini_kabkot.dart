@@ -30,6 +30,7 @@ class _GiniKabkotState extends State<GiniKabkot> {
             return PageView.builder(
               itemCount: 1,
               itemBuilder: (context, index) {
+                String thn0 = isiginikabkot[index = 0].tahun_0;
                 String thn1 = isiginikabkot[index = 0].tahun.substring(0, 4);
                 String thn2 = isiginikabkot[index = 0].tahun.substring(5, 9);
                 String thn3 = isiginikabkot[index = 0].tahun.substring(10, 14);
@@ -122,6 +123,116 @@ class _GiniKabkotState extends State<GiniKabkot> {
                   2,
                 );
                 String kabkota36 = isiginikabkot[index = 35].wilayah;
+
+                //gini tahun ke 1
+                double gini2020_1 = double.parse(
+                  isiginikabkot[index = 0].gini2020,
+                );
+                double gini2020_2 = double.parse(
+                  isiginikabkot[index = 1].gini2020,
+                );
+                double gini2020_3 = double.parse(
+                  isiginikabkot[index = 2].gini2020,
+                );
+                double gini2020_4 = double.parse(
+                  isiginikabkot[index = 3].gini2020,
+                );
+                double gini2020_5 = double.parse(
+                  isiginikabkot[index = 4].gini2020,
+                );
+                double gini2020_6 = double.parse(
+                  isiginikabkot[index = 5].gini2020,
+                );
+                double gini2020_7 = double.parse(
+                  isiginikabkot[index = 6].gini2020,
+                );
+                double gini2020_8 = double.parse(
+                  isiginikabkot[index = 7].gini2020,
+                );
+                double gini2020_9 = double.parse(
+                  isiginikabkot[index = 8].gini2020,
+                );
+                double gini2020_10 = double.parse(
+                  isiginikabkot[index = 9].gini2020,
+                );
+                double gini2020_11 = double.parse(
+                  isiginikabkot[index = 10].gini2020,
+                );
+                double gini2020_12 = double.parse(
+                  isiginikabkot[index = 11].gini2020,
+                );
+                double gini2020_13 = double.parse(
+                  isiginikabkot[index = 12].gini2020,
+                );
+                double gini2020_14 = double.parse(
+                  isiginikabkot[index = 13].gini2020,
+                );
+                double gini2020_15 = double.parse(
+                  isiginikabkot[index = 14].gini2020,
+                );
+                double gini2020_16 = double.parse(
+                  isiginikabkot[index = 15].gini2020,
+                );
+                double gini2020_17 = double.parse(
+                  isiginikabkot[index = 16].gini2020,
+                );
+                double gini2020_18 = double.parse(
+                  isiginikabkot[index = 17].gini2020,
+                );
+                double gini2020_19 = double.parse(
+                  isiginikabkot[index = 17].gini2020,
+                );
+                double gini2020_20 = double.parse(
+                  isiginikabkot[index = 18].gini2020,
+                );
+                double gini2020_21 = double.parse(
+                  isiginikabkot[index = 19].gini2020,
+                );
+                double gini2020_22 = double.parse(
+                  isiginikabkot[index = 20].gini2020,
+                );
+                double gini2020_23 = double.parse(
+                  isiginikabkot[index = 21].gini2020,
+                );
+                double gini2020_24 = double.parse(
+                  isiginikabkot[index = 23].gini2020,
+                );
+                double gini2020_25 = double.parse(
+                  isiginikabkot[index = 24].gini2020,
+                );
+                double gini2020_26 = double.parse(
+                  isiginikabkot[index = 25].gini2020,
+                );
+                double gini2020_27 = double.parse(
+                  isiginikabkot[index = 26].gini2020,
+                );
+                double gini2020_28 = double.parse(
+                  isiginikabkot[index = 27].gini2020,
+                );
+                double gini2020_29 = double.parse(
+                  isiginikabkot[index = 28].gini2020,
+                );
+                double gini2020_30 = double.parse(
+                  isiginikabkot[index = 29].gini2020,
+                );
+                double gini2020_31 = double.parse(
+                  isiginikabkot[index = 30].gini2020,
+                );
+                double gini2020_32 = double.parse(
+                  isiginikabkot[index = 31].gini2020,
+                );
+                double gini2020_33 = double.parse(
+                  isiginikabkot[index = 32].gini2020,
+                );
+                double gini2020_34 = double.parse(
+                  isiginikabkot[index = 33].gini2020,
+                );
+                double gini2020_35 = double.parse(
+                  isiginikabkot[index = 34].gini2020,
+                );
+                double gini2020_36 = double.parse(
+                  isiginikabkot[index = 35].gini2020,
+                );
 
                 double gini2021_1 = double.parse(
                   isiginikabkot[index = 0].gini2021,
@@ -466,7 +577,7 @@ class _GiniKabkotState extends State<GiniKabkot> {
                           bottom: 15,
                         ),
                         child: Text(
-                          "Gini Rasio (Koefisien Gini Rasio) Kabupaten/Kota Di Jawa Tengah, Tahun $thn1-$thn3",
+                          "Gini Rasio (Koefisien Gini Rasio) Kabupaten/Kota Di Jawa Tengah, Tahun $thn0-$thn3",
                           style: const TextStyle(fontWeight: FontWeight.bold),
                           textAlign: TextAlign.center,
                         ),
@@ -493,6 +604,28 @@ class _GiniKabkotState extends State<GiniKabkot> {
                                   'Kota',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Flexible(
+                              fit: FlexFit.tight,
+                              flex: 2,
+                              child: Container(
+                                height: screenHeight * 0.06,
+                                color: Colors.orange,
+                                padding: const EdgeInsets.only(
+                                  left: 15,
+                                  top: 10,
+                                  bottom: 2,
+                                ),
+                                child: Text(
+                                  thn0,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
                                     fontWeight: FontWeight.bold,
                                     fontSize: 13,
                                     color: Colors.white,
@@ -619,6 +752,25 @@ class _GiniKabkotState extends State<GiniKabkot> {
                                           bottom: 1,
                                         ),
                                         child: Text(
+                                          Format.convertTo(gini2020_1, 3),
+                                          textAlign: TextAlign.right,
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.normal,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    Flexible(
+                                      fit: FlexFit.tight,
+                                      flex: 2,
+                                      child: Container(
+                                        padding: const EdgeInsets.only(
+                                          right: 15,
+                                          top: 1,
+                                          bottom: 1,
+                                        ),
+                                        child: Text(
                                           Format.convertTo(gini2021_1, 3),
                                           textAlign: TextAlign.right,
                                           style: const TextStyle(
@@ -690,6 +842,25 @@ class _GiniKabkotState extends State<GiniKabkot> {
                                         child: Text(
                                           kabkota2,
                                           textAlign: TextAlign.left,
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.normal,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    Flexible(
+                                      fit: FlexFit.tight,
+                                      flex: 2,
+                                      child: Container(
+                                        padding: const EdgeInsets.only(
+                                          right: 15,
+                                          top: 1,
+                                          bottom: 1,
+                                        ),
+                                        child: Text(
+                                          Format.convertTo(gini2020_2, 3),
+                                          textAlign: TextAlign.right,
                                           style: const TextStyle(
                                             fontSize: 13,
                                             fontWeight: FontWeight.normal,
@@ -795,6 +966,25 @@ class _GiniKabkotState extends State<GiniKabkot> {
                                           bottom: 1,
                                         ),
                                         child: Text(
+                                          Format.convertTo(gini2020_3, 3),
+                                          textAlign: TextAlign.right,
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.normal,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    Flexible(
+                                      fit: FlexFit.tight,
+                                      flex: 2,
+                                      child: Container(
+                                        padding: const EdgeInsets.only(
+                                          right: 15,
+                                          top: 1,
+                                          bottom: 1,
+                                        ),
+                                        child: Text(
                                           Format.convertTo(gini2021_3, 3),
                                           textAlign: TextAlign.right,
                                           style: const TextStyle(
@@ -866,6 +1056,25 @@ class _GiniKabkotState extends State<GiniKabkot> {
                                         child: Text(
                                           kabkota4,
                                           textAlign: TextAlign.left,
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.normal,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    Flexible(
+                                      fit: FlexFit.tight,
+                                      flex: 2,
+                                      child: Container(
+                                        padding: const EdgeInsets.only(
+                                          right: 15,
+                                          top: 1,
+                                          bottom: 1,
+                                        ),
+                                        child: Text(
+                                          Format.convertTo(gini2020_4, 3),
+                                          textAlign: TextAlign.right,
                                           style: const TextStyle(
                                             fontSize: 13,
                                             fontWeight: FontWeight.normal,
@@ -971,6 +1180,25 @@ class _GiniKabkotState extends State<GiniKabkot> {
                                           bottom: 1,
                                         ),
                                         child: Text(
+                                          Format.convertTo(gini2020_5, 3),
+                                          textAlign: TextAlign.right,
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.normal,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    Flexible(
+                                      fit: FlexFit.tight,
+                                      flex: 2,
+                                      child: Container(
+                                        padding: const EdgeInsets.only(
+                                          right: 15,
+                                          top: 1,
+                                          bottom: 1,
+                                        ),
+                                        child: Text(
                                           Format.convertTo(gini2021_5, 3),
                                           textAlign: TextAlign.right,
                                           style: const TextStyle(
@@ -1042,6 +1270,25 @@ class _GiniKabkotState extends State<GiniKabkot> {
                                         child: Text(
                                           kabkota6,
                                           textAlign: TextAlign.left,
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.normal,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    Flexible(
+                                      fit: FlexFit.tight,
+                                      flex: 2,
+                                      child: Container(
+                                        padding: const EdgeInsets.only(
+                                          right: 15,
+                                          top: 1,
+                                          bottom: 1,
+                                        ),
+                                        child: Text(
+                                          Format.convertTo(gini2020_6, 3),
+                                          textAlign: TextAlign.right,
                                           style: const TextStyle(
                                             fontSize: 13,
                                             fontWeight: FontWeight.normal,

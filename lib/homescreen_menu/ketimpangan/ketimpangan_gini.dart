@@ -53,7 +53,7 @@ class _KetimpanganGiniState extends State<KetimpanganGini> {
               itemBuilder: (context, index) {
                 // isi data kabupaten cilacap
                 //String thn = isisensustani[index = 0].tahun;
-
+                String thn0 = isiginirasio[index = 0].tahun_0;
                 String thn1 = isiginirasio[index = 0].tahun.substring(0, 4);
                 String thn2 = isiginirasio[index = 0].tahun.substring(5, 9);
                 String thn3 = isiginirasio[index = 0].tahun.substring(10, 14);
@@ -62,12 +62,13 @@ class _KetimpanganGiniState extends State<KetimpanganGini> {
                   6,
                   13,
                 );
-
+                double gini0 = double.parse(isiginirasio[index = 0].gini2020);
                 double gini1 = double.parse(isiginirasio[index = 0].gini2021);
                 double gini2 = double.parse(isiginirasio[index = 0].gini2022);
                 double gini3 = double.parse(isiginirasio[index = 0].gini2023);
                 toString();
                 data = [
+                  _ChartData(thn0, gini0),
                   _ChartData(thn1, gini1),
                   _ChartData(thn2, gini2),
                   _ChartData(thn3, gini3),
@@ -85,7 +86,7 @@ class _KetimpanganGiniState extends State<KetimpanganGini> {
                         color: Colors.transparent,
                         child: Center(
                           child: Text(
-                            'Tingkat Ketimpangan Berdasarkan Angka Gini Rasio Tahun $thn1-$thn3 di Kabupaten $kabupaten ',
+                            'Tingkat Ketimpangan Berdasarkan Angka Gini Rasio Tahun $thn0-$thn3 di Kabupaten $kabupaten ',
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               fontFamily: 'Robo',
@@ -152,14 +153,55 @@ class _KetimpanganGiniState extends State<KetimpanganGini> {
                           ),
                         ],
                       ),
-                      //Gini 1
+                      //Gini 0 tahun ke 1
                       Row(
                         children: [
                           Column(
                             children: [
                               SizedBox(
                                 width: screenWidth * 0.50,
-                                height: screenHeight * 0.05,
+                                height: screenHeight * 0.04,
+                                child: Text(
+                                  thn0,
+                                  style: const TextStyle(
+                                    //fontStyle: FontStyle.italic,
+                                    fontWeight: FontWeight.w500,
+                                    fontSize: 15,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Column(
+                            children: [
+                              SizedBox(
+                                width: screenWidth * 0.30,
+                                height: screenHeight * 0.04,
+                                child: Text(
+                                  Format.convertTo(gini0, 3),
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontStyle: FontStyle.italic,
+                                    fontWeight: FontWeight.w500,
+                                    color: Color.fromRGBO(15, 121, 153, 1),
+                                  ),
+                                  textAlign: TextAlign.right,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+
+                      //Gini 1 tahun ke-2
+                      Row(
+                        children: [
+                          Column(
+                            children: [
+                              SizedBox(
+                                width: screenWidth * 0.50,
+                                height: screenHeight * 0.04,
                                 child: Text(
                                   thn1,
                                   style: const TextStyle(
@@ -176,7 +218,7 @@ class _KetimpanganGiniState extends State<KetimpanganGini> {
                             children: [
                               SizedBox(
                                 width: screenWidth * 0.30,
-                                height: screenHeight * 0.05,
+                                height: screenHeight * 0.04,
                                 child: Text(
                                   Format.convertTo(gini1, 3),
                                   style: const TextStyle(
@@ -200,7 +242,7 @@ class _KetimpanganGiniState extends State<KetimpanganGini> {
                             children: [
                               SizedBox(
                                 width: screenWidth * 0.50,
-                                height: screenHeight * 0.05,
+                                height: screenHeight * 0.04,
                                 child: Text(
                                   thn2,
                                   style: const TextStyle(
@@ -217,7 +259,7 @@ class _KetimpanganGiniState extends State<KetimpanganGini> {
                             children: [
                               SizedBox(
                                 width: screenWidth * 0.30,
-                                height: screenHeight * 0.05,
+                                height: screenHeight * 0.04,
                                 child: Text(
                                   Format.convertTo(gini2, 3),
                                   style: const TextStyle(
@@ -289,7 +331,7 @@ class _KetimpanganGiniState extends State<KetimpanganGini> {
                         child: SfCartesianChart(
                           title: ChartTitle(
                             text:
-                                'Gini Rasio Kabupaten Cilacap Tahun $thn1 - $thn3',
+                                'Gini Rasio Kabupaten Cilacap Tahun $thn0 - $thn3',
                             // Aligns the chart title to left
                             alignment: ChartAlignment.center,
                             textStyle: const TextStyle(
