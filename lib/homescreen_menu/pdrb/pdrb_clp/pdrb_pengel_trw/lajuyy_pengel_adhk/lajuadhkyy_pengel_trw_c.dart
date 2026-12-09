@@ -175,8 +175,7 @@ class FixedColumnWidget extends StatelessWidget {
               Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'Perubahan\n'
-                  'Inventori',
+                  'Lainnya',
                   style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
                 ),
               ),
@@ -185,19 +184,6 @@ class FixedColumnWidget extends StatelessWidget {
         ),
         DataRow(
           color: WidgetStatePropertyAll(Color.fromRGBO(34, 150, 243, 0.2)),
-          cells: [
-            DataCell(
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Net Ekspor',
-                  style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-                ),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
           cells: [
             DataCell(
               Align(
@@ -362,7 +348,7 @@ class ScrollableColumnWidget extends StatelessWidget {
                     ),
                   ],
                   rows: List<DataRow>.generate(
-                    snapshot.data!.sublist(1, 8).length,
+                    snapshot.data!.sublist(1, 7).length,
                     (index) {
                       var data = snapshot.data![index + 0]; //next tahun 18
                       return DataRow(
