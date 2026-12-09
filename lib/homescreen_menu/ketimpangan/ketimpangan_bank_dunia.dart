@@ -3,6 +3,7 @@
 import 'package:bps_cilacap/Icons/back_icons_icons.dart';
 import 'package:bps_cilacap/restAPI/repository_ketimpangan.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
+import 'package:bps_cilacap/format_angka.dart';
 import 'package:flutter/material.dart';
 
 class ketimpanganBankDuniaContent extends StatefulWidget {
@@ -297,7 +298,9 @@ class _ketimpanganBankDuniaContentState
                                   child: SizedBox(
                                     height: screenHeight * 0.06,
                                     child: Center(
-                                      child: Text(PddkRendah1.toString()),
+                                      child: Text(
+                                        Format.convertTo(PddkRendah1, 2),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -307,7 +310,9 @@ class _ketimpanganBankDuniaContentState
                                   child: SizedBox(
                                     height: screenHeight * 0.06,
                                     child: Center(
-                                      child: Text(PddkRendah2.toString()),
+                                      child: Text(
+                                        Format.convertTo(PddkRendah2, 2),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -317,7 +322,9 @@ class _ketimpanganBankDuniaContentState
                                   child: SizedBox(
                                     height: screenHeight * 0.06,
                                     child: Center(
-                                      child: Text(PddkRendah3.toString()),
+                                      child: Text(
+                                        Format.convertTo(PddkRendah3, 2),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -327,7 +334,9 @@ class _ketimpanganBankDuniaContentState
                                   child: SizedBox(
                                     height: screenHeight * 0.06,
                                     child: Center(
-                                      child: Text(PddkRendah4.toString()),
+                                      child: Text(
+                                        Format.convertTo(PddkRendah4, 2),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -337,7 +346,9 @@ class _ketimpanganBankDuniaContentState
                                   child: SizedBox(
                                     height: screenHeight * 0.06,
                                     child: Center(
-                                      child: Text(PddkRendah5.toString()),
+                                      child: Text(
+                                        Format.convertTo(PddkRendah5, 2),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -369,7 +380,9 @@ class _ketimpanganBankDuniaContentState
                                   child: SizedBox(
                                     height: screenHeight * 0.08,
                                     child: Center(
-                                      child: Text(PddkMenengah1.toString()),
+                                      child: Text(
+                                        Format.convertTo(PddkMenengah1, 2),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -379,7 +392,9 @@ class _ketimpanganBankDuniaContentState
                                   child: SizedBox(
                                     height: screenHeight * 0.08,
                                     child: Center(
-                                      child: Text(PddkMenengah2.toString()),
+                                      child: Text(
+                                        Format.convertTo(PddkMenengah2, 2),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -389,7 +404,9 @@ class _ketimpanganBankDuniaContentState
                                   child: SizedBox(
                                     height: screenHeight * 0.08,
                                     child: Center(
-                                      child: Text(PddkMenengah3.toString()),
+                                      child: Text(
+                                        Format.convertTo(PddkMenengah3, 2),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -399,7 +416,9 @@ class _ketimpanganBankDuniaContentState
                                   child: SizedBox(
                                     height: screenHeight * 0.08,
                                     child: Center(
-                                      child: Text(PddkMenengah4.toString()),
+                                      child: Text(
+                                        Format.convertTo(PddkMenengah4, 2),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -409,7 +428,9 @@ class _ketimpanganBankDuniaContentState
                                   child: SizedBox(
                                     height: screenHeight * 0.08,
                                     child: Center(
-                                      child: Text(PddkMenengah5.toString()),
+                                      child: Text(
+                                        Format.convertTo(PddkMenengah5, 2),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -441,7 +462,9 @@ class _ketimpanganBankDuniaContentState
                                   child: SizedBox(
                                     height: screenHeight * 0.06,
                                     child: Center(
-                                      child: Text(PddkTinggi1.toString()),
+                                      child: Text(
+                                        Format.convertTo(PddkTinggi1, 2),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -451,7 +474,9 @@ class _ketimpanganBankDuniaContentState
                                   child: SizedBox(
                                     height: screenHeight * 0.06,
                                     child: Center(
-                                      child: Text(PddkTinggi2.toString()),
+                                      child: Text(
+                                        Format.convertTo(PddkTinggi2, 2),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -461,7 +486,9 @@ class _ketimpanganBankDuniaContentState
                                   child: SizedBox(
                                     height: screenHeight * 0.06,
                                     child: Center(
-                                      child: Text(PddkTinggi3.toString()),
+                                      child: Text(
+                                        Format.convertTo(PddkTinggi3, 2),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -471,7 +498,9 @@ class _ketimpanganBankDuniaContentState
                                   child: SizedBox(
                                     height: screenHeight * 0.06,
                                     child: Center(
-                                      child: Text(PddkTinggi4.toString()),
+                                      child: Text(
+                                        Format.convertTo(PddkTinggi4, 2),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -481,7 +510,9 @@ class _ketimpanganBankDuniaContentState
                                   child: SizedBox(
                                     height: screenHeight * 0.06,
                                     child: Center(
-                                      child: Text(PddkTinggi5.toString()),
+                                      child: Text(
+                                        Format.convertTo(PddkTinggi5, 2),
+                                      ),
                                     ),
                                   ),
                                 ),
