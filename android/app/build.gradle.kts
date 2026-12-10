@@ -34,8 +34,8 @@ android {
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
-        versionCode = 21
-        versionName = "8.7.5"
+        versionCode = 22
+        versionName = "8.8.0"
 
         externalNativeBuild {
             cmake {
