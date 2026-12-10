@@ -97,7 +97,7 @@ class FixedColumnWidget extends StatelessWidget {
       columns: [
         DataColumn(
           label: SizedBox(
-            width: screenWidth * 0.10,
+            width: screenWidth * 0.12,
             child: const Text(
               textAlign: TextAlign.center,
               'Sektor',
