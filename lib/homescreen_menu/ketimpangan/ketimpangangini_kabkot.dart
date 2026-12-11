@@ -2,53 +2,209 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:bps_cilacap/format_angka.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_table_layout/flutter_table_layout.dart';
 import 'package:http/http.dart' as http;
 
 void main() => runApp(const GiniKabkot());
 
-class GiniKabkot extends StatelessWidget {
+class GiniKabkot extends StatefulWidget {
   const GiniKabkot({super.key});
 
   @override
+  State<GiniKabkot> createState() => _GiniKabkotState();
+}
+
+class _GiniKabkotState extends State<GiniKabkot> {
+  late Future<List<Data>> _futureData;
+
+  @override
+  void initState() {
+    super.initState();
+    _futureData = fetchData();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    double screenHeight = MediaQuery.of(context).size.height;
-    //double screenWidth = MediaQuery.of(context).size.width;
+    //double screenHeight = MediaQuery.of(context).size.height;
+    double screenWidth = MediaQuery.of(context).size.width;
+
     return MaterialApp(
       theme: ThemeData(useMaterial3: true),
       debugShowCheckedModeBanner: false,
       home: Scaffold(
         appBar: AppBar(
-          toolbarHeight: 0.09 * screenHeight,
-          flexibleSpace: Center(
-            child: Column(
-              children: const [
-                Text(
-                  'Gini Rasio (Koefisien Gini Rasio) Kabupaten/Kota\n'
-                  'Di Jawa Tengah',
-                  style: TextStyle(
-                    color: Color.fromARGB(255, 17, 17, 17),
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
-                  textAlign: TextAlign.center,
+          toolbarHeight: 70,
+          flexibleSpace: SafeArea(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: const [
+                    Text(
+                      'Gini Rasio (Koefisien Gini Rasio) Kabupaten/Kota\n'
+                      'Di Jawa Tengah',
+                      style: TextStyle(
+                        color: Color.fromARGB(255, 17, 17, 17),
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'geser kolom berisi data ke kiri untuk melihat isian kolom lainnya',
+                      style: TextStyle(
+                        color: Color.fromARGB(255, 17, 17, 17),
+                        fontWeight: FontWeight.normal,
+                        fontSize: 11,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                 ),
-                Text(
-                  'geser kolom berisi data ke kiri untuk melihat isian kolom lainnya',
-                  style: TextStyle(
-                    color: Color.fromARGB(255, 17, 17, 17),
-                    fontWeight: FontWeight.normal,
-                    fontSize: 11,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
         body: SafeArea(
-          child: SingleChildScrollView(
-            child: Row(
-              children: const [FixedColumnWidget(), ScrollableColumnWidget()],
-            ),
+          child: FutureBuilder<List<Data>>(
+            future: _futureData,
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return Center(child: Text('Error: ${snapshot.error}'));
+              }
+
+              final items = snapshot.data ?? [];
+
+              return Padding(
+                padding: const EdgeInsets.all(0.0),
+                child: AdaptiveTableLayout<Data>(
+                  items: items,
+                  isLoading:
+                      snapshot.connectionState == ConnectionState.waiting,
+                  // Memaksa tampilan tetap berbentuk tabel grid di layar HP
+                  layoutMode: TableLayoutMode.table,
+                  fillHeight: true,
+                  showPagination: false, // Menampilkan semua 36 baris sekaligus
+                  showSelection: false,
+                  showSearch: false,
+                  density: TableDensity.compact,
+
+                  // Kustomisasi warna agar senada dengan warna oranye-krem sebelumnya
+                  theme:
+                      AdaptiveTableTheme.light(
+                        context,
+                        accentColor: const Color.fromARGB(255, 236, 152, 24),
+                      ).copyWith(
+                        headerBackgroundColor: const Color.fromARGB(
+                          255,
+                          236,
+                          152,
+                          24,
+                        ),
+                        headerTextStyle: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                          color: Colors.white,
+                        ),
+                        alternateRowBackgroundColor: const Color.fromARGB(
+                          51,
+                          228,
+                          200,
+                          108,
+                        ),
+                        useAlternateRows: true,
+                      ),
+
+                  // Definisi Kolom
+                  columns: [
+                    AdaptiveTableColumn<Data>(
+                      id: 'wilayah',
+                      title:
+                          'Kabupaten/Kota', // Tetap ditulis 1 baris di sini agar rapi saat diekspor ke Excel/PDF
+                      width: screenWidth * 0.42,
+                      pin: ColumnPin.start,
+                      // 2. Gunakan headerBuilder untuk tampilan 2 baris di layar
+                      headerBuilder: (context) => const Text(
+                        'Kabupaten/Kota',
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13.5,
+                          //height: 1.2, // Mengatur jarak vertikal antar baris
+                          color: Colors.white,
+                        ),
+                      ),
+                      cellBuilder: (context, data) {
+                        final isProvinsi = data.wilayah.toLowerCase().contains(
+                          'jawa tengah',
+                        );
+                        return Text(
+                          data.wilayah,
+                          style: TextStyle(
+                            fontWeight: isProvinsi
+                                ? FontWeight.bold
+                                : FontWeight.normal,
+                            fontSize: 13,
+                            color: const Color.fromARGB(255, 17, 17, 17),
+                          ),
+                        );
+                      },
+                    ),
+                    AdaptiveTableColumn<Data>(
+                      id: 'tahun_2023',
+                      title: '2023',
+                      width: screenWidth * 0.20,
+                      alignment: TableColumnAlignment.center,
+                      valueFormatter: (v) => Format.convertTo(v as double?, 3),
+                    ),
+                    AdaptiveTableColumn<Data>(
+                      id: 'tahun_2024',
+                      title: '2024',
+                      width: screenWidth * 0.20,
+                      alignment: TableColumnAlignment.center,
+                      valueFormatter: (v) => Format.convertTo(v as double?, 3),
+                    ),
+                    AdaptiveTableColumn<Data>(
+                      id: 'tahun_2025',
+                      title: '2025',
+                      width: screenWidth * 0.20,
+                      alignment: TableColumnAlignment.end,
+                      valueFormatter: (v) => Format.convertTo(v as double?, 3),
+                    ),
+                    AdaptiveTableColumn<Data>(
+                      id: 'tahun_2026',
+                      title: '2026',
+                      width: screenWidth * 0.20,
+                      alignment: TableColumnAlignment.end,
+                      valueFormatter: (v) => Format.convertTo(v as double?, 3),
+                    ),
+                  ],
+
+                  // Nilai data untuk sorting, pencarian, serta ekspor Excel & PDF
+                  valueProviders: {
+                    'wilayah': (d) => d.wilayah,
+                    'tahun_2023': (d) => double.tryParse(d.gini2020),
+                    'tahun_2024': (d) => double.tryParse(d.gini2021),
+                    'tahun_2025': (d) => double.tryParse(d.gini2022),
+                    'tahun_2026': (d) => double.tryParse(d.gini2023),
+                  },
+
+                  // Pengaturan Ekspor ke Excel dan PDF
+                  showExport: true,
+                  showPrint: false,
+                  exportOptions: const TableExportOptions(
+                    fileName: 'gini_rasio_jateng',
+                    formats: {ExportFormat.excel, ExportFormat.pdf},
+                    includeTotals:
+                        false, // Dimatikan karena baris terakhir sudah berisi angka "Jawa Tengah"
+                  ),
+                ),
+              );
+            },
           ),
         ),
       ),
@@ -96,610 +252,6 @@ class Data {
       gini2022: json['gini2022'],
       gini2023: json['gini2023'],
       tahun: json['tahun'],
-    );
-  }
-}
-
-class FixedColumnWidget extends StatelessWidget {
-  const FixedColumnWidget({super.key});
-  @override
-  Widget build(BuildContext context) {
-    double screenWidth = MediaQuery.of(context).size.width;
-    double screenHeight = MediaQuery.of(context).size.height;
-    return DataTable(
-      columnSpacing: 10,
-      dataRowMinHeight: screenHeight * 0.028,
-      dataRowMaxHeight: screenHeight * 0.028,
-      headingRowColor: WidgetStateProperty.all(
-        const Color.fromARGB(255, 236, 152, 24),
-      ),
-      decoration: const BoxDecoration(
-        border: Border(right: BorderSide(color: Colors.grey, width: 1)),
-      ),
-      columns: [
-        DataColumn(
-          label: SizedBox(
-            width: screenWidth * 0.28,
-            child: const Text(
-              textAlign: TextAlign.center,
-              'Kabupaten/\n'
-              'Kota',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-            ),
-          ),
-        ),
-      ],
-      rows: const [
-        DataRow(
-          cells: [
-            DataCell(
-              Text(
-                '01. Cilacap',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          color: WidgetStatePropertyAll(Color.fromARGB(51, 228, 200, 108)),
-          cells: [
-            DataCell(
-              Text(
-                '02. Banyumas',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          cells: [
-            DataCell(
-              Text(
-                '03. Purbalingga',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          color: WidgetStatePropertyAll(Color.fromARGB(51, 228, 200, 108)),
-          cells: [
-            DataCell(
-              Text(
-                '04. Banjarnegara',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          cells: [
-            DataCell(
-              Text(
-                '05. Kebumen',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          color: WidgetStatePropertyAll(Color.fromARGB(51, 228, 200, 108)),
-          cells: [
-            DataCell(
-              Text(
-                '06. Purworejo',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          cells: [
-            DataCell(
-              Text(
-                '07. Wonosobo',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          color: WidgetStatePropertyAll(Color.fromARGB(51, 228, 200, 108)),
-          cells: [
-            DataCell(
-              Text(
-                '08. Magelang',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          cells: [
-            DataCell(
-              Text(
-                '09. Boyolali',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          color: WidgetStatePropertyAll(Color.fromARGB(51, 228, 200, 108)),
-          cells: [
-            DataCell(
-              Text(
-                '10. Klaten',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          cells: [
-            DataCell(
-              Text(
-                '11. Sukoharjo',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          color: WidgetStatePropertyAll(Color.fromARGB(51, 228, 200, 108)),
-          cells: [
-            DataCell(
-              Text(
-                '12. Wonogiri',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          cells: [
-            DataCell(
-              Text(
-                '13. Karanganyar',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          color: WidgetStatePropertyAll(Color.fromARGB(51, 228, 200, 108)),
-          cells: [
-            DataCell(
-              Text(
-                '14. Sragen',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          cells: [
-            DataCell(
-              Text(
-                '15. Grobogan',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          color: WidgetStatePropertyAll(Color.fromARGB(51, 228, 200, 108)),
-          cells: [
-            DataCell(
-              Text(
-                '16. Blora',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          cells: [
-            DataCell(
-              Text(
-                '17. Rembang',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          color: WidgetStatePropertyAll(Color.fromARGB(51, 228, 200, 108)),
-          cells: [
-            DataCell(
-              Text(
-                '18. Pati',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          cells: [
-            DataCell(
-              Text(
-                '19. Kudus',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          color: WidgetStatePropertyAll(Color.fromARGB(51, 228, 200, 108)),
-          cells: [
-            DataCell(
-              Text(
-                '20. Jepara',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          cells: [
-            DataCell(
-              Text(
-                '21. Demak',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          color: WidgetStatePropertyAll(Color.fromARGB(51, 228, 200, 108)),
-          cells: [
-            DataCell(
-              Text(
-                '22. Semarang',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          cells: [
-            DataCell(
-              Text(
-                '23. Temanggung',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          color: WidgetStatePropertyAll(Color.fromARGB(51, 228, 200, 108)),
-          cells: [
-            DataCell(
-              Text(
-                '24. Kendal',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          cells: [
-            DataCell(
-              Text(
-                '25. Batang',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          color: WidgetStatePropertyAll(Color.fromARGB(51, 228, 200, 108)),
-          cells: [
-            DataCell(
-              Text(
-                '26. Pekalongan',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          cells: [
-            DataCell(
-              Text(
-                '27. Pemalang',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          color: WidgetStatePropertyAll(Color.fromARGB(51, 228, 200, 108)),
-          cells: [
-            DataCell(
-              Text(
-                '28. Tegal',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          cells: [
-            DataCell(
-              Text(
-                '29. Brebes',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          color: WidgetStatePropertyAll(Color.fromARGB(51, 228, 200, 108)),
-          cells: [
-            DataCell(
-              Text(
-                '71. Kota Magelang',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          cells: [
-            DataCell(
-              Text(
-                '72. Kota Surakarta',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          color: WidgetStatePropertyAll(Color.fromARGB(51, 228, 200, 108)),
-          cells: [
-            DataCell(
-              Text(
-                '73. Kota Salatiga',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          cells: [
-            DataCell(
-              Text(
-                '74. Kota Semarang',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          color: WidgetStatePropertyAll(Color.fromARGB(51, 228, 200, 108)),
-          cells: [
-            DataCell(
-              Text(
-                '75. Kota Pekalongan',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          cells: [
-            DataCell(
-              Text(
-                '76. Kota Tegal',
-                style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          color: WidgetStatePropertyAll(Color.fromARGB(51, 228, 200, 108)),
-          cells: [
-            DataCell(
-              Text(
-                'Jawa Tengah',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-      ],
-      showBottomBorder: true,
-    );
-  }
-}
-
-class ScrollableColumnWidget extends StatelessWidget {
-  const ScrollableColumnWidget({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    // ignore: unused_local_variable
-    double screenWidth = MediaQuery.of(context).size.width;
-    double screenHeight = MediaQuery.of(context).size.height;
-    return Expanded(
-      child: FutureBuilder<List<Data>>(
-        future: fetchData(),
-        builder: (context, snapshot) {
-          if (snapshot.hasData) {
-            return SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: SingleChildScrollView(
-                child: DataTable(
-                  sortColumnIndex: 0,
-                  sortAscending: true,
-                  border: const TableBorder(
-                    horizontalInside: BorderSide(
-                      width: 0,
-                      color: Color.fromARGB(255, 224, 230, 235),
-                      style: BorderStyle.solid,
-                    ),
-                  ),
-                  columnSpacing: 10,
-                  dataRowMinHeight: screenHeight * 0.028,
-                  dataRowMaxHeight: screenHeight * 0.028,
-                  headingTextStyle: const TextStyle(
-                    //fontStyle: FontStyle.italic,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13.0,
-                    letterSpacing: 0.0,
-                    color: Colors.white,
-                  ),
-                  headingRowColor: WidgetStateProperty.all(
-                    const Color.fromARGB(255, 236, 152, 24),
-                  ),
-                  columns: [
-                    DataColumn(
-                      label: SizedBox(
-                        width: screenWidth * 0.14,
-                        child: const Text(
-                          '2023',
-                          //maxLines: 2,
-                          //overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.right,
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                      numeric: true,
-                    ),
-                    DataColumn(
-                      label: SizedBox(
-                        width: screenWidth * 0.14,
-                        child: const Text(
-                          '2024',
-                          //maxLines: 2,
-                          //overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.right,
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                      numeric: true,
-                    ),
-                    DataColumn(
-                      label: SizedBox(
-                        width: screenWidth * 0.14,
-                        child: const Text(
-                          '2025',
-                          //maxLines: 2,
-                          //overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.right,
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                      numeric: true,
-                    ),
-                    DataColumn(
-                      label: SizedBox(
-                        width: screenWidth * 0.14,
-                        child: const Text(
-                          '2026',
-                          //maxLines: 2,
-                          //overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.right,
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                      numeric: true,
-                    ),
-                  ],
-                  rows: List<DataRow>.generate(snapshot.data!.length, (index) {
-                    var data = snapshot.data![index];
-                    return DataRow(
-                      color: WidgetStateColor.resolveWith(
-                        (states) => index % 2 == 1
-                            ? const Color.fromARGB(51, 228, 200, 108)
-                            : const Color.fromARGB(0, 140, 233, 148),
-                      ),
-                      cells: [
-                        DataCell(
-                          Text(
-                            (Format.convertTo(
-                              double.tryParse(data.gini2020),
-                              3,
-                            )),
-                            style: const TextStyle(
-                              color: Color.fromARGB(255, 17, 17, 17),
-                              fontWeight: FontWeight.normal,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                        DataCell(
-                          Text(
-                            (Format.convertTo(
-                              double.tryParse(data.gini2021),
-                              3,
-                            )),
-                            style: const TextStyle(
-                              color: Color.fromARGB(255, 17, 17, 17),
-                              fontWeight: FontWeight.normal,
-                              fontSize: 12,
-                            ),
-                          ),
-                          //textAlign: TextAlign.right,
-                        ),
-                        DataCell(
-                          Text(
-                            (Format.convertTo(
-                              double.tryParse(data.gini2022),
-                              3,
-                            )),
-                            style: const TextStyle(
-                              color: Color.fromARGB(255, 17, 17, 17),
-                              fontWeight: FontWeight.normal,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                        DataCell(
-                          Text(
-                            (Format.convertTo(
-                              double.tryParse(data.gini2023),
-                              3,
-                            )),
-                            style: const TextStyle(
-                              color: Color.fromARGB(255, 17, 17, 17),
-                              fontWeight: FontWeight.normal,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                      ],
-                    );
-                  }).toList(),
-                  showBottomBorder: true,
-                ),
-              ),
-            );
-          } else if (snapshot.hasError) {
-            return Text(snapshot.error.toString());
-          }
-          // By default show a loading spinner.
-          return const Center(child: CircularProgressIndicator());
-        },
-      ),
     );
   }
 }

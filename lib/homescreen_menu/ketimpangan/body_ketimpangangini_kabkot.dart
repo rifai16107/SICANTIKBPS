@@ -39,7 +39,7 @@ class _BodyGiniKabkot extends State<BodyGiniKabkot> {
             Column(
               children: <Widget>[
                 SizedBox(
-                  height: screenHeight * 1.35,
+                  height: screenHeight * 0.85,
                   width: screenWidth,
                   child: const Column(
                     children: [Flexible(child: GiniKabkot())],
