@@ -198,7 +198,7 @@ class _GiniKabkotState extends State<GiniKabkot> {
                   showPrint: false,
                   exportOptions: const TableExportOptions(
                     fileName: 'gini_rasio_jateng',
-                    formats: {ExportFormat.excel, ExportFormat.pdf},
+                    //formats: {ExportFormat.excel, ExportFormat.pdf},
                     includeTotals:
                         false, // Dimatikan karena baris terakhir sudah berisi angka "Jawa Tengah"
                   ),
