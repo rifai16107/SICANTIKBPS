@@ -6,20 +6,21 @@ class SeriesProyeksi extends StatefulWidget {
   const SeriesProyeksi({super.key});
 
   @override
-  State<SeriesProyeksi> createState() => _SeriesProyeksi();
+  State<SeriesProyeksi> createState() => _SeriesProyeksiState();
 }
 
-class _SeriesProyeksi extends State<SeriesProyeksi> {
+class _SeriesProyeksiState extends State<SeriesProyeksi> {
   @override
   Widget build(BuildContext context) {
     final screenHeight =
         MediaQuery.of(context).size.height -
         MediaQuery.of(context).padding.top -
         MediaQuery.of(context).padding.bottom;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text(
-          "PROYEKSI PENDUDUK",
+          'PROYEKSI PENDUDUK',
           style: TextStyle(fontSize: 16, color: Colors.white),
         ),
         backgroundColor: Colors.black,
@@ -38,43 +39,26 @@ class _SeriesProyeksi extends State<SeriesProyeksi> {
                 context: context,
                 builder: (context) {
                   return ListView(
-                    children: [
-                      Column(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(5),
-                            alignment: Alignment.centerLeft,
-                            child: const Text(
-                              "Proyeksi Penduduk",
-                              style: TextStyle(fontWeight: FontWeight.bold),
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.all(5),
-                            alignment: Alignment.centerLeft,
-                            child: const Column(
-                              children: [
-                                Text(
-                                  "   Proyeksi Penduduk merupakan suatu metode untuk memperkirakan/memproyeksikan jumlah penduduk berdasarkan hasil Sensus Penduduk dan/atau Hasil Survei Penduduk Antar Sensus (SUPAS). Data proyeksi digunakan untuk memenuhi ketersedian data penduduk ketika tidak ada sensus yang dilakukan pada tahun tersebut.",
-                                  textAlign: TextAlign.justify,
-                                ),
-                              ],
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.all(5),
-                            alignment: Alignment.centerLeft,
-                            child: const Column(
-                              children: [
-                                Text(
-                                  "   Proyeksi penduduk biasanya dihitung untuk 10 tahun ke depan, sampai data penduduk hasil Sensus Penduduk berikutnya telah tersedia.",
-                                ),
-                              ],
-                            ),
-                          ),
-                          const Divider(),
-                        ],
+                    padding: const EdgeInsets.all(12),
+                    children: const [
+                      Text(
+                        'Proyeksi Penduduk',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                        ),
                       ),
+                      SizedBox(height: 8),
+                      Text(
+                        '   Proyeksi Penduduk merupakan suatu metode untuk memperkirakan/memproyeksikan jumlah penduduk berdasarkan hasil Sensus Penduduk dan/atau Hasil Survei Penduduk Antar Sensus (SUPAS). Data proyeksi digunakan untuk memenuhi ketersedian data penduduk ketika tidak ada sensus yang dilakukan pada tahun tersebut.',
+                        textAlign: TextAlign.justify,
+                      ),
+                      SizedBox(height: 8),
+                      Text(
+                        '   Proyeksi penduduk biasanya dihitung untuk 10 tahun ke depan, sampai data penduduk hasil Sensus Penduduk berikutnya telah tersedia.',
+                        textAlign: TextAlign.justify,
+                      ),
+                      Divider(),
                     ],
                   );
                 },
@@ -84,30 +68,38 @@ class _SeriesProyeksi extends State<SeriesProyeksi> {
           ),
         ],
       ),
-      body: Container(
+      body: Padding(
         padding: const EdgeInsets.all(2),
         child: Column(
           children: [
             Container(
-              height: screenHeight * 0.075,
+              width: double.infinity,
+              constraints: BoxConstraints(minHeight: screenHeight * 0.075),
+              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
               color: Colors.black,
-              child: const Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 0, horizontal: 2),
-                  child: Text(
-                    "Penduduk Kabupaten Cilacap Menurut Kecamatan (Hasil Proyeksi Penduduk)",
-                    style: TextStyle(color: Colors.white, fontSize: 15),
+              child: const Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Penduduk Kabupaten Cilacap Menurut Kecamatan (Hasil Proyeksi Penduduk)',
+                    style: TextStyle(color: Colors.white, fontSize: 14),
                     textAlign: TextAlign.center,
                   ),
-                ),
+                  SizedBox(height: 2),
+                  Text(
+                    'geser kolom berisi data ke kiri untuk melihat isian kolom lainnya',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontWeight: FontWeight.normal,
+                      fontSize: 11,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
               ),
             ),
-            Flexible(
-              child: SizedBox(
-                height: screenHeight * 0.95,
-                child: const BodySeriesProyeksi(),
-              ),
-            ),
+            const Expanded(child: BodySeriesProyeksi()),
           ],
         ),
       ),
