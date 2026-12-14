@@ -16,7 +16,6 @@ class _SeriesProyeksiState extends State<SeriesProyeksi> {
         MediaQuery.of(context).size.height -
         MediaQuery.of(context).padding.top -
         MediaQuery.of(context).padding.bottom;
-
     return Scaffold(
       appBar: AppBar(
         title: const Text(
