@@ -1,1259 +1,328 @@
 // ignore_for_file: camel_case_types, prefer_interpolation_to_compose_strings
 
+import 'package:bps_cilacap/format_angka.dart';
 import 'package:bps_cilacap/restAPI/repository_penduduk.dart';
 import 'package:flutter/material.dart';
-import 'package:bps_cilacap/format_angka.dart';
+import 'package:flutter_table_layout/flutter_table_layout.dart';
+
+class AgeGroupRow {
+  final String id;
+  final String kelompokUmur;
+  final int lakiLaki;
+  final int perempuan;
+  final bool isTotal;
+
+  const AgeGroupRow({
+    required this.id,
+    required this.kelompokUmur,
+    required this.lakiLaki,
+    required this.perempuan,
+    this.isTotal = false,
+  });
+
+  int get jumlah => lakiLaki + perempuan;
+}
 
 class PendudukRegUmurA extends StatefulWidget {
-  const PendudukRegUmurA({Key? key}) : super(key: key);
+  const PendudukRegUmurA({super.key});
 
   @override
   State<PendudukRegUmurA> createState() => _PendudukRegUmurAState();
 }
 
-RepositoryJumlahPenduduk repositoryJumlahPenduduk = RepositoryJumlahPenduduk();
-
 class _PendudukRegUmurAState extends State<PendudukRegUmurA> {
+  final RepositoryJumlahPenduduk _repositoryJumlahPenduduk =
+      RepositoryJumlahPenduduk();
+  late Future<dynamic> _futureData;
+
+  @override
+  void initState() {
+    super.initState();
+    _futureData = _repositoryJumlahPenduduk.getData();
+  }
+
+  int _parseCount(dynamic value) {
+    return int.tryParse(value.toString().replaceAll(',', '').trim()) ?? 0;
+  }
+
+  List<AgeGroupRow> _buildAgeGroupRows(List<dynamic> items) {
+    final lkItem = items[18];
+    final prItem = items[19];
+
+    final List<({String label, dynamic lkRaw, dynamic prRaw})> brackets = [
+      (label: '0 - 4', lkRaw: lkItem.a, prRaw: prItem.a),
+      (label: '5 - 9', lkRaw: lkItem.b, prRaw: prItem.b),
+      (label: '10 - 14', lkRaw: lkItem.c, prRaw: prItem.c),
+      (label: '15 - 19', lkRaw: lkItem.d, prRaw: prItem.d),
+      (label: '20 - 24', lkRaw: lkItem.e, prRaw: prItem.e),
+      (label: '25 - 29', lkRaw: lkItem.f, prRaw: prItem.f),
+      (label: '30 - 34', lkRaw: lkItem.g, prRaw: prItem.g),
+      (label: '35 - 39', lkRaw: lkItem.h, prRaw: prItem.h),
+      (label: '40 - 44', lkRaw: lkItem.i, prRaw: prItem.i),
+      (label: '45 - 49', lkRaw: lkItem.j, prRaw: prItem.j),
+      (label: '50 - 54', lkRaw: lkItem.k, prRaw: prItem.k),
+      (label: '55 - 59', lkRaw: lkItem.l, prRaw: prItem.l),
+      (label: '60 - 64', lkRaw: lkItem.m, prRaw: prItem.m),
+      (label: '65 - 69', lkRaw: lkItem.n, prRaw: prItem.n),
+      (label: '70 - 74', lkRaw: lkItem.o, prRaw: prItem.o),
+      (label: '75 +', lkRaw: lkItem.p, prRaw: prItem.p),
+    ];
+
+    int sumLk = 0;
+    int sumPr = 0;
+
+    final rows = <AgeGroupRow>[];
+    for (int i = 0; i < brackets.length; i++) {
+      final b = brackets[i];
+      final lk = _parseCount(b.lkRaw);
+      final pr = _parseCount(b.prRaw);
+      sumLk += lk;
+      sumPr += pr;
+
+      rows.add(
+        AgeGroupRow(
+          id: 'age_$i',
+          kelompokUmur: b.label,
+          lakiLaki: lk,
+          perempuan: pr,
+        ),
+      );
+    }
+
+    rows.add(
+      AgeGroupRow(
+        id: 'age_total',
+        kelompokUmur: 'Jumlah',
+        lakiLaki: sumLk,
+        perempuan: sumPr,
+        isTotal: true,
+      ),
+    );
+
+    return rows;
+  }
+
+  Widget _centeredHeader(String title, {double leftPadding = 0}) {
+    return Padding(
+      padding: EdgeInsets.only(left: leftPadding),
+      child: Center(
+        child: Text(
+          title,
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 13.5,
+            color: Colors.white,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final screenHeight = MediaQuery.of(context).size.height -
-        MediaQuery.of(context).padding.top -
-        MediaQuery.of(context).padding.bottom;
-    // ignore: unused_local_variable
-    final screenWidth = MediaQuery.of(context).size.width;
+    final double screenWidth = MediaQuery.of(context).size.width;
+
     return Scaffold(
-        body: FutureBuilder(
-      future: repositoryJumlahPenduduk.getData(),
-      builder: (context, snapshot) {
-        if (snapshot.hasData) {
-          List isipendudukumur = snapshot.data as List;
-          return ListView.builder(
-            itemCount: 1,
-            itemBuilder: (context, index) {
-              int lk1 = int.parse(isipendudukumur[index = 18].a);
-              int lk2 = int.parse(isipendudukumur[index = 18].b);
-              int lk3 = int.parse(isipendudukumur[index = 18].c);
-              int lk4 = int.parse(isipendudukumur[index = 18].d);
-              int lk5 = int.parse(isipendudukumur[index = 18].e);
-              int lk6 = int.parse(isipendudukumur[index = 18].f);
-              int lk7 = int.parse(isipendudukumur[index = 18].g);
-              int lk8 = int.parse(isipendudukumur[index = 18].h);
-              int lk9 = int.parse(isipendudukumur[index = 18].i);
-              int lk10 = int.parse(isipendudukumur[index = 18].j);
-              int lk11 = int.parse(isipendudukumur[index = 18].k);
-              int lk12 = int.parse(isipendudukumur[index = 18].l);
-              int lk13 = int.parse(isipendudukumur[index = 18].m);
-              int lk14 = int.parse(isipendudukumur[index = 18].n);
-              int lk15 = int.parse(isipendudukumur[index = 18].o);
-              int lk16 = int.parse(isipendudukumur[index = 18].p);
-              int lkTotal = int.parse(isipendudukumur[index = 18].total);
+      body: SafeArea(
+        child: FutureBuilder<dynamic>(
+          future: _futureData,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return const Center(child: Text('Database Error'));
+            }
 
-              int pr1 = int.parse(isipendudukumur[index = 19].a);
-              int pr2 = int.parse(isipendudukumur[index = 19].b);
-              int pr3 = int.parse(isipendudukumur[index = 19].c);
-              int pr4 = int.parse(isipendudukumur[index = 19].d);
-              int pr5 = int.parse(isipendudukumur[index = 19].e);
-              int pr6 = int.parse(isipendudukumur[index = 19].f);
-              int pr7 = int.parse(isipendudukumur[index = 19].g);
-              int pr8 = int.parse(isipendudukumur[index = 19].h);
-              int pr9 = int.parse(isipendudukumur[index = 19].i);
-              int pr10 = int.parse(isipendudukumur[index = 19].j);
-              int pr11 = int.parse(isipendudukumur[index = 19].k);
-              int pr12 = int.parse(isipendudukumur[index = 19].l);
-              int pr13 = int.parse(isipendudukumur[index = 19].m);
-              int pr14 = int.parse(isipendudukumur[index = 19].n);
-              int pr15 = int.parse(isipendudukumur[index = 19].o);
-              int pr16 = int.parse(isipendudukumur[index = 19].p);
-              int prTotal = int.parse(isipendudukumur[index = 19].total);
+            final bool isWaiting =
+                snapshot.connectionState == ConnectionState.waiting ||
+                !snapshot.hasData;
+            final List<dynamic> isipendudukumur =
+                (snapshot.data as List<dynamic>?) ?? [];
 
-              return Container(
-                padding: const EdgeInsets.all(2),
-                child: Column(
-                  children: [
-                    SizedBox(
-                      child: Column(
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                fit: FlexFit.tight,
-                                flex: 3,
-                                child: Container(
-                                  height: screenHeight * 0.07,
-                                  padding:
-                                      const EdgeInsets.only(left: 2, right: 25),
-                                  color: Colors.orange,
-                                  child: const Center(
-                                    child: Text(
-                                      "Kelompok Umur",
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Flexible(
-                                fit: FlexFit.tight,
-                                flex: 2,
-                                child: Container(
-                                  height: screenHeight * 0.07,
-                                  padding: const EdgeInsets.only(
-                                      right: 15, top: 10, bottom:10),
-                                  color: Colors.orange,
-                                  child: const Center(
-                                    child: Text(
-                                      textAlign: TextAlign.center,
-                                      "Laki-Laki  ",
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Flexible(
-                                fit: FlexFit.tight,
-                                flex: 2,
-                                child: Container(
-                                  height: screenHeight * 0.07,
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 1, vertical: 10),
-                                  color: Colors.orange,
-                                  child: const Center(
-                                    child: Text(
-                                      "Perempuan",
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Flexible(
-                                fit: FlexFit.tight,
-                                flex: 2,
-                                child: Container(
-                                  height: screenHeight * 0.07,
-                                   padding: const EdgeInsets.only(
-                                      right: 0, top: 10, bottom:10),
-                                  color: Colors.orange,
-                                  child: const Center(
-                                    child: Text(
-                                      textAlign: TextAlign.right,
-                                      "     Lk + Pr",
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          // 0 - 4
-                          Row(
-                            children: [
-                              Flexible(
-                                fit: FlexFit.tight,
-                                flex: 1,
-                                child: Container(
-                                  margin:
-                                      const EdgeInsets.symmetric(vertical: 5),
-                                  child: const Center(
-                                    child: Text(
-                                      "0 - 4",
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        color: Colors.black,
-                                        fontWeight: FontWeight.normal,
-                                        fontSize: 14,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Flexible(
-                                fit: FlexFit.tight,
-                                flex: 1,
-                                child: Text(
-                                  Format.convertTo(lk1, 0),
-                                  textAlign: TextAlign.right,
-                                  style: const TextStyle(
-                                    color: Colors.black,
-                                    fontWeight: FontWeight.normal,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                              ),
-                              Flexible(
-                                fit: FlexFit.tight,
-                                flex: 1,
-                                child: Text(
-                                  Format.convertTo(pr1, 0),
-                                  textAlign: TextAlign.right,
-                                  style: const TextStyle(
-                                    color: Colors.black,
-                                    fontWeight: FontWeight.normal,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                              ),
-                              Flexible(
-                                fit: FlexFit.tight,
-                                flex: 1,
-                                child: Text(
-                                  Format.convertTo((lk1 + pr1), 0),
-                                  textAlign: TextAlign.right,
-                                  style: const TextStyle(
-                                    color: Colors.black,
-                                    fontWeight: FontWeight.normal,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          // 5 - 9
-                          Container(
-                            color: Colors.grey.shade200,
-                            width: screenWidth,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Container(
-                                    margin:
-                                        const EdgeInsets.symmetric(vertical: 5),
-                                    child: const Center(
-                                      child: Text(
-                                        "5 - 9",
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo(lk2, 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo(pr2, 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo((lk2 + pr2), 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          // 10 - 14
-                          Container(
-                            color: Colors.transparent,
-                            width: screenWidth,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Container(
-                                    margin:
-                                        const EdgeInsets.symmetric(vertical: 5),
-                                    child: const Center(
-                                      child: Text(
-                                        "10 - 14",
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo(lk3, 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo(pr3, 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo((lk3 + pr3), 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          // 15 - 19
-                          Container(
-                            color: Colors.grey.shade200,
-                            width: screenWidth,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Container(
-                                    margin:
-                                        const EdgeInsets.symmetric(vertical: 5),
-                                    child: const Center(
-                                      child: Text(
-                                        "15 - 19",
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo(lk4, 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo(pr4, 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo((lk4 + pr4), 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          // 20 - 24
-                          Container(
-                            color: Colors.transparent,
-                            width: screenWidth,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Container(
-                                    margin:
-                                        const EdgeInsets.symmetric(vertical: 5),
-                                    child: const Center(
-                                      child: Text(
-                                        "20 - 24",
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo(lk5, 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo(pr5, 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo((lk5 + pr5), 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          // 25 - 29
-                          Container(
-                            color: Colors.grey.shade200,
-                            width: screenWidth,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Container(
-                                    margin:
-                                        const EdgeInsets.symmetric(vertical: 5),
-                                    child: const Center(
-                                      child: Text(
-                                        "25 - 29",
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo(lk6, 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo(pr6, 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo((lk6 + pr6), 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          // 30 - 34
-                          Container(
-                            color: Colors.transparent,
-                            width: screenWidth,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Container(
-                                    margin:
-                                        const EdgeInsets.symmetric(vertical: 5),
-                                    child: const Center(
-                                      child: Text(
-                                        "30 - 34",
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo(lk7, 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo(pr7, 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo((lk7 + pr7), 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          // 35 - 39
-                          Container(
-                            color: Colors.grey.shade200,
-                            width: screenWidth,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Container(
-                                    margin:
-                                        const EdgeInsets.symmetric(vertical: 5),
-                                    child: const Center(
-                                      child: Text(
-                                        "35 - 39",
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo(lk8, 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo(pr8, 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo((lk8 + pr8), 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          // 40 - 44
-                          Container(
-                            color: Colors.transparent,
-                            width: screenWidth,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Container(
-                                    margin:
-                                        const EdgeInsets.symmetric(vertical: 5),
-                                    child: const Center(
-                                      child: Text(
-                                        "40 - 44",
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo(lk9, 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo(pr9, 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo((lk9 + pr9), 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          // 45 - 49
-                          Container(
-                            color: Colors.grey.shade200,
-                            width: screenWidth,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Container(
-                                    margin:
-                                        const EdgeInsets.symmetric(vertical: 5),
-                                    child: const Center(
-                                      child: Text(
-                                        "45 - 49",
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo(lk10, 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo(pr10, 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo((lk10 + pr10), 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          // 50 - 54
-                          Container(
-                            color: Colors.transparent,
-                            width: screenWidth,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Container(
-                                    margin:
-                                        const EdgeInsets.symmetric(vertical: 5),
-                                    child: const Center(
-                                      child: Text(
-                                        "50 - 54",
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo(lk11, 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo(pr11, 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo((lk11 + pr11), 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          // 55 - 59
-                          Container(
-                            color: Colors.grey.shade200,
-                            width: screenWidth,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Container(
-                                    margin:
-                                        const EdgeInsets.symmetric(vertical: 5),
-                                    child: const Center(
-                                      child: Text(
-                                        "55 - 59",
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo(lk12, 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo(pr12, 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo((lk12 + pr12), 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          // 60 - 64
-                          Container(
-                            color: Colors.transparent,
-                            width: screenWidth,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Container(
-                                    margin:
-                                        const EdgeInsets.symmetric(vertical: 5),
-                                    child: const Center(
-                                      child: Text(
-                                        "60 - 64",
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo(lk13, 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo(pr13, 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo((lk13 + pr13), 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          // 65 - 69
-                          Container(
-                            color: Colors.grey.shade200,
-                            width: screenWidth,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Container(
-                                    margin:
-                                        const EdgeInsets.symmetric(vertical: 5),
-                                    child: const Center(
-                                      child: Text(
-                                        "65 - 69",
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo(lk14, 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo(pr14, 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo((lk14 + pr14), 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          // 70 - 74
-                          Container(
-                            color: Colors.transparent,
-                            width: screenWidth,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Container(
-                                    margin:
-                                        const EdgeInsets.symmetric(vertical: 5),
-                                    child: const Center(
-                                      child: Text(
-                                        "70 - 74",
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo(lk15, 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo(pr15, 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo((lk15 + pr15), 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          // 75 +
-                          Container(
-                            color: Colors.grey.shade200,
-                            width: screenWidth,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Container(
-                                    margin:
-                                        const EdgeInsets.symmetric(vertical: 5),
-                                    child: const Center(
-                                      child: Text(
-                                        "75 +",
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo(lk16, 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo(pr16, 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 1,
-                                  child: Text(
-                                    Format.convertTo((lk16 + pr16), 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontWeight: FontWeight.normal,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          // Total
-                          Row(
-                            children: [
-                              Flexible(
-                                fit: FlexFit.tight,
-                                flex: 1,
-                                child: Container(
-                                  color: Colors.orange,
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 10),
-                                  child: const Center(
-                                    child: Text(
-                                      "Cilacap",
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.bold),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Flexible(
-                                fit: FlexFit.tight,
-                                flex: 1,
-                                child: Container(
-                                  color: Colors.orange,
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 10),
-                                  child: Text(
-                                    Format.convertTo(lkTotal, 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Flexible(
-                                fit: FlexFit.tight,
-                                flex: 1,
-                                child: Container(
-                                  color: Colors.orange,
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 10),
-                                  child: Text(
-                                    Format.convertTo(prTotal, 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Flexible(
-                                fit: FlexFit.tight,
-                                flex: 1,
-                                child: Container(
-                                  color: Colors.orange,
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 10),
-                                  child: Text(
-                                    Format.convertTo((lkTotal + prTotal), 0),
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          Container(
-                            alignment: Alignment.centerLeft,
-                            padding: const EdgeInsets.only(
-                              top: 4,
-                              left: 4,
-                            ),
-                            child: const Text(
-                              " Sumber Data : Dinas Kependudukan dan Pencatatan Sipil Kabupaten Cilacap",
-                              style: TextStyle(
-                                  fontSize: 11, fontWeight: FontWeight.normal),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+            if (!isWaiting && isipendudukumur.length <= 19) {
+              return const Center(
+                child: Text('Data kelompok umur tidak lengkap'),
               );
-            },
-          );
-        }
-        if (snapshot.hasError) {
-          return const Text('Database Error');
-        } else {
-          return const Center(child: CircularProgressIndicator(strokeWidth: 3));
-        }
-      },
-    ));
+            }
+
+            final List<AgeGroupRow> rows = isWaiting
+                ? []
+                : _buildAgeGroupRows(isipendudukumur);
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: AdaptiveTableLayout<AgeGroupRow>(
+                    items: rows,
+                    isLoading: isWaiting,
+                    layoutMode: TableLayoutMode.table,
+                    fillHeight: true,
+                    showPagination: false,
+                    showSelection: false,
+                    showSearch: false,
+                    showExport: true,
+                    showPrint: false,
+                    density: TableDensity.compact,
+                    rowKey: (row) => row.id,
+                    theme:
+                        AdaptiveTableTheme.light(
+                          context,
+                          accentColor: const Color(0xFF0D47A1),
+                        ).copyWith(
+                          headerBackgroundColor: const Color(0xFF0D47A1),
+                          headerTextStyle: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                            color: Colors.white,
+                          ),
+                          rowBackgroundColor: const Color(0xFFF5FAFF),
+                          alternateRowBackgroundColor: const Color(0xFFE3F2FD),
+                          useAlternateRows: true,
+                        ),
+                    columns: [
+                      AdaptiveTableColumn<AgeGroupRow>(
+                        id: 'kelompok_umur',
+                        title: 'Kelompok Umur',
+                        width: screenWidth * 0.35,
+                        pin: ColumnPin.start,
+                        alignment: TableColumnAlignment.center,
+                        headerBuilder: (context) =>
+                            _centeredHeader('Kelompok Umur', leftPadding: 10),
+                        cellBuilder: (context, row) {
+                          return Align(
+                            alignment: Alignment.center,
+                            child: Text(
+                              row.kelompokUmur,
+                              style: TextStyle(
+                                fontWeight: row.isTotal
+                                    ? FontWeight.bold
+                                    : FontWeight.normal,
+                                fontSize: 12.5,
+                                color: const Color.fromARGB(255, 17, 17, 17),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      AdaptiveTableColumn<AgeGroupRow>(
+                        id: 'laki_laki',
+                        title: 'Laki-Laki',
+                        width: screenWidth * 0.25,
+                        alignment: TableColumnAlignment.center,
+                        headerBuilder: (context) =>
+                            _centeredHeader('Laki-Laki', leftPadding: 15),
+                        valueFormatter: (v) =>
+                            Format.convertTo(v as int?, 0),
+                        cellBuilder: (context, row) {
+                          return Align(
+                            alignment: Alignment.centerRight,
+                            child: Text(
+                              Format.convertTo(row.lakiLaki, 0),
+                              textAlign: TextAlign.right,
+                              style: TextStyle(
+                                fontWeight: row.isTotal
+                                    ? FontWeight.bold
+                                    : FontWeight.normal,
+                                fontSize: 12.0,
+                                color: const Color.fromARGB(255, 17, 17, 17),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      AdaptiveTableColumn<AgeGroupRow>(
+                        id: 'perempuan',
+                        title: 'Perempuan',
+                        width: screenWidth * 0.25,
+                        alignment: TableColumnAlignment.center,
+                        headerBuilder: (context) =>
+                            _centeredHeader('Perempuan', leftPadding: 15),
+                        valueFormatter: (v) =>
+                            Format.convertTo(v as int?, 0),
+                        cellBuilder: (context, row) {
+                          return Align(
+                            alignment: Alignment.centerRight,
+                            child: Text(
+                              Format.convertTo(row.perempuan, 0),
+                              textAlign: TextAlign.right,
+                              style: TextStyle(
+                                fontWeight: row.isTotal
+                                    ? FontWeight.bold
+                                    : FontWeight.normal,
+                                fontSize: 12.0,
+                                color: const Color.fromARGB(255, 17, 17, 17),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      AdaptiveTableColumn<AgeGroupRow>(
+                        id: 'jumlah',
+                        title: 'Lk + Pr',
+                        width: screenWidth * 0.28,
+                        alignment: TableColumnAlignment.center,
+                        headerBuilder: (context) =>
+                            _centeredHeader('Lk + Pr', leftPadding: 10),
+                        valueFormatter: (v) =>
+                            Format.convertTo(v as int?, 0),
+                        cellBuilder: (context, row) {
+                          return Align(
+                            alignment: Alignment.centerRight,
+                            child: Text(
+                              Format.convertTo(row.jumlah, 0),
+                              textAlign: TextAlign.right,
+                              style: TextStyle(
+                                fontWeight: row.isTotal
+                                    ? FontWeight.bold
+                                    : FontWeight.normal,
+                                fontSize: 12.0,
+                                color: const Color.fromARGB(255, 17, 17, 17),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                    valueProviders: {
+                      'kelompok_umur': (r) => r.kelompokUmur,
+                      'laki_laki': (r) => r.lakiLaki,
+                      'perempuan': (r) => r.perempuan,
+                      'jumlah': (r) => r.jumlah,
+                    },
+                    exportOptions: const TableExportOptions(
+                      fileName: 'penduduk_umur_jenis_kelamin',
+                      includeTotals: false,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  color: Colors.white,
+                  child: const Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Sumber Data : Dinas Kependudukan dan Pencatatan Sipil Kabupaten Cilacap',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.normal,
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 8),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
   }
 }
