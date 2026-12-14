@@ -27,10 +27,29 @@ class _JumlahPendudukKecamatanEState extends State<JumlahPendudukKecamatanE> {
 
   /// Bold only for exact "Cilacap" (excludes Cilacap Selatan, Tengah, Utara).
   bool _isCilacapBoldRow(Data data) {
-    return data.kecamatan.trim().toLowerCase() == 'cilacap';
+    return data.kecamatan.trim().toLowerCase() == 'kab. cilacap';
   }
 
   double _parseDouble(String value) => double.tryParse(value.toString()) ?? 0.0;
+
+  Widget _centeredHeader(String title, {double leftPadding = 0}) {
+    return Padding(
+      padding: EdgeInsets.only(left: leftPadding),
+      child: Center(
+        child: Text(
+          title,
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 13.5,
+            color: Colors.white,
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -66,65 +85,51 @@ class _JumlahPendudukKecamatanEState extends State<JumlahPendudukKecamatanE> {
                       showSearch: false,
                       density: TableDensity.compact,
 
-                      // Kustomisasi warna agar senada dengan warna oranye-krem sebelumnya
                       theme:
                           AdaptiveTableTheme.light(
                             context,
-                            accentColor: const Color.fromARGB(
-                              255,
-                              236,
-                              152,
-                              24,
-                            ),
+                            accentColor: const Color(0xFF0D47A1), // Dark Blue
                           ).copyWith(
-                            headerBackgroundColor: const Color.fromARGB(
-                              255,
-                              236,
-                              152,
-                              24,
-                            ),
+                            headerBackgroundColor: const Color(
+                              0xFF0D47A1,
+                            ), // Dark Blue
                             headerTextStyle: const TextStyle(
                               fontWeight: FontWeight.bold,
-                              fontSize: 13,
+                              fontSize: 15,
                               color: Colors.white,
                             ),
-                            alternateRowBackgroundColor: const Color.fromARGB(
-                              51,
-                              228,
-                              200,
-                              108,
-                            ),
+                            rowBackgroundColor: const Color(
+                              0xFFF5FAFF,
+                            ), // Very Light Blue (odd rows)
+                            alternateRowBackgroundColor: const Color(
+                              0xFFE3F2FD,
+                            ), // Very Light Blue (even rows)
                             useAlternateRows: true,
                           ),
 
-                      // Definisi Kolom
+                      // Definisi Kolom (Semua Header Center, Data Angka Right Align)
                       columns: [
                         AdaptiveTableColumn<Data>(
                           id: 'wilayah',
                           title: 'Kecamatan',
-                          width: screenWidth * 0.35,
+                          width: screenWidth * 0.37,
                           pin: ColumnPin.start,
-                          headerBuilder: (context) => const Text(
-                            'Kecamatan',
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13.5,
-                              color: Colors.white,
-                            ),
-                          ),
+                          alignment: TableColumnAlignment.center,
+                          headerBuilder: (context) =>
+                              _centeredHeader('Kecamatan'),
                           cellBuilder: (context, data) {
                             final isBold = _isCilacapBoldRow(data);
-                            return Text(
-                              data.kecamatan,
-                              style: TextStyle(
-                                fontWeight: isBold
-                                    ? FontWeight.bold
-                                    : FontWeight.normal,
-                                fontSize: 13,
-                                color: const Color.fromARGB(255, 17, 17, 17),
+                            return Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                data.kecamatan,
+                                style: TextStyle(
+                                  fontWeight: isBold
+                                      ? FontWeight.bold
+                                      : FontWeight.normal,
+                                  fontSize: 13,
+                                  color: const Color.fromARGB(255, 17, 17, 17),
+                                ),
                               ),
                             );
                           },
@@ -132,22 +137,27 @@ class _JumlahPendudukKecamatanEState extends State<JumlahPendudukKecamatanE> {
                         AdaptiveTableColumn<Data>(
                           id: 'lk',
                           title: 'Lk',
-                          width: screenWidth * 0.3,
+                          width: screenWidth * 0.26,
                           alignment: TableColumnAlignment.center,
+                          headerBuilder: (context) =>
+                              _centeredHeader('Lk', leftPadding: 25),
                           valueFormatter: (v) =>
                               Format.convertTo(v as double?, 0),
                           cellBuilder: (context, data) {
                             final isBold = _isCilacapBoldRow(data);
                             final val = _parseDouble(data.lk);
-                            return Text(
-                              Format.convertTo(val, 0),
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontWeight: isBold
-                                    ? FontWeight.bold
-                                    : FontWeight.normal,
-                                fontSize: 13,
-                                color: const Color.fromARGB(255, 17, 17, 17),
+                            return Align(
+                              alignment: Alignment.centerRight,
+                              child: Text(
+                                Format.convertTo(val, 0),
+                                textAlign: TextAlign.right,
+                                style: TextStyle(
+                                  fontWeight: isBold
+                                      ? FontWeight.bold
+                                      : FontWeight.normal,
+                                  fontSize: 12.5,
+                                  color: const Color.fromARGB(255, 17, 17, 17),
+                                ),
                               ),
                             );
                           },
@@ -155,22 +165,27 @@ class _JumlahPendudukKecamatanEState extends State<JumlahPendudukKecamatanE> {
                         AdaptiveTableColumn<Data>(
                           id: 'pr',
                           title: 'Pr',
-                          width: screenWidth * 0.3,
+                          width: screenWidth * 0.26,
                           alignment: TableColumnAlignment.center,
+                          headerBuilder: (context) =>
+                              _centeredHeader('Pr', leftPadding: 25),
                           valueFormatter: (v) =>
                               Format.convertTo(v as double?, 0),
                           cellBuilder: (context, data) {
                             final isBold = _isCilacapBoldRow(data);
                             final val = _parseDouble(data.pr);
-                            return Text(
-                              Format.convertTo(val, 0),
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontWeight: isBold
-                                    ? FontWeight.bold
-                                    : FontWeight.normal,
-                                fontSize: 13,
-                                color: const Color.fromARGB(255, 17, 17, 17),
+                            return Align(
+                              alignment: Alignment.centerRight,
+                              child: Text(
+                                Format.convertTo(val, 0),
+                                textAlign: TextAlign.right,
+                                style: TextStyle(
+                                  fontWeight: isBold
+                                      ? FontWeight.bold
+                                      : FontWeight.normal,
+                                  fontSize: 12.5,
+                                  color: const Color.fromARGB(255, 17, 17, 17),
+                                ),
                               ),
                             );
                           },
@@ -178,23 +193,28 @@ class _JumlahPendudukKecamatanEState extends State<JumlahPendudukKecamatanE> {
                         AdaptiveTableColumn<Data>(
                           id: 'lkpr',
                           title: 'Lk+Pr',
-                          width: screenWidth * 0.3,
-                          alignment: TableColumnAlignment.end,
+                          width: screenWidth * 0.30,
+                          alignment: TableColumnAlignment.center,
+                          headerBuilder: (context) =>
+                              _centeredHeader('Lk+Pr', leftPadding: 18),
                           valueFormatter: (v) =>
                               Format.convertTo(v as double?, 0),
                           cellBuilder: (context, data) {
                             final isBold = _isCilacapBoldRow(data);
                             final totalVal =
                                 _parseDouble(data.lk) + _parseDouble(data.pr);
-                            return Text(
-                              Format.convertTo(totalVal, 0),
-                              textAlign: TextAlign.right,
-                              style: TextStyle(
-                                fontWeight: isBold
-                                    ? FontWeight.bold
-                                    : FontWeight.normal,
-                                fontSize: 13,
-                                color: const Color.fromARGB(255, 17, 17, 17),
+                            return Align(
+                              alignment: Alignment.centerRight,
+                              child: Text(
+                                Format.convertTo(totalVal, 0),
+                                textAlign: TextAlign.right,
+                                style: TextStyle(
+                                  fontWeight: isBold
+                                      ? FontWeight.bold
+                                      : FontWeight.normal,
+                                  fontSize: 12.5,
+                                  color: const Color.fromARGB(255, 17, 17, 17),
+                                ),
                               ),
                             );
                           },
@@ -235,7 +255,7 @@ class _JumlahPendudukKecamatanEState extends State<JumlahPendudukKecamatanE> {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 4),
                         FloatingActionButton(
                           onPressed: () {
                             Navigator.of(context, rootNavigator: true).push(
@@ -245,7 +265,7 @@ class _JumlahPendudukKecamatanEState extends State<JumlahPendudukKecamatanE> {
                               ),
                             );
                           },
-                          foregroundColor: Colors.orange,
+                          foregroundColor: Colors.blue,
                           mini: true,
                           elevation: 2,
                           child: const Icon(Icons.bar_chart_sharp),
@@ -269,7 +289,7 @@ class GrafikKecamatanFullScreenPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Colors.transparent,
       body: const SafeArea(
         child: SizedBox.expand(child: BodyGrafikPddkKecamatan()),
       ),

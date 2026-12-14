@@ -1,2052 +1,308 @@
-// ignore_for_file: camel_case_types, prefer_interpolation_to_compose_strings
-
-import 'package:bps_cilacap/restAPI/repository_penduduk_kecamatan.dart';
-import 'package:flutter/material.dart';
+import 'dart:async';
+import 'dart:convert';
 import 'package:bps_cilacap/format_angka.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_table_layout/flutter_table_layout.dart';
+import 'package:http/http.dart' as http;
+
+void main() => runApp(const JumlahPendudukKecamatanC());
 
 class JumlahPendudukKecamatanC extends StatefulWidget {
-  const JumlahPendudukKecamatanC({Key? key}) : super(key: key);
+  const JumlahPendudukKecamatanC({super.key});
 
   @override
   State<JumlahPendudukKecamatanC> createState() =>
       _JumlahPendudukKecamatanCState();
 }
 
-RepositoryJumlahPendudukKecamatan jumlahPendudukKecamatan =
-    RepositoryJumlahPendudukKecamatan();
-
 class _JumlahPendudukKecamatanCState extends State<JumlahPendudukKecamatanC> {
+  late Future<List<Data>> _futureData;
+
+  @override
+  void initState() {
+    super.initState();
+    _futureData = fetchData();
+  }
+
+  /// Bold only for exact "Cilacap" (excludes Cilacap Selatan, Tengah, Utara).
+  bool _isCilacapBoldRow(Data data) {
+    return data.kecamatan.trim().toLowerCase() == 'kab. cilacap';
+  }
+
+  double _parseDouble(String value) => double.tryParse(value.toString()) ?? 0.0;
+
+  Widget _centeredHeader(String title, {double leftPadding = 0}) {
+    return Padding(
+      padding: EdgeInsets.only(left: leftPadding),
+      child: Center(
+        child: Text(
+          title,
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 13.5,
+            color: Colors.white,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final screenHeight = MediaQuery.of(context).size.height -
-        MediaQuery.of(context).padding.top -
-        MediaQuery.of(context).padding.bottom;
-    // ignore: unused_local_variable
-    final screenWidth = MediaQuery.of(context).size.width;
-    return Scaffold(
-        body: FutureBuilder(
-      future: jumlahPendudukKecamatan.getData(),
-      builder: (context, snapshot) {
-        if (snapshot.hasData) {
-          List isipendudukkecamatan = snapshot.data as List;
-          return PageView.builder(
-            itemCount: 1,
-            itemBuilder: (context, index) {
-              String kec1 = "  1. " + isipendudukkecamatan[index = 0].kecamatan;
-              String kec2 = "  2. " + isipendudukkecamatan[index = 1].kecamatan;
-              String kec3 = "  3. " + isipendudukkecamatan[index = 2].kecamatan;
-              String kec4 = "  4. " + isipendudukkecamatan[index = 3].kecamatan;
-              String kec5 = "  5. " + isipendudukkecamatan[index = 4].kecamatan;
-              String kec6 = "  6. " + isipendudukkecamatan[index = 5].kecamatan;
-              String kec7 = "  7. " + isipendudukkecamatan[index = 6].kecamatan;
-              String kec8 = "  8. " + isipendudukkecamatan[index = 7].kecamatan;
-              String kec9 = "  9. " + isipendudukkecamatan[index = 8].kecamatan;
-              String kec10 = "10. " + isipendudukkecamatan[index = 9].kecamatan;
-              String kec11 =
-                  "11. " + isipendudukkecamatan[index = 10].kecamatan;
-              String kec12 =
-                  "12. " + isipendudukkecamatan[index = 11].kecamatan;
-              String kec13 =
-                  "13. " + isipendudukkecamatan[index = 12].kecamatan;
-              String kec14 =
-                  "14. " + isipendudukkecamatan[index = 13].kecamatan;
-              String kec15 =
-                  "15. " + isipendudukkecamatan[index = 14].kecamatan;
-              String kec16 =
-                  "16. " + isipendudukkecamatan[index = 15].kecamatan;
-              String kec17 =
-                  "17. " + isipendudukkecamatan[index = 16].kecamatan;
-              String kec18 =
-                  "18. " + isipendudukkecamatan[index = 17].kecamatan;
-              String kec19 =
-                  "19. " + isipendudukkecamatan[index = 18].kecamatan;
-              String kec20 =
-                  "20. " + isipendudukkecamatan[index = 19].kecamatan;
-              String kec21 =
-                  "21. " + isipendudukkecamatan[index = 20].kecamatan;
-              String kec22 =
-                  "22. " + isipendudukkecamatan[index = 21].kecamatan;
-              String kec23 =
-                  "23. " + isipendudukkecamatan[index = 22].kecamatan;
-              String kec24 =
-                  "24. " + isipendudukkecamatan[index = 23].kecamatan;
-              String kab = " " + isipendudukkecamatan[index = 24].kecamatan;
+    double screenWidth = MediaQuery.of(context).size.width;
 
-              int lk1 = int.parse(isipendudukkecamatan[index = 0].lk3);
-              int lk2 = int.parse(isipendudukkecamatan[index = 1].lk3);
-              int lk3 = int.parse(isipendudukkecamatan[index = 2].lk3);
-              int lk4 = int.parse(isipendudukkecamatan[index = 3].lk3);
-              int lk5 = int.parse(isipendudukkecamatan[index = 4].lk3);
-              int lk6 = int.parse(isipendudukkecamatan[index = 5].lk3);
-              int lk7 = int.parse(isipendudukkecamatan[index = 6].lk3);
-              int lk8 = int.parse(isipendudukkecamatan[index = 7].lk3);
-              int lk9 = int.parse(isipendudukkecamatan[index = 8].lk3);
-              int lk10 = int.parse(isipendudukkecamatan[index = 9].lk3);
-              int lk11 = int.parse(isipendudukkecamatan[index = 10].lk3);
-              int lk12 = int.parse(isipendudukkecamatan[index = 11].lk3);
-              int lk13 = int.parse(isipendudukkecamatan[index = 12].lk3);
-              int lk14 = int.parse(isipendudukkecamatan[index = 13].lk3);
-              int lk15 = int.parse(isipendudukkecamatan[index = 14].lk3);
-              int lk16 = int.parse(isipendudukkecamatan[index = 15].lk3);
-              int lk17 = int.parse(isipendudukkecamatan[index = 16].lk3);
-              int lk18 = int.parse(isipendudukkecamatan[index = 17].lk3);
-              int lk19 = int.parse(isipendudukkecamatan[index = 18].lk3);
-              int lk20 = int.parse(isipendudukkecamatan[index = 19].lk3);
-              int lk21 = int.parse(isipendudukkecamatan[index = 20].lk3);
-              int lk22 = int.parse(isipendudukkecamatan[index = 21].lk3);
-              int lk23 = int.parse(isipendudukkecamatan[index = 22].lk3);
-              int lk24 = int.parse(isipendudukkecamatan[index = 23].lk3);
-              int lkTotal = int.parse(isipendudukkecamatan[index = 24].lk3);
+    return MaterialApp(
+      theme: ThemeData(useMaterial3: true),
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(
+        body: SafeArea(
+          child: FutureBuilder<List<Data>>(
+            future: _futureData,
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return Center(child: Text('Error: ${snapshot.error}'));
+              }
 
-              int pr1 = int.parse(isipendudukkecamatan[index = 0].pr3);
-              int pr2 = int.parse(isipendudukkecamatan[index = 1].pr3);
-              int pr3 = int.parse(isipendudukkecamatan[index = 2].pr3);
-              int pr4 = int.parse(isipendudukkecamatan[index = 3].pr3);
-              int pr5 = int.parse(isipendudukkecamatan[index = 4].pr3);
-              int pr6 = int.parse(isipendudukkecamatan[index = 5].pr3);
-              int pr7 = int.parse(isipendudukkecamatan[index = 6].pr3);
-              int pr8 = int.parse(isipendudukkecamatan[index = 7].pr3);
-              int pr9 = int.parse(isipendudukkecamatan[index = 8].pr3);
-              int pr10 = int.parse(isipendudukkecamatan[index = 9].pr3);
-              int pr11 = int.parse(isipendudukkecamatan[index = 10].pr3);
-              int pr12 = int.parse(isipendudukkecamatan[index = 11].pr3);
-              int pr13 = int.parse(isipendudukkecamatan[index = 12].pr3);
-              int pr14 = int.parse(isipendudukkecamatan[index = 13].pr3);
-              int pr15 = int.parse(isipendudukkecamatan[index = 14].pr3);
-              int pr16 = int.parse(isipendudukkecamatan[index = 15].pr3);
-              int pr17 = int.parse(isipendudukkecamatan[index = 16].pr3);
-              int pr18 = int.parse(isipendudukkecamatan[index = 17].pr3);
-              int pr19 = int.parse(isipendudukkecamatan[index = 18].pr3);
-              int pr20 = int.parse(isipendudukkecamatan[index = 19].pr3);
-              int pr21 = int.parse(isipendudukkecamatan[index = 20].pr3);
-              int pr22 = int.parse(isipendudukkecamatan[index = 21].pr3);
-              int pr23 = int.parse(isipendudukkecamatan[index = 22].pr3);
-              int pr24 = int.parse(isipendudukkecamatan[index = 23].pr3);
-              int prTotal = int.parse(isipendudukkecamatan[index = 24].pr3);
+              final items = snapshot.data ?? [];
 
-              return Scaffold(
-                 body: Column(
-                  children: <Widget>[
-                    //Flexible(
-                    //fit: FlexFit.tight,
-                    //flex: 5,
-                    Container(
-                      width: screenWidth * 1.0,
-                      height: screenHeight * 0.06,
-                      color: Colors.orange,
-                      child: Row(
-                        children: [
-                          Flexible(
-                            fit: FlexFit.tight,
-                            flex: 4,
-                            child: Container(
-                              padding: const EdgeInsets.only(
-                                  right: 10, top: 10, bottom: 10),
-                              child: const Text(
-                                "Kecamatan",
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white),
-                              ),
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: AdaptiveTableLayout<Data>(
+                      items: items,
+                      isLoading:
+                          snapshot.connectionState == ConnectionState.waiting,
+                      // Memaksa tampilan tetap berbentuk tabel grid di layar HP
+                      layoutMode: TableLayoutMode.table,
+                      fillHeight: true,
+                      showPagination: false,
+                      showSelection: false,
+                      showSearch: false,
+                      density: TableDensity.compact,
+
+                      theme:
+                          AdaptiveTableTheme.light(
+                            context,
+                            accentColor: const Color(0xFF0D47A1), // Dark Blue
+                          ).copyWith(
+                            headerBackgroundColor: const Color(
+                              0xFF0D47A1,
+                            ), // Dark Blue
+                            headerTextStyle: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15,
+                              color: Colors.white,
                             ),
+                            rowBackgroundColor: const Color(
+                              0xFFF5FAFF,
+                            ), // Very Light Blue (odd rows)
+                            alternateRowBackgroundColor: const Color(
+                              0xFFE3F2FD,
+                            ), // Very Light Blue (even rows)
+                            useAlternateRows: true,
                           ),
-                          Flexible(
-                            fit: FlexFit.tight,
-                            flex: 2,
-                            child: Container(
-                              padding: const EdgeInsets.only(
-                                  left: 15, top: 10, bottom: 10),
-                              child: const Text(
-                                "Lk",
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white),
-                              ),
-                            ),
-                          ),
-                          Flexible(
-                            fit: FlexFit.tight,
-                            flex: 2,
-                            child: Container(
-                              padding: const EdgeInsets.only(
-                                  left: 15, top: 10, bottom: 10),
-                              child: const Text(
-                                "Pr",
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white),
-                              ),
-                            ),
-                          ),
-                          Flexible(
-                            fit: FlexFit.tight,
-                            flex: 2,
-                            child: Container(
-                              padding: const EdgeInsets.only(
-                                  left: 15, top: 10, bottom: 10),
-                              child: const Text(
-                                "Lk+Pr",
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    //),
-                    Expanded(
-                      //flex:16,
-                      child: SingleChildScrollView(
-                        //child: Flexible(
-                        //flex: 20,
-                        //fit: FlexFit.tight,
-                        //child: SizedBox(
-                        //width: screenWidth,
-                        //height: screenHeight,
-                        child: Column(
-                          children: [
-                            //First Row
-                            Container(
-                              width: screenWidth * 1.0,
-                              height: screenHeight * 0.032,
-                              color: Colors.transparent,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 10, top: 1, bottom: 1),
-                                      child: Text(
-                                        kec1,
-                                        textAlign: TextAlign.left,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(lk1, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(pr1, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo((lk1 + pr1), 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
 
-                            //Baris ke 2
-                            Container(
-                              width: screenWidth * 1.0,
-                              height: screenHeight * 0.032,
-                              color: Colors.grey.shade200,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      padding: const EdgeInsets.only(
-                                          right: 10, top: 1, bottom: 1),
-                                      child: Text(
-                                        kec2,
-                                        textAlign: TextAlign.left,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(lk2, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(pr2, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo((lk2 + pr2), 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //Baris 3
-                            Container(
-                              width: screenWidth * 1.0,
-                              height: screenHeight * 0.032,
-                              color: Colors.transparent,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 10, top: 1, bottom: 1),
-                                      child: Text(
-                                        kec3,
-                                        textAlign: TextAlign.left,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(lk3, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(pr3, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo((lk3 + pr3), 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //Baris ke 4
-                            Container(
-                              width: screenWidth * 1.0,
-                              height: screenHeight * 0.032,
-                              color: Colors.grey.shade200,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      padding: const EdgeInsets.only(
-                                          right: 10, top: 1, bottom: 1),
-                                      child: Text(
-                                        kec4,
-                                        textAlign: TextAlign.left,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(lk4, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(pr4, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo((lk4 + pr4), 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //Baris ke 5
-                            Container(
-                              width: screenWidth * 1.0,
-                              height: screenHeight * 0.032,
-                              color: Colors.transparent,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 10, top: 1, bottom: 1),
-                                      child: Text(
-                                        kec5,
-                                        textAlign: TextAlign.left,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(lk5, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(pr5, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo((lk5 + pr5), 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //Baris ke 6
-                            Container(
-                              width: screenWidth * 1.0,
-                              height: screenHeight * 0.032,
-                              color: Colors.grey.shade200,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      padding: const EdgeInsets.only(
-                                          right: 10, top: 1, bottom: 1),
-                                      child: Text(
-                                        kec6,
-                                        textAlign: TextAlign.left,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(lk6, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(pr6, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo((lk6 + pr6), 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            // Baris 7
-                            Container(
-                              width: screenWidth * 1.0,
-                              height: screenHeight * 0.032,
-                              color: Colors.transparent,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 10, top: 1, bottom: 1),
-                                      child: Text(
-                                        kec7,
-                                        textAlign: TextAlign.left,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(lk7, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(pr7, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo((lk7 + pr7), 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //Baris ke 8
-                            Container(
-                              width: screenWidth * 1.0,
-                              height: screenHeight * 0.032,
-                              color: Colors.grey.shade200,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 10, top: 1, bottom: 1),
-                                      child: Text(
-                                        kec8,
-                                        textAlign: TextAlign.left,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(lk8, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(pr8, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo((lk8 + pr8), 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //Baris ke 9
-                            Container(
-                              width: screenWidth * 1.0,
-                              height: screenHeight * 0.032,
-                              color: Colors.transparent,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 10, top: 1, bottom: 1),
-                                      child: Text(
-                                        kec9,
-                                        textAlign: TextAlign.left,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(lk9, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(pr9, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo((lk9 + pr9), 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //Baris ke 10
-                            Container(
-                              width: screenWidth * 1.0,
-                              height: screenHeight * 0.032,
-                              color: Colors.grey.shade200,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 10, top: 1, bottom: 1),
-                                      child: Text(
-                                        kec10,
-                                        textAlign: TextAlign.left,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(lk10, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(pr10, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo((lk10 + pr10), 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //baris ke 11
-
-                            Container(
-                              width: screenWidth * 1.0,
-                              height: screenHeight * 0.032,
-                              color: Colors.transparent,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 10, top: 1, bottom: 1),
-                                      child: Text(
-                                        kec11,
-                                        textAlign: TextAlign.left,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(lk11, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(pr11, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo((lk11 + pr11), 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //Baris ke 12
-                            Container(
-                              width: screenWidth * 1.0,
-                              height: screenHeight * 0.032,
-                              color: Colors.grey.shade200,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 10, top: 1, bottom: 1),
-                                      child: Text(
-                                        kec12,
-                                        textAlign: TextAlign.left,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(lk12, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(pr12, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo((lk12 + pr12), 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //baris ke 13
-                            Container(
-                              width: screenWidth * 1.0,
-                              height: screenHeight * 0.032,
-                              color: Colors.transparent,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 10, top: 1, bottom: 1),
-                                      child: Text(
-                                        kec13,
-                                        textAlign: TextAlign.left,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(lk13, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(pr13, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo((lk13 + pr13), 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //Baris ke 14
-                            Container(
-                              width: screenWidth * 1.0,
-                              height: screenHeight * 0.032,
-                              color: Colors.grey.shade200,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 10, top: 1, bottom: 1),
-                                      child: Text(
-                                        kec14,
-                                        textAlign: TextAlign.left,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(lk14, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(pr14, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo((lk14 + pr14), 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //baris ke 15
-                            Container(
-                              width: screenWidth * 1.0,
-                              height: screenHeight * 0.032,
-                              color: Colors.transparent,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 10, top: 1, bottom: 1),
-                                      child: Text(
-                                        kec15,
-                                        textAlign: TextAlign.left,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(lk15, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(pr15, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo((lk15 + pr15), 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //Baris ke 16
-                            Container(
-                              width: screenWidth * 1.0,
-                              height: screenHeight * 0.032,
-                              color: Colors.grey.shade200,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 10, top: 1, bottom: 1),
-                                      child: Text(
-                                        kec16,
-                                        textAlign: TextAlign.left,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(lk16, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(pr16, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo((lk16 + pr16), 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //Baris ke 17
-                            Container(
-                              width: screenWidth * 1.0,
-                              height: screenHeight * 0.032,
-                              color: Colors.transparent,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 10, top: 1, bottom: 1),
-                                      child: Text(
-                                        kec17,
-                                        textAlign: TextAlign.left,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(lk17, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(pr17, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo((lk17 + pr17), 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //Baris ke 18
-                            Container(
-                              width: screenWidth * 1.0,
-                              height: screenHeight * 0.032,
-                              color: Colors.grey.shade200,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 10, top: 1, bottom: 1),
-                                      child: Text(
-                                        kec18,
-                                        textAlign: TextAlign.left,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(lk18, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(pr18, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo((lk18 + pr18), 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //Baris ke 19
-
-                            Container(
-                              width: screenWidth * 1.0,
-                              height: screenHeight * 0.032,
-                              color: Colors.transparent,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 10, top: 1, bottom: 1),
-                                      child: Text(
-                                        kec19,
-                                        textAlign: TextAlign.left,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(lk19, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(pr19, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo((lk19 + pr19), 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //Baris ke 20
-                            Container(
-                              width: screenWidth * 1.0,
-                              height: screenHeight * 0.032,
-                              color: Colors.grey.shade200,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 10, top: 1, bottom: 1),
-                                      child: Text(
-                                        kec20,
-                                        textAlign: TextAlign.left,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(lk20, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(pr20, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo((lk20 + pr20), 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //Baris ke 21
-                            Container(
-                              width: screenWidth * 1.0,
-                              height: screenHeight * 0.032,
-                              color: Colors.transparent,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 10, top: 1, bottom: 1),
-                                      child: Text(
-                                        kec21,
-                                        textAlign: TextAlign.left,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(lk21, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(pr21, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo((lk21 + pr21), 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //Baris ke 22
-                            Container(
-                              width: screenWidth * 1.0,
-                              height: screenHeight * 0.032,
-                              color: Colors.grey.shade200,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 10, top: 1, bottom: 1),
-                                      child: Text(
-                                        kec22,
-                                        textAlign: TextAlign.left,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(lk22, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(pr22, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo((lk22 + pr22), 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //Baris ke 23
-                            Container(
-                              width: screenWidth * 1.0,
-                              height: screenHeight * 0.032,
-                              color: Colors.transparent,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 10, top: 1, bottom: 1),
-                                      child: Text(
-                                        kec23,
-                                        textAlign: TextAlign.left,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(lk23, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(pr23, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      color: Colors.transparent,
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo((lk23 + pr23), 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //Baris ke 24
-                            Container(
-                              width: screenWidth * 1.0,
-                              height: screenHeight * 0.032,
-                              color: Colors.grey.shade200,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      padding: const EdgeInsets.only(
-                                          right: 10, top: 1, bottom: 1),
-                                      child: Text(
-                                        kec24,
-                                        textAlign: TextAlign.left,
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(lk24, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo(pr24, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 1, bottom: 1),
-                                      child: Text(
-                                        Format.convertTo((lk24 + pr24), 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            //Total
-                            Container(
-                              width: screenWidth * 1.0,
-                              height: screenHeight * 0.050,
-                              color: Colors.orange,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      padding: const EdgeInsets.only(
-                                          right: 10, top: 3, bottom: 3),
-                                      child: Text(
-                                        kab,
-                                        textAlign: TextAlign.center,
-                                        style: const TextStyle(
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.white),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 3, bottom: 3),
-                                      child: Text(
-                                        Format.convertTo(lkTotal, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.white),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 3, bottom: 3),
-                                      child: Text(
-                                        Format.convertTo(prTotal, 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.white),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Container(
-                                      padding: const EdgeInsets.only(
-                                          right: 5, top: 3, bottom: 3),
-                                      child: Text(
-                                        Format.convertTo(
-                                            (lkTotal + prTotal), 0),
-                                        textAlign: TextAlign.right,
-                                        style: const TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.white),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Container(
+                      // Definisi Kolom (Semua Header Center, Data Angka Right Align)
+                      columns: [
+                        AdaptiveTableColumn<Data>(
+                          id: 'wilayah',
+                          title: 'Kecamatan',
+                          width: screenWidth * 0.37,
+                          pin: ColumnPin.start,
+                          alignment: TableColumnAlignment.center,
+                          headerBuilder: (context) =>
+                              _centeredHeader('Kecamatan'),
+                          cellBuilder: (context, data) {
+                            final isBold = _isCilacapBoldRow(data);
+                            return Align(
                               alignment: Alignment.centerLeft,
-                              padding: const EdgeInsets.only(
-                                top: 4,
-                                left: 4,
-                                bottom: 10,
-                              ),
-                              child: const Text(
-                                " Sumber Data : Hasil Proyeksi Penduduk dan Sensus Penduduk",
+                              child: Text(
+                                data.kecamatan,
                                 style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.normal),
+                                  fontWeight: isBold
+                                      ? FontWeight.bold
+                                      : FontWeight.normal,
+                                  fontSize: 13,
+                                  color: const Color.fromARGB(255, 17, 17, 17),
+                                ),
                               ),
-                            ),
-                            Container(
-                              alignment: Alignment.centerLeft,
-                              padding: const EdgeInsets.only(
-                                top: 50,
-                                left: 4,
-                              ),
-                              child: const Text(
-                                "  ",
-                                style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.normal),
-                              ),
-                            ),
-                          ],
+                            );
+                          },
                         ),
+                        AdaptiveTableColumn<Data>(
+                          id: 'lk3',
+                          title: 'Lk',
+                          width: screenWidth * 0.26,
+                          alignment: TableColumnAlignment.center,
+                          headerBuilder: (context) =>
+                              _centeredHeader('Lk', leftPadding: 25),
+                          valueFormatter: (v) =>
+                              Format.convertTo(v as double?, 0),
+                          cellBuilder: (context, data) {
+                            final isBold = _isCilacapBoldRow(data);
+                            final val = _parseDouble(data.lk3);
+                            return Align(
+                              alignment: Alignment.centerRight,
+                              child: Text(
+                                Format.convertTo(val, 0),
+                                textAlign: TextAlign.right,
+                                style: TextStyle(
+                                  fontWeight: isBold
+                                      ? FontWeight.bold
+                                      : FontWeight.normal,
+                                  fontSize: 12.5,
+                                  color: const Color.fromARGB(255, 17, 17, 17),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        AdaptiveTableColumn<Data>(
+                          id: 'pr3',
+                          title: 'Pr',
+                          width: screenWidth * 0.26,
+                          alignment: TableColumnAlignment.center,
+                          headerBuilder: (context) =>
+                              _centeredHeader('Pr', leftPadding: 25),
+                          valueFormatter: (v) =>
+                              Format.convertTo(v as double?, 0),
+                          cellBuilder: (context, data) {
+                            final isBold = _isCilacapBoldRow(data);
+                            final val = _parseDouble(data.pr3);
+                            return Align(
+                              alignment: Alignment.centerRight,
+                              child: Text(
+                                Format.convertTo(val, 0),
+                                textAlign: TextAlign.right,
+                                style: TextStyle(
+                                  fontWeight: isBold
+                                      ? FontWeight.bold
+                                      : FontWeight.normal,
+                                  fontSize: 12.5,
+                                  color: const Color.fromARGB(255, 17, 17, 17),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        AdaptiveTableColumn<Data>(
+                          id: 'lkpr',
+                          title: 'Lk+Pr',
+                          width: screenWidth * 0.30,
+                          alignment: TableColumnAlignment.center,
+                          headerBuilder: (context) =>
+                              _centeredHeader('Lk+Pr', leftPadding: 18),
+                          valueFormatter: (v) =>
+                              Format.convertTo(v as double?, 0),
+                          cellBuilder: (context, data) {
+                            final isBold = _isCilacapBoldRow(data);
+                            final totalVal =
+                                _parseDouble(data.lk3) + _parseDouble(data.pr3);
+                            return Align(
+                              alignment: Alignment.centerRight,
+                              child: Text(
+                                Format.convertTo(totalVal, 0),
+                                textAlign: TextAlign.right,
+                                style: TextStyle(
+                                  fontWeight: isBold
+                                      ? FontWeight.bold
+                                      : FontWeight.normal,
+                                  fontSize: 12.5,
+                                  color: const Color.fromARGB(255, 17, 17, 17),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+
+                      // Nilai data untuk sorting, pencarian, serta ekspor Excel & PDF
+                      valueProviders: {
+                        'wilayah': (d) => d.kecamatan,
+                        'lk3': (d) => _parseDouble(d.lk3),
+                        'pr3': (d) => _parseDouble(d.pr3),
+                        'lkpr3': (d) =>
+                            _parseDouble(d.lk3) + _parseDouble(d.pr3),
+                      },
+
+                      // Pengaturan Ekspor ke Excel dan PDF
+                      showExport: true,
+                      showPrint: false,
+                      exportOptions: const TableExportOptions(
+                        fileName: 'gini_rasio_jateng',
+                        includeTotals: false,
                       ),
                     ),
-                  ],
-                ));
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                    color: Colors.white,
+                    child: Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Sumber Data : Hasil Proyeksi Penduduk dan Sensus Penduduk',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.normal,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                    ),
+                  ),
+                ],
+              );
             },
-          );
-        }
-        if (snapshot.hasError) {
-          return const Text('Database Error');
-        } else {
-          return const Center(child: CircularProgressIndicator(strokeWidth: 3));
-        }
-      },
-    ));
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+Future<List<Data>> fetchData() async {
+  var url = Uri.parse('https://bps-3301-asap.my.id/api/penduduk-kecamatan');
+  final response = await http.get(url);
+  if (response.statusCode == 200) {
+    var cokk = jsonDecode(response.body);
+    return (cokk['data'] as List).map((data) => Data.fromJson(data)).toList();
+  } else {
+    throw Exception('Unexpected error occured!');
+  }
+}
+
+// ignore_for_file: non_constant_identifier_names
+class Data {
+  final int id;
+  final String kecamatan;
+  final String lk3;
+  final String pr3;
+  final String tahun;
+
+  Data({
+    required this.id,
+    required this.kecamatan,
+    required this.lk3,
+    required this.pr3,
+    required this.tahun,
+  });
+
+  factory Data.fromJson(Map<String, dynamic> json) {
+    return Data(
+      id: json['id'],
+      kecamatan: json['kecamatan'],
+      lk3: json['lk3'],
+      pr3: json['pr3'],
+      tahun: json['tahun'],
+    );
   }
 }

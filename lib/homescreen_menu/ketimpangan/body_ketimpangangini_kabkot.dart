@@ -61,7 +61,7 @@ class _BodyGiniKabkot extends State<BodyGiniKabkot> {
               ),
             );
           },
-          foregroundColor: Colors.orange,
+          foregroundColor: const Color.fromARGB(255, 24, 39, 243),
           mini: true,
           child: const Icon(Icons.bar_chart),
         ),

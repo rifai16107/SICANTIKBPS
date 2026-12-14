@@ -195,7 +195,7 @@ class _HomeContentState extends State<HomeContent> {
                                         ),
                                         Container(
                                           width: screenWidth * 0.30,
-                                          color: Colors.orange,
+                                          color: Colors.blue,
                                           child: const Text(
                                             'PENDUDUK',
                                             style: TextStyle(
@@ -263,7 +263,7 @@ class _HomeContentState extends State<HomeContent> {
                                         //const SizedBox(height:6),
                                         Container(
                                           width: screenWidth * 0.30,
-                                          color: Colors.orange,
+                                          color: Colors.blue,
                                           child: const Text(
                                             'TENAGA KERJA',
                                             style: TextStyle(
@@ -333,7 +333,7 @@ class _HomeContentState extends State<HomeContent> {
                                         //const SizedBox(height:6),
                                         Container(
                                           width: screenWidth * 0.30,
-                                          color: Colors.orange,
+                                          color: Colors.blue,
                                           child: const Text(
                                             'PENGANGGURAN',
                                             style: TextStyle(
@@ -414,7 +414,7 @@ class _HomeContentState extends State<HomeContent> {
                                         //const SizedBox(height:6),
                                         Container(
                                           width: screenWidth * 0.30,
-                                          color: Colors.orange,
+                                          color: Colors.blue,
                                           child: const Text(
                                             'KEMISKINAN',
                                             style: TextStyle(
@@ -483,7 +483,7 @@ class _HomeContentState extends State<HomeContent> {
                                         //const SizedBox(height:6),
                                         Container(
                                           width: screenWidth * 0.30,
-                                          color: Colors.orange,
+                                          color: Colors.blue,
                                           child: const Text(
                                             'GINI RASIO &\n'
                                             'KETIMPANGAN',
@@ -554,7 +554,7 @@ class _HomeContentState extends State<HomeContent> {
                                         //const SizedBox(height:6),
                                         Container(
                                           width: screenWidth * 0.30,
-                                          color: Colors.orange,
+                                          color: Colors.blue,
                                           child: const Text(
                                             'IPM, IPG & IDG',
                                             style: TextStyle(
@@ -635,7 +635,7 @@ class _HomeContentState extends State<HomeContent> {
                                         //const SizedBox(height:6),
                                         Container(
                                           width: screenWidth * 0.30,
-                                          color: Colors.orange,
+                                          color: Colors.blue,
                                           child: const Text(
                                             'INFLASI',
                                             style: TextStyle(
@@ -704,7 +704,7 @@ class _HomeContentState extends State<HomeContent> {
                                         //const SizedBox(height:6),
                                         Container(
                                           width: screenWidth * 0.30,
-                                          color: Colors.orange,
+                                          color: Colors.blue,
                                           child: const Text(
                                             'PERTUMBUHAN\n'
                                             'EKONOMI',
@@ -775,7 +775,7 @@ class _HomeContentState extends State<HomeContent> {
                                         //const SizedBox(height:6),
                                         Container(
                                           width: screenWidth * 0.30,
-                                          color: Colors.orange,
+                                          color: Colors.blue,
                                           child: const Text(
                                             'PDRB',
                                             style: TextStyle(
@@ -856,7 +856,7 @@ class _HomeContentState extends State<HomeContent> {
                                         //const SizedBox(height:6),
                                         Container(
                                           width: screenWidth * 0.30,
-                                          color: Colors.orange,
+                                          color: Colors.blue,
                                           child: const Text(
                                             'PENDIDIKAN',
                                             style: TextStyle(
@@ -925,7 +925,7 @@ class _HomeContentState extends State<HomeContent> {
                                         //const SizedBox(height:6),
                                         Container(
                                           width: screenWidth * 0.30,
-                                          color: Colors.orange,
+                                          color: Colors.blue,
                                           child: const Text(
                                             'PERUMAHAN',
                                             style: TextStyle(
@@ -995,7 +995,7 @@ class _HomeContentState extends State<HomeContent> {
                                         //const SizedBox(height:6),
                                         Container(
                                           width: screenWidth * 0.30,
-                                          color: Colors.orange,
+                                          color: Colors.blue,
                                           child: const Text(
                                             'PERTANIAN',
                                             style: TextStyle(
@@ -1077,7 +1077,7 @@ class _HomeContentState extends State<HomeContent> {
                                         //const SizedBox(height:6),
                                         Container(
                                           width: screenWidth * 0.44,
-                                          color: Colors.orange,
+                                          color: Colors.blue,
                                           child: const Text(
                                             'MARS STATISTIK',
                                             style: TextStyle(
@@ -1145,7 +1145,7 @@ class _HomeContentState extends State<HomeContent> {
                                         //const SizedBox(height:6),
                                         Container(
                                           width: screenWidth * 0.44,
-                                          color: Colors.orange,
+                                          color: Colors.blue,
                                           child: const Text(
                                             'THEME SONG SE2026',
                                             style: TextStyle(

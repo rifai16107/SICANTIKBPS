@@ -88,7 +88,7 @@ class _SeriesProyeksiState extends State<SeriesProyeksi> {
                   ),
                   SizedBox(height: 2),
                   Text(
-                    'geser kolom berisi data ke kiri untuk melihat isian kolom lainnya',
+                    'geser kolom berisi data untuk melihat isian baris/kolom lainnya',
                     style: TextStyle(
                       color: Colors.white70,
                       fontWeight: FontWeight.normal,

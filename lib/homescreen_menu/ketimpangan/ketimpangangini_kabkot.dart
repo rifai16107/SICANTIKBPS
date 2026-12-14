@@ -25,7 +25,6 @@ class _GiniKabkotState extends State<GiniKabkot> {
 
   @override
   Widget build(BuildContext context) {
-    //double screenHeight = MediaQuery.of(context).size.height;
     double screenWidth = MediaQuery.of(context).size.width;
 
     return MaterialApp(
@@ -53,7 +52,7 @@ class _GiniKabkotState extends State<GiniKabkot> {
                     ),
                     SizedBox(height: 2),
                     Text(
-                      'geser kolom berisi data ke kiri untuk melihat isian kolom lainnya',
+                      'geser kolom berisi data untuk melihat isian baris/kolom lainnya',
                       style: TextStyle(
                         color: Color.fromARGB(255, 17, 17, 17),
                         fontWeight: FontWeight.normal,
@@ -83,37 +82,26 @@ class _GiniKabkotState extends State<GiniKabkot> {
                   items: items,
                   isLoading:
                       snapshot.connectionState == ConnectionState.waiting,
-                  // Memaksa tampilan tetap berbentuk tabel grid di layar HP
                   layoutMode: TableLayoutMode.table,
                   fillHeight: true,
-                  showPagination: false, // Menampilkan semua 36 baris sekaligus
+                  showPagination: false,
                   showSelection: false,
                   showSearch: false,
                   density: TableDensity.compact,
 
-                  // Kustomisasi warna agar senada dengan warna oranye-krem sebelumnya
                   theme:
                       AdaptiveTableTheme.light(
                         context,
-                        accentColor: const Color.fromARGB(255, 236, 152, 24),
+                        accentColor: const Color(0xFF0D47A1),
                       ).copyWith(
-                        headerBackgroundColor: const Color.fromARGB(
-                          255,
-                          236,
-                          152,
-                          24,
-                        ),
+                        headerBackgroundColor: const Color(0xFF0D47A1),
                         headerTextStyle: const TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 13,
                           color: Colors.white,
                         ),
-                        alternateRowBackgroundColor: const Color.fromARGB(
-                          51,
-                          228,
-                          200,
-                          108,
-                        ),
+                        rowBackgroundColor: const Color(0xFFF5FAFF),
+                        alternateRowBackgroundColor: const Color(0xFFE3F2FD),
                         useAlternateRows: true,
                       ),
 
@@ -121,21 +109,22 @@ class _GiniKabkotState extends State<GiniKabkot> {
                   columns: [
                     AdaptiveTableColumn<Data>(
                       id: 'wilayah',
-                      title:
-                          'Kabupaten/Kota', // Tetap ditulis 1 baris di sini agar rapi saat diekspor ke Excel/PDF
+                      title: 'Kabupaten/Kota',
                       width: screenWidth * 0.42,
                       pin: ColumnPin.start,
-                      // 2. Gunakan headerBuilder untuk tampilan 2 baris di layar
-                      headerBuilder: (context) => const Text(
-                        'Kabupaten/Kota',
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13.5,
-                          //height: 1.2, // Mengatur jarak vertikal antar baris
-                          color: Colors.white,
+                      headerBuilder: (context) => Container(
+                        height: 40,
+                        alignment: Alignment.center,
+                        child: const Text(
+                          'Kabupaten/Kota',
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13.5,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                       cellBuilder: (context, data) {
@@ -157,34 +146,37 @@ class _GiniKabkotState extends State<GiniKabkot> {
                     AdaptiveTableColumn<Data>(
                       id: 'tahun_2023',
                       title: '2023',
-                      width: screenWidth * 0.20,
-                      alignment: TableColumnAlignment.center,
+                      width: screenWidth * 0.23,
+                      alignment: TableColumnAlignment.end,
+                      headerBuilder: (context) => _buildYearHeader('2023'),
                       valueFormatter: (v) => Format.convertTo(v as double?, 3),
                     ),
                     AdaptiveTableColumn<Data>(
                       id: 'tahun_2024',
                       title: '2024',
-                      width: screenWidth * 0.20,
-                      alignment: TableColumnAlignment.center,
+                      width: screenWidth * 0.23,
+                      alignment: TableColumnAlignment.end,
+                      headerBuilder: (context) => _buildYearHeader('2024'),
                       valueFormatter: (v) => Format.convertTo(v as double?, 3),
                     ),
                     AdaptiveTableColumn<Data>(
                       id: 'tahun_2025',
                       title: '2025',
-                      width: screenWidth * 0.20,
+                      width: screenWidth * 0.23,
                       alignment: TableColumnAlignment.end,
+                      headerBuilder: (context) => _buildYearHeader('2025'),
                       valueFormatter: (v) => Format.convertTo(v as double?, 3),
                     ),
                     AdaptiveTableColumn<Data>(
                       id: 'tahun_2026',
                       title: '2026',
-                      width: screenWidth * 0.20,
+                      width: screenWidth * 0.23,
                       alignment: TableColumnAlignment.end,
+                      headerBuilder: (context) => _buildYearHeader('2026'),
                       valueFormatter: (v) => Format.convertTo(v as double?, 3),
                     ),
                   ],
 
-                  // Nilai data untuk sorting, pencarian, serta ekspor Excel & PDF
                   valueProviders: {
                     'wilayah': (d) => d.wilayah,
                     'tahun_2023': (d) => double.tryParse(d.gini2020),
@@ -193,19 +185,37 @@ class _GiniKabkotState extends State<GiniKabkot> {
                     'tahun_2026': (d) => double.tryParse(d.gini2023),
                   },
 
-                  // Pengaturan Ekspor ke Excel dan PDF
                   showExport: true,
                   showPrint: false,
                   exportOptions: const TableExportOptions(
                     fileName: 'gini_rasio_jateng',
-                    //formats: {ExportFormat.excel, ExportFormat.pdf},
-                    includeTotals:
-                        false, // Dimatikan karena baris terakhir sudah berisi angka "Jawa Tengah"
+                    includeTotals: false,
                   ),
                 ),
               );
             },
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildYearHeader(String year) {
+    return Container(
+      height: 40,
+      alignment: Alignment.center,
+      child: Text(
+        year,
+        textAlign: TextAlign.center,
+        strutStyle: const StrutStyle(
+          fontSize: 13,
+          height: 1.0,
+          forceStrutHeight: true,
+        ),
+        style: const TextStyle(
+          fontWeight: FontWeight.bold,
+          fontSize: 13,
+          color: Colors.white,
         ),
       ),
     );

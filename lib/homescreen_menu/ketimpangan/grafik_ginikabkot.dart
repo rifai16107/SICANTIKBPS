@@ -67,10 +67,12 @@ class _GrafikGiniKabkotState extends State<GrafikGiniKabkot> {
   late TooltipBehavior tooltip;
   @override
   Widget build(BuildContext context) {
-    final screenHeight = MediaQuery.of(context).size.height -
+    final screenHeight =
+        MediaQuery.of(context).size.height -
         MediaQuery.of(context).padding.top -
         MediaQuery.of(context).padding.bottom;
-    final screenWidth = MediaQuery.of(context).size.width -
+    final screenWidth =
+        MediaQuery.of(context).size.width -
         MediaQuery.of(context).padding.left -
         MediaQuery.of(context).padding.right;
     return FutureBuilder(
@@ -162,77 +164,185 @@ class _GrafikGiniKabkotState extends State<GrafikGiniKabkot> {
               toString();
               data = [
                 _ChartData(
-                    wilayah1, gini1, const Color.fromARGB(255, 238, 152, 40)),
+                  wilayah1,
+                  gini1,
+                  const Color.fromARGB(255, 238, 152, 40),
+                ),
                 _ChartData(
-                    wilayah2, gini2, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah2,
+                  gini2,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah3, gini3, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah3,
+                  gini3,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah4, gini4, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah4,
+                  gini4,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah5, gini5, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah5,
+                  gini5,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah6, gini6, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah6,
+                  gini6,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah7, gini7, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah7,
+                  gini7,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah8, gini8, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah8,
+                  gini8,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah9, gini9, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah9,
+                  gini9,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah10, gini10, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah10,
+                  gini10,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah11, gini11, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah11,
+                  gini11,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah12, gini12, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah12,
+                  gini12,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah13, gini13, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah13,
+                  gini13,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah14, gini14, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah14,
+                  gini14,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah15, gini15, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah15,
+                  gini15,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah16, gini16, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah16,
+                  gini16,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah17, gini17, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah17,
+                  gini17,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah18, gini18, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah18,
+                  gini18,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah19, gini19, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah19,
+                  gini19,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah20, gini20, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah20,
+                  gini20,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah21, gini21, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah21,
+                  gini21,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah22, gini22, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah22,
+                  gini22,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah23, gini23, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah23,
+                  gini23,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah24, gini24, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah24,
+                  gini24,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah25, gini25, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah25,
+                  gini25,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah26, gini26, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah26,
+                  gini26,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah27, gini27, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah27,
+                  gini27,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah28, gini28, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah28,
+                  gini28,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah29, gini29, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah29,
+                  gini29,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah30, gini30, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah30,
+                  gini30,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah31, gini31, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah31,
+                  gini31,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah32, gini32, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah32,
+                  gini32,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah33, gini33, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah33,
+                  gini33,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah34, gini34, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah34,
+                  gini34,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah35, gini35, const Color.fromARGB(255, 3, 95, 49)),
+                  wilayah35,
+                  gini35,
+                  const Color.fromARGB(255, 22, 18, 236),
+                ),
                 _ChartData(
-                    wilayah36, gini36, const Color.fromARGB(255, 236, 43, 236)),
+                  wilayah36,
+                  gini36,
+                  const Color.fromARGB(255, 236, 43, 236),
+                ),
               ];
               tooltip = TooltipBehavior(enable: true);
 
@@ -240,65 +350,69 @@ class _GrafikGiniKabkotState extends State<GrafikGiniKabkot> {
                 height: screenHeight,
                 width: screenWidth,
                 child: SfCartesianChart(
-                    title: ChartTitle(
-                        text:
-                            'Gini Rasio Kabupaten Kota di Jawa Tengah Tahun $thn3',
-                        // Aligns the chart title to left
-                        alignment: ChartAlignment.center,
-                        textStyle: const TextStyle(
-                          color: Color.fromARGB(255, 10, 10, 10),
-                          fontFamily: 'Roboto',
-                          fontStyle: FontStyle.italic,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 11,
-                        )),
-                    primaryXAxis: CategoryAxis(
-                        majorGridLines: const MajorGridLines(width: 0),
-                        labelStyle: const TextStyle(
-                          color: Color.fromARGB(255, 12, 12, 12),
-                          fontFamily: 'Roboto',
-                          fontSize: 11,
-                          fontStyle: FontStyle.normal,
-                        )),
-                    legend: Legend(
-                        // Visibility of legend
+                  title: ChartTitle(
+                    text:
+                        'Gini Rasio Kabupaten Kota di Jawa Tengah Tahun $thn3',
+                    // Aligns the chart title to left
+                    alignment: ChartAlignment.center,
+                    textStyle: const TextStyle(
+                      color: Color.fromARGB(255, 10, 10, 10),
+                      fontFamily: 'Roboto',
+                      fontStyle: FontStyle.italic,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 11,
+                    ),
+                  ),
+                  primaryXAxis: CategoryAxis(
+                    majorGridLines: const MajorGridLines(width: 0),
+                    labelStyle: const TextStyle(
+                      color: Color.fromARGB(255, 12, 12, 12),
+                      fontFamily: 'Roboto',
+                      fontSize: 11,
+                      fontStyle: FontStyle.normal,
+                    ),
+                  ),
+                  legend: Legend(
+                    // Visibility of legend
+                    isVisible: true,
+                    textStyle: const TextStyle(fontSize: 11),
+                    toggleSeriesVisibility: true,
+                    //overflowMode: LegendItemOverflowMode.wrap,
+                    position: LegendPosition.top,
+                  ),
+                  primaryYAxis: NumericAxis(
+                    numberFormat: NumberFormat.decimalPattern('vi_VN'),
+                    majorGridLines: const MajorGridLines(width: 1),
+                    minimum: 0,
+                    maximum: 0.5,
+                    interval: 0.1,
+                  ),
+                  //zoomPanBehavior: ZoomPanBehavior(
+                  //enableDoubleTapZooming: true,
+                  //enablePinching: true,
+                  // Enables the selection zooming
+                  //enableSelectionZooming: true),
+                  tooltipBehavior: tooltip,
+                  series: <CartesianSeries>[
+                    BarSeries<_ChartData, String>(
+                      dataSource: data,
+                      xValueMapper: (_ChartData data, _) => data.x,
+                      yValueMapper: (_ChartData data, _) => data.y,
+                      pointColorMapper: (_ChartData data, _) => data.color,
+                      // Sorting based on the specified field
+                      sortingOrder: SortingOrder.descending,
+                      sortFieldValueMapper: (_ChartData data, _) => data.y,
+                      dataLabelSettings: const DataLabelSettings(
+                        // Renders the data label
                         isVisible: true,
-                        textStyle: const TextStyle(
-                        fontSize: 11,
-                        ),
-                        toggleSeriesVisibility: true,
-                        //overflowMode: LegendItemOverflowMode.wrap,
-                        position: LegendPosition.top),
-                    primaryYAxis: NumericAxis(
-                        numberFormat: NumberFormat.decimalPattern('vi_VN'),
-                        majorGridLines: const MajorGridLines(width: 1),
-                        minimum: 0,
-                        maximum: 0.5,
-                        interval: 0.1),
-                    //zoomPanBehavior: ZoomPanBehavior(
-                    //enableDoubleTapZooming: true,
-                    //enablePinching: true,
-                    // Enables the selection zooming
-                    //enableSelectionZooming: true),
-                    tooltipBehavior: tooltip,
-                    series: <CartesianSeries>[
-                      BarSeries<_ChartData, String>(
-                        dataSource: data,
-                        xValueMapper: (_ChartData data, _) => data.x,
-                        yValueMapper: (_ChartData data, _) => data.y,
-                        pointColorMapper: (_ChartData data, _) => data.color,
-                        // Sorting based on the specified field
-                        sortingOrder: SortingOrder.descending,
-                        sortFieldValueMapper: (_ChartData data, _) => data.y,
-                        dataLabelSettings: const DataLabelSettings(
-                            // Renders the data label
-                            isVisible: true,
-                            labelAlignment: ChartDataLabelAlignment.outer,
-                            textStyle: TextStyle(fontSize: 10)),
-                        name: 'Gini Rasio',
-                        color: const Color.fromARGB(255, 3, 95, 49),
+                        labelAlignment: ChartDataLabelAlignment.outer,
+                        textStyle: TextStyle(fontSize: 10),
                       ),
-                    ]),
+                      name: 'Gini Rasio',
+                      color: const Color.fromARGB(255, 22, 18, 236),
+                    ),
+                  ],
+                ),
               );
             },
           );
@@ -306,10 +420,7 @@ class _GrafikGiniKabkotState extends State<GrafikGiniKabkot> {
         if (snapshot.hasError) {
           return const Text("Database Error");
         }
-        return const Center(
-            child: CircularProgressIndicator(
-          strokeWidth: 3,
-        ));
+        return const Center(child: CircularProgressIndicator(strokeWidth: 3));
       },
     );
   }

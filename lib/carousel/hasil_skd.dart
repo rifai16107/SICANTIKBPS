@@ -261,10 +261,8 @@ class _hasilSKDState extends State<hasilSKD> {
                                     //const SizedBox(height:6),
                                     Container(
                                       decoration: BoxDecoration(
-                                        color: Colors.orange,
-                                        border: Border.all(
-                                          color: Colors.orange,
-                                        ),
+                                        color: Colors.blue,
+                                        border: Border.all(color: Colors.blue),
                                         borderRadius: BorderRadius.circular(5),
                                       ),
                                       width: screenWidth * 0.945,
