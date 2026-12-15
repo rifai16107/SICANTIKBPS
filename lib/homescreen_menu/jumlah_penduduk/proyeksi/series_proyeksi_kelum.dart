@@ -20,7 +20,10 @@ class _SeriesProyeksiKelum extends State<SeriesProyeksiKelum> {
       appBar: AppBar(
         backgroundColor: Colors.black,
         iconTheme: const IconThemeData(color: Colors.white),
-        title: const Text("PROYEKSI PENDUDUK", style: TextStyle(fontSize: 16,color: Colors.white)),
+        title: const Text(
+          "PROYEKSI PENDUDUK",
+          style: TextStyle(fontSize: 16, color: Colors.white),
+        ),
         leading: IconButton(
           onPressed: () {
             Navigator.pop(context);
@@ -81,30 +84,38 @@ class _SeriesProyeksiKelum extends State<SeriesProyeksiKelum> {
           ),
         ],
       ),
-      body: Container(
+      body: Padding(
         padding: const EdgeInsets.all(2),
         child: Column(
           children: [
             Container(
-              height: screenHeight * 0.075,
+              width: double.infinity,
+              constraints: BoxConstraints(minHeight: screenHeight * 0.075),
+              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
               color: Colors.black,
-              child: const Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 0, horizontal: 2),
-                  child: Text(
-                    "Penduduk Kabupaten Cilacap Menurut Kelompok Umur (Hasil Proyeksi Penduduk)",
-                    style: TextStyle(color: Colors.white, fontSize: 15),
+              child: const Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Penduduk Kabupaten Cilacap Menurut Kelompok Umur',
+                    style: TextStyle(color: Colors.white, fontSize: 14),
                     textAlign: TextAlign.center,
                   ),
-                ),
+                  SizedBox(height: 2),
+                  Text(
+                    'geser kolom berisi data untuk melihat isian baris/kolom lainnya',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontWeight: FontWeight.normal,
+                      fontSize: 11,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
               ),
             ),
-            Flexible(
-              child: SizedBox(
-                height: screenHeight * 0.95,
-                child: const BodySeriesProyeksiKelum(),
-              ),
-            ),
+            const Expanded(child: BodySeriesProyeksiKelum()),
           ],
         ),
       ),

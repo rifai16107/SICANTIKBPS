@@ -208,13 +208,12 @@ class _PendudukRegUmurAState extends State<PendudukRegUmurA> {
                       ),
                       AdaptiveTableColumn<AgeGroupRow>(
                         id: 'laki_laki',
-                        title: 'Laki-Laki',
+                        title: 'Lk',
                         width: screenWidth * 0.25,
                         alignment: TableColumnAlignment.center,
                         headerBuilder: (context) =>
-                            _centeredHeader('Laki-Laki', leftPadding: 15),
-                        valueFormatter: (v) =>
-                            Format.convertTo(v as int?, 0),
+                            _centeredHeader('Lk', leftPadding: 15),
+                        valueFormatter: (v) => Format.convertTo(v as int?, 0),
                         cellBuilder: (context, row) {
                           return Align(
                             alignment: Alignment.centerRight,
@@ -234,13 +233,12 @@ class _PendudukRegUmurAState extends State<PendudukRegUmurA> {
                       ),
                       AdaptiveTableColumn<AgeGroupRow>(
                         id: 'perempuan',
-                        title: 'Perempuan',
+                        title: 'Pr',
                         width: screenWidth * 0.25,
                         alignment: TableColumnAlignment.center,
                         headerBuilder: (context) =>
-                            _centeredHeader('Perempuan', leftPadding: 15),
-                        valueFormatter: (v) =>
-                            Format.convertTo(v as int?, 0),
+                            _centeredHeader('Pr', leftPadding: 15),
+                        valueFormatter: (v) => Format.convertTo(v as int?, 0),
                         cellBuilder: (context, row) {
                           return Align(
                             alignment: Alignment.centerRight,
@@ -260,13 +258,12 @@ class _PendudukRegUmurAState extends State<PendudukRegUmurA> {
                       ),
                       AdaptiveTableColumn<AgeGroupRow>(
                         id: 'jumlah',
-                        title: 'Lk + Pr',
+                        title: 'Lk+Pr',
                         width: screenWidth * 0.28,
                         alignment: TableColumnAlignment.center,
                         headerBuilder: (context) =>
-                            _centeredHeader('Lk + Pr', leftPadding: 10),
-                        valueFormatter: (v) =>
-                            Format.convertTo(v as int?, 0),
+                            _centeredHeader('Lk+Pr', leftPadding: 10),
+                        valueFormatter: (v) => Format.convertTo(v as int?, 0),
                         cellBuilder: (context, row) {
                           return Align(
                             alignment: Alignment.centerRight,
@@ -307,7 +304,7 @@ class _PendudukRegUmurAState extends State<PendudukRegUmurA> {
                     children: [
                       Expanded(
                         child: Text(
-                          'Sumber Data : Dinas Kependudukan dan Pencatatan Sipil Kabupaten Cilacap',
+                          'Sumber Data : Hasil Registrasi Penduduk (Dinas Kependudukan dan Pencatatan Sipil Kabupaten Cilacap)',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.normal,
