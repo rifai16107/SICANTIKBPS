@@ -22,7 +22,8 @@ class _SeriesPddkKabkot extends State<SeriesPddkKabkot> {
         iconTheme: const IconThemeData(color: Colors.white),
         title: const Text(
           "PENDUDUK KABUPATEN/KOTA",
-          style: TextStyle(fontSize: 16,color: Colors.white)),
+          style: TextStyle(fontSize: 16, color: Colors.white),
+        ),
         leading: IconButton(
           onPressed: () {
             Navigator.pop(context);
@@ -83,30 +84,38 @@ class _SeriesPddkKabkot extends State<SeriesPddkKabkot> {
           ),
         ],
       ),
-      body: Container(
+      body: Padding(
         padding: const EdgeInsets.all(2),
         child: Column(
           children: [
             Container(
-              height: screenHeight * 0.075,
+              width: double.infinity,
+              constraints: BoxConstraints(minHeight: screenHeight * 0.075),
+              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
               color: Colors.black,
-              child: const Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 0, horizontal: 2),
-                  child: Text(
-                    "Penduduk Jawa Tengah Menurut Kabupaten/Kota (Hasil Sensus Penduduk dan Proyeksi Penduduk)",
-                    style: TextStyle(color: Colors.white, fontSize: 15),
+              child: const Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Penduduk Jawa Tengah Menurut Kabupaten/Kota',
+                    style: TextStyle(color: Colors.white, fontSize: 14),
                     textAlign: TextAlign.center,
                   ),
-                ),
+                  SizedBox(height: 2),
+                  Text(
+                    'geser kolom berisi data untuk melihat isian baris/kolom lainnya',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontWeight: FontWeight.normal,
+                      fontSize: 11,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
               ),
             ),
-            Flexible(
-              child: SizedBox(
-                height: screenHeight * 0.95,
-                child: const BodySeriesPddkKabkot(),
-              ),
-            ),
+            const Expanded(child: BodySeriesPddkKabkot()),
           ],
         ),
       ),
