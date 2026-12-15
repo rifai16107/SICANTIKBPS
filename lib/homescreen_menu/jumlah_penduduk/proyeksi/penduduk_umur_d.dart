@@ -1,9 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 import 'package:bps_cilacap/format_angka.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_table_layout/flutter_table_layout.dart';
 import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:share_plus/share_plus.dart';
 
 void main() => runApp(const JumlahPendudukUmurD());
 
@@ -42,23 +47,199 @@ class _JumlahPendudukUmurDState extends State<JumlahPendudukUmurD> {
   double _parseDouble(String value) =>
       double.tryParse(value.replaceAll(',', '').trim()) ?? 0.0;
 
-  
-  /// Transposes row 5 (index 4) and row 6 (index 5) so each field (a..p, total)
+  // Format angka untuk tampilan di layar aplikasi
+  String _formatNumber(double value) => Format.convertTo(value, 0);
+
+  // Format angka dengan pemisah ribuan untuk ekspor Word & PDF
+  String _formatRibuan(Object? v) {
+    if (v == null) return '0';
+    if (v is num) return Format.convertTo(v.toDouble(), 0);
+    final parsed = double.tryParse(v.toString());
+    return parsed != null ? Format.convertTo(parsed, 0) : v.toString();
+  }
+
+  /// Menampilkan pilihan tujuan ekspor: Simpan ke HP atau Bagikan (Drive, Email, WA, dll.)
+  Future<void> _showExportDestinationSheet(
+    BuildContext context,
+    Uint8List bytes,
+    String fileName,
+  ) async {
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade400,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+                  child: Text(
+                    'Ekspor: $fileName',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                const Divider(),
+                ListTile(
+                  dense: true,
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFE3F2FD),
+                    child: Icon(Icons.download_rounded, color: Color(0xFF0D47A1)),
+                  ),
+                  title: const Text(
+                    'Simpan ke Penyimpanan HP',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text('Simpan langsung ke folder Download'),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _saveToInternalStorage(context, bytes, fileName);
+                  },
+                ),
+                ListTile(
+                  dense: true,
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFE3F2FD),
+                    child: Icon(Icons.share_rounded, color: Color(0xFF0D47A1)),
+                  ),
+                  title: const Text(
+                    'Kirim ke Google Drive, Email, dll.',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text('Bagikan file melalui aplikasi lain'),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _shareToOtherApps(context, bytes, fileName);
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// Opsi 1: Simpan langsung ke Internal Storage HP
+  Future<void> _saveToInternalStorage(
+    BuildContext context,
+    Uint8List bytes,
+    String fileName,
+  ) async {
+    try {
+      Directory? targetDir;
+
+      if (Platform.isAndroid) {
+        var status = await Permission.storage.status;
+        if (!status.isGranted) {
+          await Permission.storage.request();
+        }
+
+        final downloadDir = Directory('/storage/emulated/0/Download');
+        if (await downloadDir.exists()) {
+          targetDir = downloadDir;
+        } else {
+          targetDir = await getExternalStorageDirectory();
+        }
+      } else if (Platform.isIOS) {
+        targetDir = await getApplicationDocumentsDirectory();
+      } else {
+        targetDir = await getDownloadsDirectory();
+      }
+
+      if (targetDir == null) {
+        throw Exception('Direktori penyimpanan tidak ditemukan.');
+      }
+
+      final filePath = '${targetDir.path}/$fileName';
+      final file = File(filePath);
+      await file.writeAsBytes(bytes, flush: true);
+
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('File tersimpan di:\n$filePath'),
+          backgroundColor: const Color(0xFF0D47A1),
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal menyimpan file: $e'),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+    }
+  }
+
+  /// Opsi 2: Buka Share Sheet sistem (Google Drive, Gmail/Email, WhatsApp, dll.)
+  Future<void> _shareToOtherApps(
+    BuildContext context,
+    Uint8List bytes,
+    String fileName,
+  ) async {
+    try {
+      final tempDir = await getTemporaryDirectory();
+      final tempFile = File('${tempDir.path}/$fileName');
+      await tempFile.writeAsBytes(bytes, flush: true);
+
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(tempFile.path)],
+          subject: fileName,
+          text: 'Data $fileName',
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal membagikan file: $e'),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+    }
+  }
+
+  /// Transposes the Laki-laki and Perempuan records so each field (a..p, total)
   /// becomes a row, and Laki-laki / Perempuan / Lk+Pr are columns.
   List<RowPendudukUmur> _buildTransposedRows(List<Data> allItems) {
     if (allItems.isEmpty) return [];
 
-    // 1-based row 5 -> index 4; 1-based row 6 -> index 5.
-    const int idxRow5 = 4;
-    const int idxRow6 = 5;
+    // 1-based row 13 -> index 12; 1-based row 14 -> index 13.
+    final int idxRow5 = 4;
+    final int idxRo6 = 5;
 
     if (allItems.length <= idxRow5) {
       return [];
     }
 
     final Data row5 = allItems[idxRow5];
-    final Data row6 = allItems.length > idxRow6 ? allItems[idxRow6] : row5;
+    final Data row6 = allItems.length > idxRo6 ? allItems[idxRo6] : row5;
 
+    // Assign row 5 as Laki-laki and row 6 as Perempuan (or swap if reversed in your data)
     final Data lakiItem = row5;
     final Data perempuanItem = row6;
 
@@ -135,7 +316,7 @@ class _JumlahPendudukUmurDState extends State<JumlahPendudukUmurD> {
         body: SafeArea(
           child: FutureBuilder<List<Data>>(
             future: _futureData,
-            builder: (context, snapshot) {
+            builder: (scaffoldContext, snapshot) {
               if (snapshot.hasError) {
                 return Center(child: Text('Error: ${snapshot.error}'));
               }
@@ -143,8 +324,13 @@ class _JumlahPendudukUmurDState extends State<JumlahPendudukUmurD> {
               final List<Data> allItems = snapshot.data ?? [];
               final List<RowPendudukUmur> items =
                   snapshot.connectionState == ConnectionState.waiting
-                  ? []
-                  : _buildTransposedRows(allItems);
+                      ? []
+                      : _buildTransposedRows(allItems);
+
+              // Ambil tahun dari baris yang dipakai (index 16 / row 17, atau fallback ke item pertama)
+              final String tahunExport = allItems.length > 4
+                  ? allItems[4].tahun.trim()
+                  : (allItems.isNotEmpty ? allItems.first.tahun.trim() : '');
 
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -160,36 +346,63 @@ class _JumlahPendudukUmurDState extends State<JumlahPendudukUmurD> {
                       showSelection: false,
                       showSearch: false,
                       density: TableDensity.compact,
-                      theme:
-                          AdaptiveTableTheme.light(
-                            context,
-                            accentColor: const Color(0xFF0D47A1),
-                          ).copyWith(
-                            headerBackgroundColor: const Color(0xFF0D47A1),
-                            headerTextStyle: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
-                              color: Colors.white,
-                            ),
-                            rowBackgroundColor: const Color(0xFFF5FAFF),
-                            alternateRowBackgroundColor: const Color(0xFFE3F2FD),
-                            useAlternateRows: true,
-                          ),
+
+                      theme: AdaptiveTableTheme.light(
+                        scaffoldContext,
+                        accentColor: const Color(0xFF0D47A1),
+                      ).copyWith(
+                        headerBackgroundColor: const Color(0xFF0D47A1),
+                        headerTextStyle: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                          color: Colors.white,
+                        ),
+                        rowBackgroundColor: const Color(0xFFF5FAFF),
+                        alternateRowBackgroundColor: const Color(0xFFE3F2FD),
+                        useAlternateRows: true,
+                      ),
+
+                      // Definisi Kolom (Semua Header Center, Data Angka Right Align)
                       columns: [
                         AdaptiveTableColumn<RowPendudukUmur>(
                           id: 'kelompok_umur',
-                          title: 'Kelompok\n' 
-                                 'Umur',
+                          title: 'Kelompok\nUmur',
                           width: screenWidth * 0.35,
                           pin: ColumnPin.start,
                           alignment: TableColumnAlignment.center,
                           headerBuilder: (context) =>
-                              _centeredHeader('Kelompok Umur',leftPadding: 10),
+                              _centeredHeader('Kelompok Umur', leftPadding: 10),
                           cellBuilder: (context, row) {
                             return Align(
                               alignment: Alignment.center,
                               child: Text(
                                 row.label,
+                                style: TextStyle(
+                                  fontWeight: row.isTotal
+                                      ? FontWeight.bold
+                                      : FontWeight.normal,
+                                  fontSize: 13,
+                                  color: const Color.fromARGB(255, 17, 17, 17),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        AdaptiveTableColumn<RowPendudukUmur>(
+                          id: 'laki',
+                          title: 'Lk',
+                          width: screenWidth * 0.25,
+                          alignment: TableColumnAlignment.end,
+                          headerBuilder: (context) =>
+                              _centeredHeader('Lk', leftPadding: 15),
+                          // Pemisah ribuan untuk ekspor Word & PDF
+                          valueFormatter: _formatRibuan,
+                          cellBuilder: (context, row) {
+                            return Align(
+                              alignment: Alignment.centerRight,
+                              child: Text(
+                                _formatNumber(row.laki),
+                                textAlign: TextAlign.right,
                                 style: TextStyle(
                                   fontWeight: row.isTotal
                                       ? FontWeight.bold
@@ -202,51 +415,25 @@ class _JumlahPendudukUmurDState extends State<JumlahPendudukUmurD> {
                           },
                         ),
                         AdaptiveTableColumn<RowPendudukUmur>(
-                          id: 'laki',
-                          title: 'Lk',
-                          width: screenWidth * 0.25,
-                          alignment: TableColumnAlignment.center,
-                          headerBuilder: (context) =>
-                              _centeredHeader('Lk', leftPadding: 15),
-                          valueFormatter: (v) =>
-                              Format.convertTo(v as double?, 0),
-                          cellBuilder: (context, row) {
-                            return Align(
-                              alignment: Alignment.centerRight,
-                              child: Text(
-                                Format.convertTo(row.laki, 0),
-                                textAlign: TextAlign.right,
-                                style: TextStyle(
-                                  fontWeight: row.isTotal
-                                      ? FontWeight.bold
-                                      : FontWeight.normal,
-                                  fontSize: 12.0,
-                                  color: const Color.fromARGB(255, 17, 17, 17),
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                        AdaptiveTableColumn<RowPendudukUmur>(
                           id: 'perempuan',
                           title: 'Pr',
                           width: screenWidth * 0.25,
-                          alignment: TableColumnAlignment.center,
+                          alignment: TableColumnAlignment.end,
                           headerBuilder: (context) =>
                               _centeredHeader('Pr', leftPadding: 15),
-                          valueFormatter: (v) =>
-                              Format.convertTo(v as double?, 0),
+                          // Pemisah ribuan untuk ekspor Word & PDF
+                          valueFormatter: _formatRibuan,
                           cellBuilder: (context, row) {
                             return Align(
                               alignment: Alignment.centerRight,
                               child: Text(
-                                Format.convertTo(row.perempuan, 0),
+                                _formatNumber(row.perempuan),
                                 textAlign: TextAlign.right,
                                 style: TextStyle(
                                   fontWeight: row.isTotal
                                       ? FontWeight.bold
                                       : FontWeight.normal,
-                                  fontSize: 12.0,
+                                  fontSize: 12.5,
                                   color: const Color.fromARGB(255, 17, 17, 17),
                                 ),
                               ),
@@ -257,22 +444,22 @@ class _JumlahPendudukUmurDState extends State<JumlahPendudukUmurD> {
                           id: 'total',
                           title: 'Lk+Pr',
                           width: screenWidth * 0.28,
-                          alignment: TableColumnAlignment.center,
+                          alignment: TableColumnAlignment.end,
                           headerBuilder: (context) =>
                               _centeredHeader('Lk+Pr', leftPadding: 10),
-                          valueFormatter: (v) =>
-                              Format.convertTo(v as double?, 0),
+                          // Pemisah ribuan untuk ekspor Word & PDF
+                          valueFormatter: _formatRibuan,
                           cellBuilder: (context, row) {
                             return Align(
                               alignment: Alignment.centerRight,
                               child: Text(
-                                Format.convertTo(row.total, 0),
+                                _formatNumber(row.total),
                                 textAlign: TextAlign.right,
                                 style: TextStyle(
                                   fontWeight: row.isTotal
                                       ? FontWeight.bold
                                       : FontWeight.normal,
-                                  fontSize: 12.0,
+                                  fontSize: 12.5,
                                   color: const Color.fromARGB(255, 17, 17, 17),
                                 ),
                               ),
@@ -280,17 +467,30 @@ class _JumlahPendudukUmurDState extends State<JumlahPendudukUmurD> {
                           },
                         ),
                       ],
+
+                      // Mengembalikan tipe int agar kolom Lk, Pr, dan Lk+Pr diekspor sebagai Number (bukan Text) di Excel
                       valueProviders: {
                         'kelompok_umur': (r) => r.label,
-                        'laki': (r) => r.laki,
-                        'perempuan': (r) => r.perempuan,
-                        'total': (r) => r.total,
+                        'laki': (r) => r.laki.round(),
+                        'perempuan': (r) => r.perempuan.round(),
+                        'total': (r) => r.total.round(),
                       },
+
+                      // Pengaturan Ekspor: Tampilkan pilihan Simpan ke HP atau Kirim ke Drive/Email
                       showExport: true,
                       showPrint: false,
-                      exportOptions: const TableExportOptions(
-                        fileName: 'penduduk_umur_jenis_kelamin',
+                      exportOptions: TableExportOptions(
+                        fileName: tahunExport.isNotEmpty
+                            ? 'penduduk_by_umur&jeniskelamin_$tahunExport'
+                            : 'penduduk_by_umur&jeniskelamin',
                         includeTotals: false,
+                        onExport: (format, bytes, fileName) async {
+                          await _showExportDestinationSheet(
+                            scaffoldContext,
+                            bytes,
+                            fileName,
+                          );
+                        },
                       ),
                     ),
                   ),
@@ -389,27 +589,27 @@ class Data {
   factory Data.fromJson(Map<String, dynamic> json) {
     return Data(
       id: json['id'],
-      gender: json['gender'],
-      a: json['a'],
-      b: json['b'],
-      c: json['c'],
-      d: json['d'],
-      e: json['e'],
-      f: json['f'],
-      g: json['g'],
-      h: json['h'],
-      i: json['i'],
-      j: json['j'],
-      k: json['k'],
-      l: json['l'],
-      m: json['m'],
-      n: json['n'],
-      o: json['o'],
-      p: json['p'],
-      total: json['total'],
-      tahun: json['tahun'],
-      created_at: json['created_at'],
-      updated_at: json['updated_at'],
+      gender: json['gender']?.toString() ?? '',
+      a: json['a']?.toString() ?? '0',
+      b: json['b']?.toString() ?? '0',
+      c: json['c']?.toString() ?? '0',
+      d: json['d']?.toString() ?? '0',
+      e: json['e']?.toString() ?? '0',
+      f: json['f']?.toString() ?? '0',
+      g: json['g']?.toString() ?? '0',
+      h: json['h']?.toString() ?? '0',
+      i: json['i']?.toString() ?? '0',
+      j: json['j']?.toString() ?? '0',
+      k: json['k']?.toString() ?? '0',
+      l: json['l']?.toString() ?? '0',
+      m: json['m']?.toString() ?? '0',
+      n: json['n']?.toString() ?? '0',
+      o: json['o']?.toString() ?? '0',
+      p: json['p']?.toString() ?? '0',
+      total: json['total']?.toString() ?? '0',
+      tahun: json['tahun']?.toString() ?? '',
+      created_at: json['created_at']?.toString() ?? '',
+      updated_at: json['updated_at']?.toString() ?? '',
     );
   }
 }
