@@ -1,9 +1,14 @@
 // ignore_for_file: camel_case_types, prefer_interpolation_to_compose_strings
 
+import 'dart:io';
+import 'dart:typed_data';
 import 'package:bps_cilacap/format_angka.dart';
 import 'package:bps_cilacap/restAPI/repository_penduduk.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_table_layout/flutter_table_layout.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:share_plus/share_plus.dart';
 
 class AgeGroupRow {
   final String id;
@@ -43,6 +48,187 @@ class _PendudukRegUmurAState extends State<PendudukRegUmurA> {
 
   int _parseCount(dynamic value) {
     return int.tryParse(value.toString().replaceAll(',', '').trim()) ?? 0;
+  }
+
+  String _extractTahunExport(List<dynamic> rawList) {
+    if (rawList.length <= 19) return '';
+    try {
+      final String rawTahun = rawList[19].tahun?.toString().trim() ?? '';
+      return rawTahun.length >= 4 ? rawTahun.substring(0, 4) : rawTahun;
+    } catch (_) {
+      return '';
+    }
+  }
+
+  /// Menampilkan pilihan tujuan ekspor: Simpan ke HP atau Bagikan (Drive, Email, WA, dll.)
+  Future<void> _showExportDestinationSheet(
+    BuildContext context,
+    Uint8List bytes,
+    String fileName,
+  ) async {
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade400,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 2,
+                  ),
+                  child: Text(
+                    'Ekspor: $fileName',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                const Divider(),
+                ListTile(
+                  dense: true,
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFE3F2FD),
+                    child: Icon(
+                      Icons.download_rounded,
+                      color: Color(0xFF0D47A1),
+                    ),
+                  ),
+                  title: const Text(
+                    'Simpan ke Penyimpanan HP',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text('Simpan langsung ke folder Download'),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _saveToInternalStorage(context, bytes, fileName);
+                  },
+                ),
+                ListTile(
+                  dense: true,
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFE3F2FD),
+                    child: Icon(Icons.share_rounded, color: Color(0xFF0D47A1)),
+                  ),
+                  title: const Text(
+                    'Kirim ke Google Drive, Email, dll.',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text('Bagikan file melalui aplikasi lain'),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _shareToOtherApps(context, bytes, fileName);
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// Opsi 1: Simpan langsung ke Internal Storage HP
+  Future<void> _saveToInternalStorage(
+    BuildContext context,
+    Uint8List bytes,
+    String fileName,
+  ) async {
+    try {
+      Directory? targetDir;
+
+      if (Platform.isAndroid) {
+        var status = await Permission.storage.status;
+        if (!status.isGranted) {
+          await Permission.storage.request();
+        }
+
+        final downloadDir = Directory('/storage/emulated/0/Download');
+        if (await downloadDir.exists()) {
+          targetDir = downloadDir;
+        } else {
+          targetDir = await getExternalStorageDirectory();
+        }
+      } else if (Platform.isIOS) {
+        targetDir = await getApplicationDocumentsDirectory();
+      } else {
+        targetDir = await getDownloadsDirectory();
+      }
+
+      if (targetDir == null) {
+        throw Exception('Direktori penyimpanan tidak ditemukan.');
+      }
+
+      final filePath = '${targetDir.path}/$fileName';
+      final file = File(filePath);
+      await file.writeAsBytes(bytes, flush: true);
+
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('File tersimpan di:\n$filePath'),
+          backgroundColor: const Color(0xFF0D47A1),
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal menyimpan file: $e'),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+    }
+  }
+
+  /// Opsi 2: Buka Share Sheet sistem (Google Drive, Gmail/Email, WhatsApp, dll.)
+  Future<void> _shareToOtherApps(
+    BuildContext context,
+    Uint8List bytes,
+    String fileName,
+  ) async {
+    try {
+      final tempDir = await getTemporaryDirectory();
+      final tempFile = File('${tempDir.path}/$fileName');
+      await tempFile.writeAsBytes(bytes, flush: true);
+
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(tempFile.path)],
+          subject: fileName,
+          text: 'Data $fileName',
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal membagikan file: $e'),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+    }
   }
 
   List<AgeGroupRow> _buildAgeGroupRows(List<dynamic> items) {
@@ -129,7 +315,7 @@ class _PendudukRegUmurAState extends State<PendudukRegUmurA> {
       body: SafeArea(
         child: FutureBuilder<dynamic>(
           future: _futureData,
-          builder: (context, snapshot) {
+          builder: (scaffoldContext, snapshot) {
             if (snapshot.hasError) {
               return const Center(child: Text('Database Error'));
             }
@@ -149,6 +335,7 @@ class _PendudukRegUmurAState extends State<PendudukRegUmurA> {
             final List<AgeGroupRow> rows = isWaiting
                 ? []
                 : _buildAgeGroupRows(isipendudukumur);
+            final String tahunExport = _extractTahunExport(isipendudukumur);
 
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -168,7 +355,7 @@ class _PendudukRegUmurAState extends State<PendudukRegUmurA> {
                     rowKey: (row) => row.id,
                     theme:
                         AdaptiveTableTheme.light(
-                          context,
+                          scaffoldContext,
                           accentColor: const Color(0xFF0D47A1),
                         ).copyWith(
                           headerBackgroundColor: const Color(0xFF0D47A1),
@@ -288,9 +475,18 @@ class _PendudukRegUmurAState extends State<PendudukRegUmurA> {
                       'perempuan': (r) => r.perempuan,
                       'jumlah': (r) => r.jumlah,
                     },
-                    exportOptions: const TableExportOptions(
-                      fileName: 'penduduk_umur_jenis_kelamin',
+                    exportOptions: TableExportOptions(
+                      fileName: tahunExport.isNotEmpty
+                          ? 'penduduk_by_umurjk_$tahunExport'
+                          : 'penduduk_by_umurjk',
                       includeTotals: false,
+                      onExport: (format, bytes, fileName) async {
+                        await _showExportDestinationSheet(
+                          scaffoldContext,
+                          bytes,
+                          fileName,
+                        );
+                      },
                     ),
                   ),
                 ),
