@@ -24,7 +24,9 @@ class _AngkatanKerjaState extends State<AngkatanKerja> {
     final screenWidth = MediaQuery.of(context).size.width;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('ANGKATAN KERJA', style: TextStyle(fontSize: 16, color: Colors.white),
+        title: const Text(
+          'ANGKATAN KERJA',
+          style: TextStyle(fontSize: 16, color: Colors.white),
         ),
         backgroundColor: Colors.black,
         iconTheme: const IconThemeData(color: Colors.white),
@@ -39,34 +41,30 @@ class _AngkatanKerjaState extends State<AngkatanKerja> {
         padding: const EdgeInsets.all(2),
         child: Column(
           children: [
-            
             Flexible(
-                    child: Container(
-                      height: 0.12 * screenHeight,
-                      color: Colors.black,
-                      child: const Center(
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            vertical: 2,
-                            horizontal: 5,
-                          ),
-                          child: Text(
-                            "Persentase Penduduk yang Bekerja dibagi berdasarkan kategori :",
-                            style: TextStyle(color: Colors.white, fontSize: 15),
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      ),
+              child: Container(
+                height: 0.12 * screenHeight,
+                color: Colors.black,
+                child: const Center(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 2, horizontal: 5),
+                    child: Text(
+                      "Persentase Penduduk yang Bekerja dibagi berdasarkan kategori :",
+                      style: TextStyle(color: Colors.white, fontSize: 15),
+                      textAlign: TextAlign.center,
                     ),
+                  ),
+                ),
+              ),
             ),
             Flexible(
-                    fit: FlexFit.tight,
-                    flex: 1,
-                    child: Container(height: 20, color: Colors.transparent),
+              fit: FlexFit.tight,
+              flex: 1,
+              child: Container(height: 20, color: Colors.transparent),
             ),
             Card(
               elevation: 20,
-              color: const Color.fromRGBO(236, 138, 20, 0.882),
+              color: Colors.blue[900],
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(color: Colors.grey),
@@ -101,7 +99,7 @@ class _AngkatanKerjaState extends State<AngkatanKerja> {
                           width: screenWidth * 0.80,
                           height: screenHeight * 0.10,
                           child: Text(
-                            'Persentase Penduduk yang Bekerja menurut\n' 
+                            'Persentase Penduduk yang Bekerja menurut\n'
                             'Kelompok Umur dan Jenis Kelamin',
                             style: TextStyle(
                               color: Colors.white,
@@ -116,11 +114,11 @@ class _AngkatanKerjaState extends State<AngkatanKerja> {
                   ),
                 ),
               ),
-            ), 
+            ),
             const Divider(height: 3, color: Colors.transparent),
             Card(
               elevation: 20,
-              color: const Color.fromRGBO(236, 138, 20, 0.882),
+              color: Colors.blue[900],
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(color: Colors.grey),
@@ -174,7 +172,7 @@ class _AngkatanKerjaState extends State<AngkatanKerja> {
             const Divider(height: 3, color: Colors.transparent),
             Card(
               elevation: 20,
-              color: const Color.fromRGBO(236, 138, 20, 0.882),
+              color: Colors.blue[900],
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(color: Colors.grey),
@@ -228,7 +226,7 @@ class _AngkatanKerjaState extends State<AngkatanKerja> {
             const Divider(height: 3, color: Colors.transparent),
             Card(
               elevation: 20,
-              color: const Color.fromRGBO(236, 138, 20, 0.882),
+              color: Colors.blue[900],
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(color: Colors.grey),
@@ -263,7 +261,7 @@ class _AngkatanKerjaState extends State<AngkatanKerja> {
                           width: screenWidth * 0.80,
                           height: screenHeight * 0.10,
                           child: Text(
-                            'Tingkat Pengangguran Terbuka\n' 
+                            'Tingkat Pengangguran Terbuka\n'
                             'menurut Jenis Kelamin',
                             style: TextStyle(
                               color: Colors.white,
@@ -282,7 +280,7 @@ class _AngkatanKerjaState extends State<AngkatanKerja> {
             const Divider(height: 3, color: Colors.transparent),
             Card(
               elevation: 20,
-              color: const Color.fromRGBO(236, 138, 20, 0.882),
+              color: Colors.blue[900],
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(color: Colors.grey),

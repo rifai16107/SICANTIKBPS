@@ -347,32 +347,29 @@ class _tenagaKerjaState extends State<tenagaKerja> {
         child: Column(
           children: [
             Flexible(
-                    child: Container(
-                      height: 0.12 * screenHeight,
-                      color: Colors.black,
-                      child: const Center(
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            vertical: 2,
-                            horizontal: 5,
-                          ),
-                          child: Text(
-                            "Kondisi Ketenagakerjaan Kabupaten Cilacap",
-                            style: TextStyle(color: Colors.white, fontSize: 15),
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      ),
+              child: Container(
+                height: 0.12 * screenHeight,
+                color: Colors.black,
+                child: const Center(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 2, horizontal: 5),
+                    child: Text(
+                      "Kondisi Ketenagakerjaan Kabupaten Cilacap",
+                      style: TextStyle(color: Colors.white, fontSize: 15),
+                      textAlign: TextAlign.center,
                     ),
+                  ),
+                ),
+              ),
             ),
             Flexible(
-                    fit: FlexFit.tight,
-                    flex: 1,
-                    child: Container(height: 20, color: Colors.transparent),
+              fit: FlexFit.tight,
+              flex: 1,
+              child: Container(height: 20, color: Colors.transparent),
             ),
             Card(
               elevation: 20,
-              color: const Color.fromRGBO(236, 138, 20, 0.882),
+              color: Colors.blue[900],
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(color: Colors.grey),
@@ -425,7 +422,7 @@ class _tenagaKerjaState extends State<tenagaKerja> {
             const Divider(height: 5, color: Colors.transparent),
             Card(
               elevation: 20,
-              color: const Color.fromRGBO(236, 138, 20, 0.882),
+              color: Colors.blue[900],
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(color: Colors.grey),
@@ -455,8 +452,7 @@ class _tenagaKerjaState extends State<tenagaKerja> {
                         ),
                         const SizedBox(width: 2),
                         Container(
-                          padding: const EdgeInsets.only(
-                                right: 20),
+                          padding: const EdgeInsets.only(right: 20),
                           alignment: Alignment.center,
                           width: screenWidth * 0.80,
                           height: screenHeight * 0.12,
@@ -479,7 +475,7 @@ class _tenagaKerjaState extends State<tenagaKerja> {
             const Divider(height: 5, color: Colors.transparent),
             Card(
               elevation: 20,
-              color: const Color.fromRGBO(236, 138, 20, 0.882),
+              color: Colors.blue[900],
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(color: Colors.grey),
@@ -509,8 +505,7 @@ class _tenagaKerjaState extends State<tenagaKerja> {
                         ),
                         const SizedBox(width: 2),
                         Container(
-                          padding: const EdgeInsets.only(
-                                right: 20),
+                          padding: const EdgeInsets.only(right: 20),
                           alignment: Alignment.center,
                           width: screenWidth * 0.80,
                           height: screenHeight * 0.12,
@@ -530,8 +525,7 @@ class _tenagaKerjaState extends State<tenagaKerja> {
                 ),
               ),
             ),
-            
-            
+
             const Divider(height: 50, color: Colors.transparent),
             Flexible(
               flex: 1,

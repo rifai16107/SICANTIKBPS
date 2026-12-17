@@ -14,90 +14,129 @@ class BodySeriesPddkKabkot extends StatefulWidget {
 }
 
 class _BodySeriesPddkKabkotState extends State<BodySeriesPddkKabkot> {
-  RepositoryJumlahPendudukKabkot repositoryJumlahPenduduk =
+  final RepositoryJumlahPendudukKabkot repositoryJumlahPenduduk =
       RepositoryJumlahPendudukKabkot();
+  late Future<dynamic> _futurePenduduk;
+  int _selectedIndex = 0;
+
+  static const List<Widget> _pages = [
+    JumlahPendudukKabkotE(),
+    JumlahPendudukKabkotD(),
+    JumlahPendudukKabkotC(),
+    JumlahPendudukKabkotB(),
+    JumlahPendudukKabkotA(),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _futurePenduduk = repositoryJumlahPenduduk.getData();
+  }
+
+  String _substringTahunAt(
+    List items,
+    int index, {
+    required int start,
+    required int end,
+    required String fallback,
+  }) {
+    if (index >= 0 && index < items.length) {
+      final raw = items[index].tahun?.toString().trim() ?? '';
+      if (raw.isNotEmpty) {
+        final safeStart = start.clamp(0, raw.length);
+        final safeEnd = end.clamp(safeStart, raw.length);
+        final sliced = raw.substring(safeStart, safeEnd).trim();
+        if (sliced.isNotEmpty) return sliced;
+      }
+    }
+    return fallback;
+  }
+
+  List<String> _buildYears(List items) {
+    return [
+      _substringTahunAt(items, 0, start: 20, end: 24, fallback: 'Tahun 5'),
+      _substringTahunAt(items, 0, start: 15, end: 19, fallback: 'Tahun 4'),
+      _substringTahunAt(items, 0, start: 10, end: 14, fallback: 'Tahun 3'),
+      _substringTahunAt(items, 0, start: 5, end: 9, fallback: 'Tahun 2'),
+      _substringTahunAt(items, 0, start: 0, end: 4, fallback: 'Tahun 1'),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
-    final screenHeight = MediaQuery.of(context).size.height -
-        MediaQuery.of(context).padding.top -
-        MediaQuery.of(context).padding.bottom;
-    // ignore: unused_local_variable
-    final screenWidth = MediaQuery.of(context).size.width;
     return FutureBuilder(
-      future: repositoryJumlahPenduduk.getData(),
+      future: _futurePenduduk,
       builder: (context, snapshot) {
         if (snapshot.hasData) {
-          List isijumlahpenduduk = snapshot.data as List;
-          return PageView.builder(
-            itemCount: 1,
-            itemBuilder: (context, index) {
-             
-              //tahun 2019-2023
-              String thn1 =
-                  isijumlahpenduduk[index = 0].tahun.substring(0, 4);
-              String thn2 =
-                  isijumlahpenduduk[index = 0].tahun.substring(5, 9);
-              String thn3 =
-                  isijumlahpenduduk[index = 0].tahun.substring(10, 14);
-              String thn4 =
-                  isijumlahpenduduk[index = 0].tahun.substring(15, 19);
-              String thn5 =
-                  isijumlahpenduduk[index = 0].tahun.substring(20, 24);    
+          final List isijumlahpenduduk = snapshot.data as List;
+          final List<String> years = _buildYears(isijumlahpenduduk);
 
-              return DefaultTabController(
-                length: 5,
-                child: Scaffold(
-                  appBar: AppBar(
-                    backgroundColor: Colors.black,
-                    leading: const Text(
-                      " ",
-                      style: TextStyle(color: Colors.transparent),
-                    ),
-                    toolbarHeight: screenHeight * 0.002,
-                    bottom: TabBar(
-                      labelColor: Colors.orange,
-                      unselectedLabelColor: Colors.grey,
-                      indicatorColor: Colors.white,
-                      tabs: [
-                        Tab(
-                          text: thn1,
-                        ),
-                        Tab(
-                          text: thn2,
-                        ),
-                        Tab(
-                          text: thn3,
-                        ),
-                        Tab(
-                          text: thn4,
-                        ),
-                        Tab(
-                          text: thn5,
-                        ),
-                      ],
+          return Scaffold(
+            backgroundColor: Colors.black,
+            appBar: AppBar(
+              backgroundColor: Colors.black,
+              elevation: 0,
+              title: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Pilih Tahun',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
-                  body: const TabBarView(children: [
-                    JumlahPendudukKabkotA(),
-                    JumlahPendudukKabkotB(),
-                    JumlahPendudukKabkotC(),
-                    JumlahPendudukKabkotD(),
-                    JumlahPendudukKabkotE(),
-                  ]),
-                ),
-              );
-            },
-          );
-        }
-        if (snapshot.hasError) {
-          return const Text('error');
-        } else {
-          return const Center(
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: Colors.grey[900],
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: Colors.orange),
+                    ),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<int>(
+                        value: _selectedIndex,
+                        dropdownColor: Colors.grey[900],
+                        icon: const Icon(
+                          Icons.arrow_drop_down,
+                          color: Colors.orange,
+                        ),
+                        style: const TextStyle(
+                          color: Colors.orange,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
+                        items: List.generate(years.length, (index) {
+                          return DropdownMenuItem<int>(
+                            value: index,
+                            child: Text(years[index]),
+                          );
+                        }),
+                        onChanged: (int? newIndex) {
+                          if (newIndex != null) {
+                            setState(() {
+                              _selectedIndex = newIndex;
+                            });
+                          }
+                        },
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
+            body: _pages[_selectedIndex],
           );
         }
+
+        if (snapshot.hasError) {
+          return const Center(
+            child: Text('error', style: TextStyle(color: Colors.white)),
+          );
+        }
+
+        return const Center(child: CircularProgressIndicator(strokeWidth: 2));
       },
     );
   }

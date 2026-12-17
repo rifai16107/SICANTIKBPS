@@ -350,29 +350,26 @@ class _tenagaKerjaKabkotState extends State<tenagaKerjaKabkot> {
         child: Column(
           children: [
             Flexible(
-                    child: Container(
-                      height: 0.125 * screenHeight,
-                      color: Colors.black,
-                      child: const Center(
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            vertical: 1,
-                            horizontal: 5,
-                          ),
-                          child: Text(
-                            "Kondisi Ketenagakerjaan Kabupaten/Kota di Jawa Tengah",
-                            style: TextStyle(color: Colors.white, fontSize: 15),
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      ),
+              child: Container(
+                height: 0.125 * screenHeight,
+                color: Colors.black,
+                child: const Center(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 1, horizontal: 5),
+                    child: Text(
+                      "Kondisi Ketenagakerjaan Kabupaten/Kota di Jawa Tengah",
+                      style: TextStyle(color: Colors.white, fontSize: 15),
+                      textAlign: TextAlign.center,
                     ),
+                  ),
+                ),
+              ),
             ),
             const Divider(height: 30, color: Colors.transparent),
-            
+
             Card(
               elevation: 20,
-              color: const Color.fromRGBO(236, 138, 20, 0.882),
+              color: Colors.blue[900],
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(color: Colors.grey),
@@ -425,7 +422,7 @@ class _tenagaKerjaKabkotState extends State<tenagaKerjaKabkot> {
             const Divider(height: 2, color: Colors.transparent),
             Card(
               elevation: 20,
-              color: const Color.fromRGBO(236, 138, 20, 0.882),
+              color: Colors.blue[900],
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(color: Colors.grey),
@@ -478,7 +475,7 @@ class _tenagaKerjaKabkotState extends State<tenagaKerjaKabkot> {
             const Divider(height: 2, color: Colors.transparent),
             Card(
               elevation: 20,
-              color: const Color.fromRGBO(236, 138, 20, 0.882),
+              color: Colors.blue[900],
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(color: Colors.grey),
@@ -531,7 +528,7 @@ class _tenagaKerjaKabkotState extends State<tenagaKerjaKabkot> {
             const Divider(height: 2, color: Colors.transparent),
             Card(
               elevation: 20,
-              color: const Color.fromRGBO(236, 138, 20, 0.882),
+              color: Colors.blue[900],
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(color: Colors.grey),
@@ -584,7 +581,7 @@ class _tenagaKerjaKabkotState extends State<tenagaKerjaKabkot> {
             const Divider(height: 2, color: Colors.transparent),
             Card(
               elevation: 20,
-              color: const Color.fromRGBO(236, 138, 20, 0.882),
+              color: Colors.blue[900],
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(color: Colors.grey),
@@ -637,7 +634,7 @@ class _tenagaKerjaKabkotState extends State<tenagaKerjaKabkot> {
             const Divider(height: 2, color: Colors.transparent),
             Card(
               elevation: 20,
-              color: const Color.fromRGBO(236, 138, 20, 0.882),
+              color: Colors.blue[900],
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(color: Colors.grey),
@@ -687,7 +684,7 @@ class _tenagaKerjaKabkotState extends State<tenagaKerjaKabkot> {
                 ),
               ),
             ),
-            
+
             const Divider(height: 2, color: Colors.transparent),
             Flexible(
               flex: 1,
