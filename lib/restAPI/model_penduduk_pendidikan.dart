@@ -8,6 +8,7 @@ class PendudukPendidikan {
   final String sma;
   final String perguruan_tinggi;
   final String jumlah;
+  final String tahun;
   final String created_at;
   final String updated_at;
 
@@ -19,6 +20,7 @@ class PendudukPendidikan {
     required this.sma,
     required this.perguruan_tinggi,
     required this.jumlah,
+    required this.tahun,
     required this.created_at,
     required this.updated_at,
   });
@@ -32,6 +34,7 @@ class PendudukPendidikan {
       sma: json['sma'],
       perguruan_tinggi: json['perguruan_tinggi'],
       jumlah: json['jumlah'],
+      tahun: json['tahun'],
       created_at: json['created_at'],
       updated_at: json['updated_at'],
     );

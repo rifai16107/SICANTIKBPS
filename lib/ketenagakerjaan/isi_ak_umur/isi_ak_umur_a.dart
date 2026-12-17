@@ -88,9 +88,9 @@ class _IsiAkUmurAState extends State<IsiAkUmurA> {
     final mudaLkPr = _num(totalItem.b);
     final tuaLkPr = _num(totalItem.c);
 
-    final sumLk = bocahLk + mudaLk + tuaLk;
-    final sumPr = bocahPr + mudaPr + tuaPr;
-    final sumLkPr = bocahLkPr + mudaLkPr + tuaLkPr;
+    final sumLkPr = _num(totalItem.total);
+    final sumLk = _num(lkItem.total);
+    final sumPr = _num(prItem.total);
 
     return [
       PendudukUmurRowData(

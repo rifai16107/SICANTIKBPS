@@ -1,8 +1,29 @@
-// ignore_for_file: file_names
+// ignore_for_file: file_names, camel_case_types
+
+import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:bps_cilacap/restAPI/repository_penduduk_umur.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_table_layout/flutter_table_layout.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
+
+class PendudukUmurRowData {
+  final String kelompokUmur;
+  final double lk, pr, lkPr;
+  final bool isTotal;
+
+  const PendudukUmurRowData({
+    required this.kelompokUmur,
+    required this.lk,
+    required this.pr,
+    required this.lkPr,
+    this.isTotal = false,
+  });
+}
 
 class IsiAkUmurD extends StatefulWidget {
   const IsiAkUmurD({super.key});
@@ -13,494 +34,541 @@ class IsiAkUmurD extends StatefulWidget {
 
 enum LegendShape { circle, rectangle }
 
-RepositoryPendudukUmur repositorypendudukumur = RepositoryPendudukUmur();
-
 class _IsiAkUmurDState extends State<IsiAkUmurD> {
-  int key = 0;
-  late List<_ChartData> data;
-  late TooltipBehavior tooltip;
+  late final Future<dynamic> _futureData = RepositoryPendudukUmur().getData();
+  late final TooltipBehavior _tooltip = TooltipBehavior(enable: true);
+
+  static const Color _bluePrimary = Color(0xFF0D47A1);
+  static const double _firstColWidth = 150.0;
+  static const double _numColWidth = 100.0;
+  static const double _headerRowHeight = 35.0;
+  static const double _regularRowHeight = 16.0;
+  static const double _totalRowHeight =
+      30.0; // Increased height for dark blue Total row
+  static const double _colGapFillBleed = 20.0;
+  static const double _tableContainerHeight = 315.0;
+
+  double _num(dynamic v) {
+    if (v == null) return 0.0;
+    if (v is num) return v.toDouble();
+    return double.tryParse(v.toString().replaceAll(',', '').trim()) ?? 0.0;
+  }
+
+  String _fmt(double? v) => (v ?? 0.0).toStringAsFixed(2);
+
+  String _extractYear(List rawList) {
+    if (rawList.length <= 1) return '';
+    final item = rawList[1];
+    final raw =
+        (item is Map ? item['tahun'] : (item as dynamic).tahun)
+            ?.toString()
+            .trim() ??
+        '';
+    final match = RegExp(r'(19|20)\d{2}').firstMatch(raw);
+    if (match != null) return match.group(0)!;
+    final digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
+    return digits.length >= 4 ? digits.substring(0, 4) : raw;
+  }
+
+  List<PendudukUmurRowData> _mapRows(List rawList) {
+    if (rawList.length <= 11) return [];
+    final lkItem = rawList[1];
+    final prItem = rawList[6];
+    final totalItem = rawList[11];
+
+    final bocahLk = _num(lkItem.a);
+    final mudaLk = _num(lkItem.b);
+    final tuaLk = _num(lkItem.c);
+
+    final bocahPr = _num(prItem.a);
+    final mudaPr = _num(prItem.b);
+    final tuaPr = _num(prItem.c);
+
+    final bocahLkPr = _num(totalItem.a);
+    final mudaLkPr = _num(totalItem.b);
+    final tuaLkPr = _num(totalItem.c);
+
+    final sumLkPr = _num(totalItem.total);
+    final sumLk = _num(lkItem.total);
+    final sumPr = _num(prItem.total);
+    
+
+    return [
+      PendudukUmurRowData(
+        kelompokUmur: '15 - 24',
+        lk: bocahLk,
+        pr: bocahPr,
+        lkPr: bocahLkPr,
+      ),
+      PendudukUmurRowData(
+        kelompokUmur: '25 - 54',
+        lk: mudaLk,
+        pr: mudaPr,
+        lkPr: mudaLkPr,
+      ),
+      PendudukUmurRowData(
+        kelompokUmur: '55+',
+        lk: tuaLk,
+        pr: tuaPr,
+        lkPr: tuaLkPr,
+      ),
+      PendudukUmurRowData(
+        kelompokUmur: 'Total',
+        lk: sumLk,
+        pr: sumPr,
+        lkPr: sumLkPr,
+        isTotal: true,
+      ),
+    ];
+  }
+
+  List<_ChartData> _mapChartData(List rawList) {
+    if (rawList.length <= 11) return const [];
+    final totalItem = rawList[11];
+    return [
+      _ChartData(
+        '15 - 24 tahun',
+        _num(totalItem.a),
+        const Color.fromRGBO(9, 0, 136, 1),
+      ),
+      _ChartData(
+        '25 - 54 tahun',
+        _num(totalItem.b),
+        const Color.fromRGBO(255, 189, 57, 1),
+      ),
+      _ChartData(
+        '55+',
+        _num(totalItem.c),
+        const Color.fromARGB(255, 241, 64, 41),
+      ),
+    ];
+  }
+
+  /// Menampilkan pilihan tujuan ekspor: Simpan ke HP atau Bagikan (Drive, Email, WA, dll.)
+  Future<void> _showExportDestinationSheet(
+    BuildContext context,
+    Uint8List bytes,
+    String fileName,
+  ) async {
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade400,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 2,
+                  ),
+                  child: Text(
+                    'Ekspor: $fileName',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                const Divider(),
+                ListTile(
+                  dense: true,
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFE3F2FD),
+                    child: Icon(
+                      Icons.download_rounded,
+                      color: Color(0xFF0D47A1),
+                    ),
+                  ),
+                  title: const Text(
+                    'Simpan ke Penyimpanan HP',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text('Simpan langsung ke folder Download'),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _saveToInternalStorage(context, bytes, fileName);
+                  },
+                ),
+                ListTile(
+                  dense: true,
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFE3F2FD),
+                    child: Icon(Icons.share_rounded, color: Color(0xFF0D47A1)),
+                  ),
+                  title: const Text(
+                    'Kirim ke Google Drive, Email, dll.',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text('Bagikan file melalui aplikasi lain'),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _shareToOtherApps(context, bytes, fileName);
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// Opsi 1: Simpan langsung ke Internal Storage HP
+  Future<void> _saveToInternalStorage(
+    BuildContext context,
+    Uint8List bytes,
+    String fileName,
+  ) async {
+    try {
+      Directory? targetDir;
+
+      if (Platform.isAndroid) {
+        final status = await Permission.storage.status;
+        if (!status.isGranted) {
+          await Permission.storage.request();
+        }
+
+        final downloadDir = Directory('/storage/emulated/0/Download');
+        if (await downloadDir.exists()) {
+          targetDir = downloadDir;
+        } else {
+          targetDir = await getExternalStorageDirectory();
+        }
+      } else if (Platform.isIOS) {
+        targetDir = await getApplicationDocumentsDirectory();
+      } else {
+        targetDir = await getDownloadsDirectory();
+      }
+
+      if (targetDir == null) {
+        throw Exception('Direktori penyimpanan tidak ditemukan.');
+      }
+
+      final filePath = '${targetDir.path}/$fileName';
+      final file = File(filePath);
+      await file.writeAsBytes(bytes, flush: true);
+
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('File tersimpan di:\n$filePath'),
+          backgroundColor: _bluePrimary,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal menyimpan file: $e'),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+    }
+  }
+
+  /// Opsi 2: Buka Share Sheet sistem (Google Drive, Gmail/Email, WhatsApp, dll.)
+  Future<void> _shareToOtherApps(
+    BuildContext context,
+    Uint8List bytes,
+    String fileName,
+  ) async {
+    try {
+      final tempDir = await getTemporaryDirectory();
+      final tempFile = File('${tempDir.path}/$fileName');
+      await tempFile.writeAsBytes(bytes, flush: true);
+
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(tempFile.path)],
+          subject: fileName,
+          text: 'Data $fileName',
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal membagikan file: $e'),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+    }
+  }
+
+  Widget _headerCell(String title) => SizedBox(
+    height: _headerRowHeight,
+    child: Center(
+      child: Text(
+        title,
+        textAlign: TextAlign.center,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          fontWeight: FontWeight.bold,
+          fontSize: 12.5,
+          color: Colors.white,
+        ),
+      ),
+    ),
+  );
+
+  Widget _dataCell(
+    PendudukUmurRowData row,
+    String text, {
+    required bool isNumeric,
+  }) {
+    final bool isTotalRow = row.isTotal;
+    final double cellHeight = isTotalRow ? _totalRowHeight : _regularRowHeight;
+
+    final Widget textChild = Text(
+      text,
+      maxLines: 1,
+      softWrap: true,
+      overflow: TextOverflow.visible,
+      style: TextStyle(
+        fontWeight: isTotalRow ? FontWeight.bold : FontWeight.normal,
+        fontSize: isTotalRow ? 13.0 : 12.5,
+        color: isTotalRow ? Colors.white : Colors.black,
+      ),
+    );
+
+    if (!isTotalRow) {
+      return SizedBox(
+        height: cellHeight,
+        child: Align(
+          alignment: isNumeric ? Alignment.centerRight : Alignment.centerLeft,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: textChild,
+          ),
+        ),
+      );
+    }
+
+    return SizedBox(
+      height: cellHeight,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            left: -_colGapFillBleed,
+            right: -_colGapFillBleed,
+            child: const ColoredBox(color: _bluePrimary),
+          ),
+          Align(
+            alignment: isNumeric ? Alignment.centerRight : Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: textChild,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  AdaptiveTableColumn<PendudukUmurRowData> _numCol(
+    String id,
+    String title,
+    double Function(PendudukUmurRowData) getter,
+  ) {
+    return AdaptiveTableColumn<PendudukUmurRowData>(
+      id: id,
+      title: title,
+      width: _numColWidth,
+      alignment: TableColumnAlignment.center,
+      headerBuilder: (_) => _headerCell(title),
+      valueFormatter: (v) => _fmt(v as double?),
+      cellBuilder: (_, row) =>
+          _dataCell(row, _fmt(getter(row)), isNumeric: true),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final screenHeight = MediaQuery.of(context).size.height -
-        MediaQuery.of(context).padding.top -
-        MediaQuery.of(context).padding.bottom;
-    // ignore: unused_local_variable
     final screenWidth = MediaQuery.of(context).size.width;
+
     return Scaffold(
-        body: FutureBuilder(
-      future: repositorypendudukumur.getData(),
-      builder: (context, snapshot) {
-        if (snapshot.hasData) {
-          List isitenagakerja = snapshot.data as List;
-          return ListView.builder(
-            itemCount: 1,
-            itemBuilder: (context, index) {
-              double bocahLk = double.parse(isitenagakerja[index = 1].a);
-              double mudaLk = double.parse(isitenagakerja[index = 1].b);
-              double tuaLk = double.parse(isitenagakerja[index = 1].c);
-              double totalLk = double.parse(isitenagakerja[index = 1].total);
+      body: FutureBuilder(
+        future: _futureData,
+        builder: (scaffoldContext, snapshot) {
+          if (snapshot.hasError) {
+            return const Center(child: Text('Database Error'));
+          }
+          if (!snapshot.hasData &&
+              snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(
+              child: CircularProgressIndicator(strokeWidth: 3),
+            );
+          }
 
-              double bocahPr = double.parse(isitenagakerja[index = 6].a);
-              double mudaPr = double.parse(isitenagakerja[index = 6].b);
-              double tuaPr = double.parse(isitenagakerja[index = 6].c);
-              double totalPr = double.parse(isitenagakerja[index = 6].total);
+          final rawList = snapshot.data is List ? snapshot.data as List : [];
+          final rows = _mapRows(rawList);
+          final chartData = _mapChartData(rawList);
+          final year = _extractYear(rawList);
+          final fileName = year.isNotEmpty
+              ? 'penduduk_bekerja_umur_$year'
+              : 'penduduk_bekerja_umur';
 
-              double bocahLkPr = double.parse(isitenagakerja[index = 11].a);
-              double mudaLkPr = double.parse(isitenagakerja[index = 11].b);
-              double tuaLkPr = double.parse(isitenagakerja[index = 11].c);
-              double totalLkPr = double.parse(isitenagakerja[index = 11].total);
+          if (rows.isEmpty) {
+            return Center(
+              child: Text(
+                rawList.isEmpty
+                    ? 'Data kosong atau format response bukan List.'
+                    : 'Jumlah data (${rawList.length}) kurang dari 15.',
+                textAlign: TextAlign.center,
+              ),
+            );
+          }
 
-              toString();
-              data = [
-                _ChartData("15 - 24 tahun", bocahLkPr,
-                    const Color.fromRGBO(9, 0, 136, 1)),
-                _ChartData("25 - 54 tahun", mudaLkPr,
-                    const Color.fromRGBO(255, 189, 57, 1)),
-                _ChartData(
-                    "55+", tuaLkPr, const Color.fromARGB(255, 241, 64, 41)),
-              ];
-              tooltip = TooltipBehavior(enable: true);
-
-              return Container(
-                padding: const EdgeInsets.all(2),
-                child: Column(
-                  children: [
-                    SizedBox(
-                      //height: screenHeight,
-                      child: Column(
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                flex: 3,
-                                fit: FlexFit.tight,
-                                child: Container(
-                                  height: screenHeight * 0.06,
-                                  color: Colors.orange,
-                                  child: const Center(
-                                    child: Text(
-                                      "Kelompok Umur                (Tahun)",
-                                      style: TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.bold),
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Flexible(
-                                flex: 2,
-                                fit: FlexFit.tight,
-                                child: Container(
-                                  height: screenHeight * 0.06,
-                                  color: Colors.orange,
-                                  child: const Center(
-                                    child: Text(
-                                      "Lk",
-                                      style: TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.bold),
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Flexible(
-                                flex: 2,
-                                fit: FlexFit.tight,
-                                child: Container(
-                                  height: screenHeight * 0.06,
-                                  color: Colors.orange,
-                                  child: const Center(
-                                    child: Text(
-                                      "Pr",
-                                      style: TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.bold),
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Flexible(
-                                flex: 2,
-                                fit: FlexFit.tight,
-                                child: Container(
-                                  height: screenHeight * 0.06,
-                                  color: Colors.orange,
-                                  child: const Center(
-                                    child: Text(
-                                      "Lk+Pr",
-                                      style: TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.bold),
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          //Pertanian
-                          Row(
-                            children: [
-                              Flexible(
-                                flex: 3,
-                                fit: FlexFit.tight,
-                                child: Container(
-                                  padding: const EdgeInsets.only(
-                                      top: 10, left: 5, right: 5),
-                                  height: screenHeight * 0.04,
-                                  child: const Center(
-                                    child: Text(
-                                      "15 - 24",
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Flexible(
-                                flex: 2,
-                                fit: FlexFit.tight,
-                                child: Container(
-                                  padding: const EdgeInsets.only(
-                                      top: 10, left: 5, right: 5),
-                                  height: screenHeight * 0.04,
-                                  //child: Center(
-                                  child: Text(
-                                    bocahLk.toStringAsFixed(2),
-                                    textAlign: TextAlign.right,
-                                  ),
-                                  //),
-                                ),
-                              ),
-                              Flexible(
-                                flex: 2,
-                                fit: FlexFit.tight,
-                                child: Container(
-                                  padding: const EdgeInsets.only(
-                                      top: 10, left: 5, right: 5),
-                                  height: screenHeight * 0.04,
-                                  //child: Center(
-                                  child: Text(
-                                    bocahPr.toStringAsFixed(2),
-                                    textAlign: TextAlign.right,
-                                  ),
-                                  //),
-                                ),
-                              ),
-                              Flexible(
-                                flex: 2,
-                                fit: FlexFit.tight,
-                                child: Container(
-                                  padding: const EdgeInsets.only(
-                                      top: 10, left: 5, right: 5),
-                                  height: screenHeight * 0.04,
-                                  //child: Center(
-                                  child: Text(
-                                    bocahLkPr.toStringAsFixed(2),
-                                    textAlign: TextAlign.right,
-                                  ),
-                                  //),
-                                ),
-                              ),
-                            ],
-                          ),
-                          //Industri
-                          Row(
-                            children: [
-                              Flexible(
-                                flex: 3,
-                                fit: FlexFit.tight,
-                                child: Container(
-                                  padding: const EdgeInsets.only(
-                                      top: 10, left: 5, right: 5),
-                                  height: screenHeight * 0.04,
-                                  child: const Center(
-                                    child: Text(
-                                      "25 - 54",
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Flexible(
-                                flex: 2,
-                                fit: FlexFit.tight,
-                                child: Container(
-                                  padding: const EdgeInsets.only(
-                                      top: 10, left: 5, right: 5),
-                                  height: screenHeight * 0.04,
-                                  //child: Center(
-                                  child: Text(
-                                    mudaLk.toStringAsFixed(2),
-                                    textAlign: TextAlign.right,
-                                  ),
-                                  //),
-                                ),
-                              ),
-                              Flexible(
-                                flex: 2,
-                                fit: FlexFit.tight,
-                                child: Container(
-                                  padding: const EdgeInsets.only(
-                                      top: 10, left: 5, right: 5),
-                                  height: screenHeight * 0.04,
-                                  //child: Center(
-                                  child: Text(
-                                    mudaPr.toStringAsFixed(2),
-                                    textAlign: TextAlign.right,
-                                  ),
-                                  //),
-                                ),
-                              ),
-                              Flexible(
-                                flex: 2,
-                                fit: FlexFit.tight,
-                                child: Container(
-                                  padding: const EdgeInsets.only(
-                                      top: 10, left: 5, right: 5),
-                                  height: screenHeight * 0.04,
-                                  //child: Center(
-                                  child: Text(
-                                    mudaLkPr.toStringAsFixed(2),
-                                    textAlign: TextAlign.right,
-                                  ),
-                                  //),
-                                ),
-                              ),
-                            ],
-                          ),
-                          //Lainnya
-                          Row(
-                            children: [
-                              Flexible(
-                                flex: 3,
-                                fit: FlexFit.tight,
-                                child: Container(
-                                  padding: const EdgeInsets.only(
-                                      top: 10, left: 5, right: 5),
-                                  height: screenHeight * 0.04,
-                                  child: const Center(
-                                    child: Text(
-                                      "55+",
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Flexible(
-                                flex: 2,
-                                fit: FlexFit.tight,
-                                child: Container(
-                                  padding: const EdgeInsets.only(
-                                      top: 10, left: 5, right: 5),
-                                  height: screenHeight * 0.04,
-                                  //child: Center(
-                                  child: Text(
-                                    tuaLk.toStringAsFixed(2),
-                                    textAlign: TextAlign.right,
-                                  ),
-                                ),
-                                //),
-                              ),
-                              Flexible(
-                                flex: 2,
-                                fit: FlexFit.tight,
-                                child: Container(
-                                  padding: const EdgeInsets.only(
-                                      top: 10, left: 5, right: 5),
-                                  height: screenHeight * 0.04,
-                                  //child: Center(
-                                  child: Text(
-                                    tuaPr.toStringAsFixed(2),
-                                    textAlign: TextAlign.right,
-                                  ),
-                                  //),
-                                ),
-                              ),
-                              Flexible(
-                                flex: 2,
-                                fit: FlexFit.tight,
-                                child: Container(
-                                  padding: const EdgeInsets.only(
-                                      top: 10, left: 5, right: 5),
-                                  height: screenHeight * 0.04,
-                                  //child: Center(
-                                  child: Text(
-                                    tuaLkPr.toStringAsFixed(2),
-                                    textAlign: TextAlign.right,
-                                  ),
-                                  //),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const Divider(
-                            thickness: 2,
-                          ),
-                          //TOTAL
-                          Row(
-                            children: [
-                              Flexible(
-                                flex: 3,
-                                fit: FlexFit.tight,
-                                child: Container(
-                                  padding: const EdgeInsets.only(
-                                      top: 5, left: 5, right: 5),
-                                  height: screenHeight * 0.033,
-                                  child: const Center(
-                                    child: Text(
-                                      "Total",
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Flexible(
-                                flex: 2,
-                                fit: FlexFit.tight,
-                                child: Container(
-                                  padding: const EdgeInsets.only(
-                                      top: 5, left: 5, right: 5),
-                                  height: screenHeight * 0.033,
-                                  //child: Center(
-                                  child: Text(
-                                    totalLk.toStringAsFixed(2),
-                                    textAlign: TextAlign.right,
-                                  ),
-                                  //),
-                                ),
-                              ),
-                              Flexible(
-                                flex: 2,
-                                fit: FlexFit.tight,
-                                child: Container(
-                                  padding: const EdgeInsets.only(
-                                      top: 5, left: 5, right: 5),
-                                  height: screenHeight * 0.033,
-                                  //child: Center(
-                                  child: Text(
-                                    totalPr.toStringAsFixed(2),
-                                    textAlign: TextAlign.right,
-                                  ),
-                                  //),
-                                ),
-                              ),
-                              Flexible(
-                                flex: 2,
-                                fit: FlexFit.tight,
-                                child: Container(
-                                  padding: const EdgeInsets.only(
-                                      top: 5, left: 5, right: 5),
-                                  height: screenHeight * 0.033,
-                                  //child: Center(
-                                  child: Text(
-                                    totalLkPr.toStringAsFixed(2),
-                                    textAlign: TextAlign.right,
-                                  ),
-                                  //),
-                                ),
-                              ),
-                            ],
-                          ),
-
-                          const Divider(
-                            thickness: 2,
-                          ),
-                          Row(children: [
-                            Flexible(
-                                flex: 1,
-                                child: Column(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceAround,
-                                  children: [
-                                    Container(
-                                      alignment: Alignment.centerLeft,
-                                      padding: const EdgeInsets.only(
-                                        top: 0,
-                                        left: 4,
-                                      ),
-                                      child: const Text(
-                                        " Sumber Data : Survei Angkatan Kerja Nasional",
-                                        style: TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.normal),
-                                      ),
-                                    ),
-                                  ],
-                                ))
-                          ]),
-                        ],
+          return ListView(
+            padding: const EdgeInsets.only(top: 0, bottom: 15),
+            children: [
+              SizedBox(
+                width: screenWidth,
+                height: _tableContainerHeight,
+                child: AdaptiveTableLayout<PendudukUmurRowData>(
+                  items: rows,
+                  isLoading:
+                      snapshot.connectionState == ConnectionState.waiting,
+                  layoutMode: TableLayoutMode.table,
+                  fillHeight: true,
+                  showPagination: false,
+                  showSelection: false,
+                  showSearch: false,
+                  showPrint: false,
+                  showExport: true,
+                  density: TableDensity.compact,
+                  exportOptions: TableExportOptions(
+                    fileName: fileName,
+                    includeTotals: false,
+                    onExport: (format, bytes, exportedFileName) async {
+                      await _showExportDestinationSheet(
+                        scaffoldContext,
+                        bytes,
+                        exportedFileName,
+                      );
+                    },
+                  ),
+                  theme:
+                      AdaptiveTableTheme.light(
+                        scaffoldContext,
+                        accentColor: _bluePrimary,
+                      ).copyWith(
+                        headerBackgroundColor: _bluePrimary,
+                        rowBackgroundColor: const Color(0xFFF5FAFF),
+                        alternateRowBackgroundColor: const Color(0xFFE3F2FD),
+                        useAlternateRows: true,
+                      ),
+                  columns: [
+                    AdaptiveTableColumn<PendudukUmurRowData>(
+                      id: 'kelompok_umur',
+                      title: 'Kelompok Umur (Tahun)',
+                      width: _firstColWidth,
+                      pin: ColumnPin.start,
+                      alignment: TableColumnAlignment.center,
+                      headerBuilder: (_) => _headerCell(
+                        'Kelompok Umur\n'
+                        '(Tahun)',
+                      ),
+                      cellBuilder: (_, row) =>
+                          _dataCell(row, row.kelompokUmur, isNumeric: false),
+                    ),
+                    _numCol('lk', 'Lk', (r) => r.lk),
+                    _numCol('pr', 'Pr', (r) => r.pr),
+                    _numCol('lk_pr', 'Lk+Pr', (r) => r.lkPr),
+                  ],
+                  valueProviders: {
+                    'kelompok_umur': (d) => d.kelompokUmur,
+                    'lk': (d) => d.lk,
+                    'pr': (d) => d.pr,
+                    'lk_pr': (d) => d.lkPr,
+                  },
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.only(top: 4, left: 9, right: 9, bottom: 6),
+                child: Text(
+                  'Sumber Data : Survei Angkatan Kerja Nasional',
+                  style: TextStyle(fontSize: 11, color: Colors.black),
+                ),
+              ),
+              SizedBox(
+                width: screenWidth,
+                child: SfCircularChart(
+                  title: ChartTitle(
+                    text:
+                        'Persentase Penduduk yang Bekerja Menurut Kelompok Umur di Kabupaten Cilacap',
+                    alignment: ChartAlignment.center,
+                    textStyle: const TextStyle(
+                      color: Color.fromARGB(255, 10, 10, 10),
+                      fontFamily: 'Roboto',
+                      fontStyle: FontStyle.italic,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 11,
+                    ),
+                  ),
+                  tooltipBehavior: _tooltip,
+                  legend: Legend(
+                    position: LegendPosition.right,
+                    isVisible: true,
+                    textStyle: const TextStyle(fontSize: 11),
+                    overflowMode: LegendItemOverflowMode.wrap,
+                    title: LegendTitle(
+                      text: '',
+                      textStyle: const TextStyle(
+                        color: Color.fromARGB(255, 12, 12, 12),
+                        fontSize: 13,
+                        fontStyle: FontStyle.italic,
+                        fontWeight: FontWeight.w900,
                       ),
                     ),
-                    SizedBox(
-                      //height: screenHeight * 0.45,
-                      width: screenWidth,
-                      child: SfCircularChart(
-                          title: ChartTitle(
-                              text:
-                                  'Persentase Penduduk yang Bekerja Menurut Kelompok Umur di Kabupaten Cilacap',
-                              // Aligns the chart title to left
-                              alignment: ChartAlignment.center,
-                              textStyle: const TextStyle(
-                                color: Color.fromARGB(255, 10, 10, 10),
-                                fontFamily: 'Roboto',
-                                fontStyle: FontStyle.italic,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 11,
-                              )),
-                          tooltipBehavior: tooltip,
-                          legend: Legend(
-                              position: LegendPosition.right,
-                              isVisible: true,
-                              textStyle: const TextStyle(
-                                fontSize: 11,
-                              ),
-                              overflowMode: LegendItemOverflowMode.wrap,
-                              // Legend title
-                              title: LegendTitle(
-                                  text: '',
-                                  textStyle: const TextStyle(
-                                      color: Color.fromARGB(255, 12, 12, 12),
-                                      fontSize: 13,
-                                      fontStyle: FontStyle.italic,
-                                      fontWeight: FontWeight.w900))),
-                          series: <CircularSeries>[
-                            DoughnutSeries<_ChartData, String>(
-                              dataSource: data,
-                              xValueMapper: (_ChartData data, _) => data.x,
-                              yValueMapper: (_ChartData data, _) => data.y,
-                              pointColorMapper: (_ChartData data, _) =>
-                                  data.color,
-                              radius: '90%',
-                              innerRadius: '35%',
-                              dataLabelSettings: const DataLabelSettings(
-                                  isVisible: true,
-                                  labelPosition: ChartDataLabelPosition.inside,
-                                  useSeriesColor: true,
-                                  connectorLineSettings: ConnectorLineSettings(
-                                      // Type of the connector line
-                                      type: ConnectorType.curve)),
-                              //explode: true,
-                              //explodeIndex: 1,
-                            ),
-                          ]),
-                    )
+                  ),
+                  series: <CircularSeries>[
+                    DoughnutSeries<_ChartData, String>(
+                      dataSource: chartData,
+                      xValueMapper: (_ChartData d, _) => d.x,
+                      yValueMapper: (_ChartData d, _) => d.y,
+                      pointColorMapper: (_ChartData d, _) => d.color,
+                      radius: '90%',
+                      innerRadius: '35%',
+                      dataLabelSettings: const DataLabelSettings(
+                        isVisible: true,
+                        labelPosition: ChartDataLabelPosition.inside,
+                        useSeriesColor: true,
+                        connectorLineSettings: ConnectorLineSettings(
+                          type: ConnectorType.curve,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
-              );
-            },
+              ),
+            ],
           );
-        }
-        if (snapshot.hasError) {
-          return const Text('Database Error');
-        } else {
-          return const Center(child: CircularProgressIndicator(strokeWidth: 3));
-        }
-      },
-    ));
+        },
+      ),
+    );
   }
 }
 

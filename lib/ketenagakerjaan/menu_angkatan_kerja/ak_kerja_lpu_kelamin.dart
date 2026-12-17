@@ -15,13 +15,23 @@ class AKKerjaLPUKelamin extends StatefulWidget {
 }
 
 class _AKKerjaLPUKelaminState extends State<AKKerjaLPUKelamin> {
-  RepositoryPendudukLpu repositoryPendudukLpu = RepositoryPendudukLpu();
+  final RepositoryPendudukLpu repositoryPendudukLpu = RepositoryPendudukLpu();
+  late Future<dynamic> _futureData;
+  int _selectedIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _futureData = repositoryPendudukLpu.getData();
+  }
+
   @override
   Widget build(BuildContext context) {
     final screenHeight =
         MediaQuery.of(context).size.height -
         MediaQuery.of(context).padding.top -
         MediaQuery.of(context).padding.bottom;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text(
@@ -37,126 +47,127 @@ class _AKKerjaLPUKelaminState extends State<AKKerjaLPUKelamin> {
           icon: const Center(child: Icon(BackIcons.circle_arrow, size: 40)),
         ),
       ),
-      body: Container(
+      body: Padding(
         padding: const EdgeInsets.all(2),
         child: Column(
           children: [
-            Flexible(
-              flex: 2,
-              fit: FlexFit.tight,
-              child: Column(
+            Container(
+              width: double.infinity,
+              constraints: BoxConstraints(minHeight: screenHeight * 0.075),
+              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+              color: Colors.black,
+              child: const Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Flexible(
-                    flex: 1,
-                    fit: FlexFit.tight,
-                    child: Container(
-                      height: 60,
-                      color: Colors.black,
-                      child: const Center(
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            vertical: 2,
-                            horizontal: 5,
-                          ),
-                          child: Text(
-                            "Persentase Penduduk yang Bekerja menurut Lapangan Pekerjaan Utama dan Jenis Kelamin di Kabupaten Cilacap",
-                            style: TextStyle(color: Colors.white, fontSize: 15),
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      ),
-                    ),
+                  Text(
+                    'Persentase Penduduk yang Bekerja menurut Lapangan Pekerjaan Utama dan Jenis Kelamin di Kabupaten Cilacap',
+                    style: TextStyle(color: Colors.white, fontSize: 14),
+                    textAlign: TextAlign.center,
                   ),
-                  Flexible(
-                    fit: FlexFit.tight,
-                    flex: 5,
-                    child: Container(
-                      height: 100,
-                      color: Colors.transparent,
-                      child: FutureBuilder(
-                        future: repositoryPendudukLpu.getData(),
-                        builder: (context, snapshot) {
-                          if (snapshot.hasData) {
-                            List isipenduduklpu = snapshot.data as List;
-                            return PageView.builder(
-                              itemCount: 1,
-                              itemBuilder: (context, index) {
-                                String th1 =
-                                    isipenduduklpu[index = 4].created_at[0] +
-                                    isipenduduklpu[index = 4].created_at[1] +
-                                    isipenduduklpu[index = 4].created_at[2] +
-                                    isipenduduklpu[index = 4].created_at[3];
-                                String th2 =
-                                    isipenduduklpu[index = 3].created_at[0] +
-                                    isipenduduklpu[index = 3].created_at[1] +
-                                    isipenduduklpu[index = 3].created_at[2] +
-                                    isipenduduklpu[index = 3].created_at[3];
-                                String th3 =
-                                    isipenduduklpu[index = 2].created_at[0] +
-                                    isipenduduklpu[index = 2].created_at[1] +
-                                    isipenduduklpu[index = 2].created_at[2] +
-                                    isipenduduklpu[index = 2].created_at[3];
-                                String th4 =
-                                    isipenduduklpu[index = 1].created_at[0] +
-                                    isipenduduklpu[index = 1].created_at[1] +
-                                    isipenduduklpu[index = 1].created_at[2] +
-                                    isipenduduklpu[index = 1].created_at[3];
-                                String th5 =
-                                    isipenduduklpu[index = 0].created_at[0] +
-                                    isipenduduklpu[index = 0].created_at[1] +
-                                    isipenduduklpu[index = 0].created_at[2] +
-                                    isipenduduklpu[index = 0].created_at[3];
-                                return DefaultTabController(
-                                  length: 5,
-                                  child: Scaffold(
-                                    appBar: AppBar(
-                                      backgroundColor: Colors.black,
-                                      leading: const Text(
-                                        " ",
-                                        style: TextStyle(
-                                          color: Colors.transparent,
-                                        ),
-                                      ),
-                                      toolbarHeight: screenHeight * 0.01,
-                                      bottom: TabBar(
-                                        labelColor: Colors.orange,
-                                        unselectedLabelColor: Colors.grey,
-                                        indicatorColor: Colors.white,
-                                        tabs: [
-                                          Tab(text: th1),
-                                          Tab(text: th2),
-                                          Tab(text: th3),
-                                          Tab(text: th4),
-                                          Tab(text: th5),
-                                        ],
-                                      ),
-                                    ),
-                                    body: const TabBarView(
-                                      children: [
-                                        IsiAkLpuA(),
-                                        IsiAkLpuB(),
-                                        IsiAkLpuC(),
-                                        IsiAkLpuD(),
-                                        IsiAkLpuE(),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              },
-                            );
-                          }
-                          if (snapshot.hasError) {
-                            return const Text('error');
-                          } else {
-                            return const Center(
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            );
-                          }
-                        },
-                      ),
+                  SizedBox(height: 2),
+                  Text(
+                    'geser kolom berisi data untuk melihat isian baris/kolom lainnya',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontWeight: FontWeight.normal,
+                      fontSize: 11,
                     ),
+                    textAlign: TextAlign.center,
                   ),
                 ],
+              ),
+            ),
+            Expanded(
+              child: FutureBuilder<dynamic>(
+                future: _futureData,
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return const Center(child: Text('error'));
+                  }
+
+                  if (!snapshot.hasData) {
+                    return const Center(
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    );
+                  }
+
+                  final List isipenduduklpu = snapshot.data as List;
+                  if (isipenduduklpu.length < 5) {
+                    return const Center(
+                      child: Text('Data kurang dari 5 baris'),
+                    );
+                  }
+
+                  final String th1 = isipenduduklpu[0].tahun.toString();
+                  final String th2 = isipenduduklpu[1].tahun.toString();
+                  final String th3 = isipenduduklpu[2].tahun.toString();
+                  final String th4 = isipenduduklpu[3].tahun.toString();
+                  final String th5 = isipenduduklpu[4].tahun.toString();
+
+                  final List<String> years = [th1, th2, th3, th4, th5];
+                  final List<Widget> pages = [
+                    const IsiAkLpuE(),
+                    const IsiAkLpuD(),
+                    const IsiAkLpuC(),
+                    const IsiAkLpuB(),
+                    const IsiAkLpuA(),
+                  ];
+
+                  final int safeIndex = _selectedIndex.clamp(0, pages.length - 1);
+
+                  return Scaffold(
+                    appBar: AppBar(
+                      backgroundColor: Colors.black,
+                      automaticallyImplyLeading: false,
+                      title: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Pilih Tahun:',
+                            style: TextStyle(color: Colors.white, fontSize: 13),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            decoration: BoxDecoration(
+                              color: Colors.grey[900],
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: Colors.orange),
+                            ),
+                            child: DropdownButton<int>(
+                              value: safeIndex,
+                              dropdownColor: Colors.grey[900],
+                              underline: const SizedBox(),
+                              icon: const Icon(
+                                Icons.arrow_drop_down,
+                                color: Colors.orange,
+                              ),
+                              style: const TextStyle(
+                                color: Colors.orange,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                              ),
+                              items: List.generate(years.length, (i) {
+                                return DropdownMenuItem<int>(
+                                  value: i,
+                                  child: Text(years[i]),
+                                );
+                              }),
+                              onChanged: (int? newValue) {
+                                if (newValue != null) {
+                                  setState(() {
+                                    _selectedIndex = newValue;
+                                  });
+                                }
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    body: pages[safeIndex],
+                  );
+                },
               ),
             ),
           ],

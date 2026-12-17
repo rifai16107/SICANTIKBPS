@@ -16,14 +16,24 @@ class AKKerjaPendidikanKelamin extends StatefulWidget {
 }
 
 class _AKKerjaPendidikanKelaminState extends State<AKKerjaPendidikanKelamin> {
-  RepositoryPendudukPendidikan repositoryPendudukPendidikan =
+  final RepositoryPendudukPendidikan repositoryPendudukPendidikan =
       RepositoryPendudukPendidikan();
+  late Future<dynamic> _futureData;
+  int _selectedIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _futureData = repositoryPendudukPendidikan.getData();
+  }
+
   @override
   Widget build(BuildContext context) {
     final screenHeight =
         MediaQuery.of(context).size.height -
         MediaQuery.of(context).padding.top -
         MediaQuery.of(context).padding.bottom;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text(
@@ -39,170 +49,127 @@ class _AKKerjaPendidikanKelaminState extends State<AKKerjaPendidikanKelamin> {
           icon: const Center(child: Icon(BackIcons.circle_arrow, size: 40)),
         ),
       ),
-      body: Container(
+      body: Padding(
         padding: const EdgeInsets.all(2),
         child: Column(
           children: [
-            Flexible(
-              flex: 2,
-              fit: FlexFit.tight,
-              child: Column(
+            Container(
+              width: double.infinity,
+              constraints: BoxConstraints(minHeight: screenHeight * 0.075),
+              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+              color: Colors.black,
+              child: const Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Flexible(
-                    flex: 1,
-                    fit: FlexFit.tight,
-                    child: Container(
-                      height: 100,
-                      color: Colors.black,
-                      child: const Center(
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            vertical: 2,
-                            horizontal: 5,
-                          ),
-                          child: Text(
-                            "Persentase Penduduk yang Bekerja menurut Tingkat Pendidikan dan Jenis Kelamin di Kabupaten Cilacap",
-                            style: TextStyle(color: Colors.white, fontSize: 15),
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      ),
-                    ),
+                  Text(
+                    'Persentase Penduduk yang Bekerja menurut Tingkat Pendidikan dan Jenis Kelamin di Kabupaten Cilacap',
+                    style: TextStyle(color: Colors.white, fontSize: 14),
+                    textAlign: TextAlign.center,
                   ),
-                  Flexible(
-                    fit: FlexFit.tight,
-                    flex: 5,
-                    child: Container(
-                      height: 100,
-                      color: Colors.transparent,
-                      child: FutureBuilder(
-                        future: repositoryPendudukPendidikan.getData(),
-                        builder: (context, snapshot) {
-                          if (snapshot.hasData) {
-                            List isitenagakerja = snapshot.data as List;
-                            return PageView.builder(
-                              itemCount: 1,
-                              itemBuilder: (context, index) {
-                                String th1 =
-                                    isitenagakerja[index = 4].created_at[0] +
-                                    isitenagakerja[index = 4].created_at[1] +
-                                    isitenagakerja[index = 4].created_at[2] +
-                                    isitenagakerja[index = 4].created_at[3];
-                                String th2 =
-                                    isitenagakerja[index = 3].created_at[0] +
-                                    isitenagakerja[index = 3].created_at[1] +
-                                    isitenagakerja[index = 3].created_at[2] +
-                                    isitenagakerja[index = 3].created_at[3];
-                                String th3 =
-                                    isitenagakerja[index = 2].created_at[0] +
-                                    isitenagakerja[index = 2].created_at[1] +
-                                    isitenagakerja[index = 2].created_at[2] +
-                                    isitenagakerja[index = 2].created_at[3];
-                                String th4 =
-                                    isitenagakerja[index = 1].created_at[0] +
-                                    isitenagakerja[index = 1].created_at[1] +
-                                    isitenagakerja[index = 1].created_at[2] +
-                                    isitenagakerja[index = 1].created_at[3];
-                                String th5 =
-                                    isitenagakerja[index = 0].created_at[0] +
-                                    isitenagakerja[index = 0].created_at[1] +
-                                    isitenagakerja[index = 0].created_at[2] +
-                                    isitenagakerja[index = 0].created_at[3];
-                                return DefaultTabController(
-                                  length: 5,
-                                  child: Scaffold(
-                                    appBar: AppBar(
-                                      backgroundColor: Colors.black,
-                                      leading: const Text(
-                                        " ",
-                                        style: TextStyle(
-                                          color: Colors.transparent,
-                                        ),
-                                      ),
-                                      toolbarHeight: screenHeight * 0.01,
-                                      bottom: TabBar(
-                                        labelColor: Colors.orange,
-                                        unselectedLabelColor: Colors.grey,
-                                        indicatorColor: Colors.white,
-                                        tabs: [
-                                          Tab(text: th1),
-                                          Tab(text: th2),
-                                          Tab(text: th3),
-                                          Tab(text: th4),
-                                          Tab(text: th5),
-                                        ],
-                                      ),
-                                    ),
-                                    body: const TabBarView(
-                                      children: [
-                                        IsiAkPendidikanA(),
-                                        IsiAkPendidikanB(),
-                                        IsiAkPendidikanC(),
-                                        IsiAkPendidikanD(),
-                                        IsiAkPendidikanE(),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              },
-                            );
-                          }
-                          if (snapshot.hasError) {
-                            return const Text('error');
-                          } else {
-                            return const Center(
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            );
-                          }
-                        },
-                      ),
-                      // Flexible(
-                      //   fit: FlexFit.tight,
-                      //   flex: 5,
-                      //   child: Container(
-                      //     height: 100,
-                      //     color: Colors.transparent,
-                      //     child: DefaultTabController(
-                      //       length: 5,
-                      //       child: Scaffold(
-                      //         appBar: AppBar(
-                      //           backgroundColor: Colors.black,
-                      //           leading: const Text(
-                      //             " ",
-                      //             style: TextStyle(color: Colors.transparent),
-                      //           ),
-                      //           toolbarHeight: screenHeight * 0.01,
-                      //           bottom: const TabBar(
-                      //             indicatorColor: Colors.white,
-                      //             tabs: [
-                      //               Tab(text: "2022"),
-                      //               Tab(
-                      //                 text: "2021",
-                      //               ),
-                      //               Tab(
-                      //                 text: "2020",
-                      //               ),
-                      //               Tab(
-                      //                 text: "2019",
-                      //               ),
-                      //               Tab(
-                      //                 text: "2018",
-                      //               ),
-                      //             ],
-                      //           ),
-                      //         ),
-                      //         body: const TabBarView(children: [
-                      //           IsiAkPendidikanA(),
-                      //           IsiAkPendidikanB(),
-                      //           IsiAkPendidikanC(),
-                      //           IsiAkPendidikanD(),
-                      //           IsiAkPendidikanE(),
-                      //         ]),
-                      //       ),
-                      //     ),
+                  SizedBox(height: 2),
+                  Text(
+                    'geser kolom berisi data untuk melihat isian baris/kolom lainnya',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontWeight: FontWeight.normal,
+                      fontSize: 11,
                     ),
+                    textAlign: TextAlign.center,
                   ),
                 ],
+              ),
+            ),
+            Expanded(
+              child: FutureBuilder<dynamic>(
+                future: _futureData,
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return const Center(child: Text('error'));
+                  }
+
+                  if (!snapshot.hasData) {
+                    return const Center(
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    );
+                  }
+
+                  final List isitenagakerja = snapshot.data as List;
+                  if (isitenagakerja.length < 5) {
+                    return const Center(
+                      child: Text('Data kurang dari 5 baris'),
+                    );
+                  }
+
+                  final String th1 = isitenagakerja[0].tahun.toString();
+                  final String th2 = isitenagakerja[1].tahun.toString();
+                  final String th3 = isitenagakerja[2].tahun.toString();
+                  final String th4 = isitenagakerja[3].tahun.toString();
+                  final String th5 = isitenagakerja[4].tahun.toString();
+
+                  final List<String> years = [th1, th2, th3, th4, th5];
+                  final List<Widget> pages = [
+                    const IsiAkPendidikanE(),
+                    const IsiAkPendidikanD(),
+                    const IsiAkPendidikanC(),
+                    const IsiAkPendidikanB(),
+                    const IsiAkPendidikanA(),
+                  ];
+
+                  final int safeIndex = _selectedIndex.clamp(0, pages.length - 1);
+
+                  return Scaffold(
+                    appBar: AppBar(
+                      backgroundColor: Colors.black,
+                      automaticallyImplyLeading: false,
+                      title: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Pilih Tahun:',
+                            style: TextStyle(color: Colors.white, fontSize: 13),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            decoration: BoxDecoration(
+                              color: Colors.grey[900],
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: Colors.orange),
+                            ),
+                            child: DropdownButton<int>(
+                              value: safeIndex,
+                              dropdownColor: Colors.grey[900],
+                              underline: const SizedBox(),
+                              icon: const Icon(
+                                Icons.arrow_drop_down,
+                                color: Colors.orange,
+                              ),
+                              style: const TextStyle(
+                                color: Colors.orange,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13,
+                              ),
+                              items: List.generate(years.length, (i) {
+                                return DropdownMenuItem<int>(
+                                  value: i,
+                                  child: Text(years[i]),
+                                );
+                              }),
+                              onChanged: (int? newValue) {
+                                if (newValue != null) {
+                                  setState(() {
+                                    _selectedIndex = newValue;
+                                  });
+                                }
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    body: pages[safeIndex],
+                  );
+                },
               ),
             ),
           ],

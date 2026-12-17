@@ -7,6 +7,7 @@ class PendudukLpu {
   final String industri;
   final String jasa;
   final String jumlah;
+  final String tahun;
   final String created_at;
   final String updated_at;
 
@@ -17,6 +18,7 @@ class PendudukLpu {
     required this.industri,
     required this.jasa,
     required this.jumlah,
+    required this.tahun,
     required this.created_at,
     required this.updated_at,
   });
@@ -29,6 +31,7 @@ class PendudukLpu {
       industri: json['industri'],
       jasa: json['jasa'],
       jumlah: json['jumlah'],
+      tahun: json['tahun'],
       created_at: json['created_at'],
       updated_at: json['updated_at'],
     );
