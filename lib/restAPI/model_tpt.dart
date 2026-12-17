@@ -5,6 +5,7 @@ class Tpt {
   final String lk;
   final String pr;
   final String lk_pr;
+  final String tahun;
   final String created_at;
   final String updated_at;
 
@@ -13,6 +14,7 @@ class Tpt {
     required this.lk,
     required this.pr,
     required this.lk_pr,
+    required this.tahun,
     required this.created_at,
     required this.updated_at,
   });
@@ -23,6 +25,7 @@ class Tpt {
       lk: json['lk'],
       pr: json['pr'],
       lk_pr: json['lk_pr'],
+      tahun: json['tahun'],
       created_at: json['created_at'],
       updated_at: json['updated_at'],
     );
