@@ -46,7 +46,7 @@ class _SplashScreenState extends State<SplashScreen> {
             flex: 1,
             child: Container(
               color: Colors.white,
-              child: const Text("versi 8.8.0"),
+              child: const Text("versi 9.0.0"),
             ),
           ),
         ],

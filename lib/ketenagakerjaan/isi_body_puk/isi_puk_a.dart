@@ -1,5 +1,6 @@
 // ignore_for_file: camel_case_types
 
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -37,11 +38,11 @@ class _IsiPukAState extends State<IsiPukA> {
   late final Future<dynamic> _futureData = RepositoryTenagaKerja().getData();
 
   static const Color _bluePrimary = Color(0xFF0D47A1);
-  static const double _firstColWidth = 175.0;
+  static const double _firstColWidth = 195.0;
   static const double _numColWidth = 82.0;
   static const double _horizontalBleed = 24.0;
-  static const double _regularRowHeight = 15.0;
-  static const double _headerLikeRowHeight = 25.0;
+  static const double _regularRowHeight = 22.0;
+  static const double _headerLikeRowHeight = 28.0;
   static const double _colGapFillBleed = 20.0;
 
   double _num(dynamic v) {
@@ -51,6 +52,27 @@ class _IsiPukAState extends State<IsiPukA> {
   }
 
   String _fmt(double? v) => (v ?? 0.0).toStringAsFixed(2);
+
+  Uint8List _normalizeExportBytes(
+    dynamic format,
+    Uint8List bytes,
+    String exportedFileName,
+  ) {
+    final name = exportedFileName.toLowerCase();
+    final fmt = format.toString().toLowerCase();
+    final isCsv = name.endsWith('.csv') || fmt.contains('csv');
+    if (!isCsv) return bytes;
+
+    final rawText = utf8.decode(bytes, allowMalformed: true);
+    final cleaned = rawText.replaceAllMapped(
+      RegExp(r'(?<![A-Za-z0-9_])-?\d+\.\d+'),
+      (m) {
+        final parsed = double.tryParse(m.group(0)!);
+        return parsed == null ? m.group(0)! : parsed.round().toString();
+      },
+    );
+    return Uint8List.fromList(utf8.encode(cleaned));
+  }
 
   String _extractYear(List rawList) {
     if (rawList.length <= 4) return '';
@@ -161,7 +183,6 @@ class _IsiPukAState extends State<IsiPukA> {
     ];
   }
 
-  /// Menampilkan pilihan tujuan ekspor: Simpan ke HP atau Bagikan (Drive, Email, WA, dll.)
   Future<void> _showExportDestinationSheet(
     BuildContext context,
     Uint8List bytes,
@@ -249,7 +270,6 @@ class _IsiPukAState extends State<IsiPukA> {
     );
   }
 
-  /// Opsi 1: Simpan langsung ke Internal Storage HP
   Future<void> _saveToInternalStorage(
     BuildContext context,
     Uint8List bytes,
@@ -303,7 +323,6 @@ class _IsiPukAState extends State<IsiPukA> {
     }
   }
 
-  /// Opsi 2: Buka Share Sheet sistem (Google Drive, Gmail/Email, WhatsApp, dll.)
   Future<void> _shareToOtherApps(
     BuildContext context,
     Uint8List bytes,
@@ -339,7 +358,8 @@ class _IsiPukAState extends State<IsiPukA> {
         title,
         textAlign: TextAlign.center,
         maxLines: 1,
-        overflow: TextOverflow.ellipsis,
+        softWrap: false,
+        overflow: TextOverflow.visible,
         style: const TextStyle(
           fontWeight: FontWeight.bold,
           fontSize: 13.0,
@@ -362,7 +382,7 @@ class _IsiPukAState extends State<IsiPukA> {
     final Widget textChild = Text(
       text,
       maxLines: 1,
-      softWrap: true,
+      softWrap: false,
       overflow: TextOverflow.visible,
       style: TextStyle(
         fontWeight: (row.isBold || isHeaderStyle)
@@ -507,9 +527,15 @@ class _IsiPukAState extends State<IsiPukA> {
                                           bytes,
                                           exportedFileName,
                                         ) async {
+                                          final exportBytes =
+                                              _normalizeExportBytes(
+                                                format,
+                                                bytes,
+                                                exportedFileName,
+                                              );
                                           await _showExportDestinationSheet(
                                             scaffoldContext,
-                                            bytes,
+                                            exportBytes,
                                             exportedFileName,
                                           );
                                         },
@@ -548,9 +574,9 @@ class _IsiPukAState extends State<IsiPukA> {
                                   ],
                                   valueProviders: {
                                     'jenis_kegiatan': (d) => d.jenisKegiatan,
-                                    'lk': (d) => d.lk,
-                                    'pr': (d) => d.pr,
-                                    'jml': (d) => d.jml,
+                                    'lk': (d) => d.lk.round().toDouble(),
+                                    'pr': (d) => d.pr.round().toDouble(),
+                                    'jml': (d) => d.jml.round().toDouble(),
                                   },
                                 ),
                               ),

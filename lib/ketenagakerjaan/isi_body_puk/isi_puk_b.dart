@@ -37,11 +37,11 @@ class _IsiPukBState extends State<IsiPukB> {
   late final Future<dynamic> _futureData = RepositoryTenagaKerja().getData();
 
   static const Color _bluePrimary = Color(0xFF0D47A1);
-  static const double _firstColWidth = 175.0;
+  static const double _firstColWidth = 220.0;
   static const double _numColWidth = 82.0;
   static const double _horizontalBleed = 24.0;
-  static const double _regularRowHeight = 15.0;
-  static const double _headerLikeRowHeight = 25.0;
+  static const double _regularRowHeight = 22.0;
+  static const double _headerLikeRowHeight = 28.0;
   static const double _colGapFillBleed = 20.0;
 
   double _num(dynamic v) {
@@ -339,7 +339,8 @@ class _IsiPukBState extends State<IsiPukB> {
         title,
         textAlign: TextAlign.center,
         maxLines: 1,
-        overflow: TextOverflow.ellipsis,
+        softWrap: false,
+        overflow: TextOverflow.visible,
         style: const TextStyle(
           fontWeight: FontWeight.bold,
           fontSize: 13.0,
@@ -362,7 +363,7 @@ class _IsiPukBState extends State<IsiPukB> {
     final Widget textChild = Text(
       text,
       maxLines: 1,
-      softWrap: true,
+      softWrap: false,
       overflow: TextOverflow.visible,
       style: TextStyle(
         fontWeight: (row.isBold || isHeaderStyle)
