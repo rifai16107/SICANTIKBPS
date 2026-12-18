@@ -16,7 +16,7 @@ class _BukanAngkatanKerja extends State<BukanAngkatanKerja> {
         MediaQuery.of(context).size.height -
         MediaQuery.of(context).padding.top -
         MediaQuery.of(context).padding.bottom;
-    final screenWidth = MediaQuery.of(context).size.width;
+    //final screenWidth = MediaQuery.of(context).size.width;
     return Scaffold(
       appBar: AppBar(
         title: const Text(
@@ -32,31 +32,38 @@ class _BukanAngkatanKerja extends State<BukanAngkatanKerja> {
           icon: const Center(child: Icon(BackIcons.circle_arrow, size: 40)),
         ),
       ),
-      body: Container(
+      body: Padding(
         padding: const EdgeInsets.all(2),
         child: Column(
           children: [
             Container(
-              height: screenHeight * 0.11,
-              width: screenWidth,
+              width: double.infinity,
+              constraints: BoxConstraints(minHeight: screenHeight * 0.075),
+              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
               color: Colors.black,
-              child: const Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 2, horizontal: 5),
-                  child: Text(
+              child: const Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [ 
+                  Text(
                     "Jumlah Penduduk Usia Kerja (15+ tahun) Kabupaten Cilacap Menurut Kegiatan dan Jenis Kelamin",
-                    style: TextStyle(color: Colors.white, fontSize: 15),
+                    style: TextStyle(color: Colors.white, fontSize: 14),
                     textAlign: TextAlign.center,
                   ),
+                  SizedBox(height: 2),
+                  Text(
+                    'geser kolom berisi data untuk melihat isian baris/kolom lainnya',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontWeight: FontWeight.normal,
+                      fontSize: 11,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ], 
                 ),
               ),
-            ),
-            Flexible(
-              child: SizedBox(
-                height: screenHeight * 0.85,
-                child: const BodyBak(),
-              ),
-            ),
+            const Expanded(child: BodyBak()),
           ],
         ),
       ),

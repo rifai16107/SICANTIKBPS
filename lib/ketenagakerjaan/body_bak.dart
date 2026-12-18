@@ -14,84 +14,111 @@ class BodyBak extends StatefulWidget {
 }
 
 class _BodyBakState extends State<BodyBak> {
-  RepositoryBknAngkatanKerja repositorybknangkatankerja =
+  final RepositoryBknAngkatanKerja repositorybknangkatankerja =
       RepositoryBknAngkatanKerja();
+  late Future<dynamic> _futureData;
+  int _selectedIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _futureData = repositorybknangkatankerja.getData();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final screenHeight = MediaQuery.of(context).size.height -
-        MediaQuery.of(context).padding.top -
-        MediaQuery.of(context).padding.bottom;
-    // ignore: unused_local_variable
-    final screenWidth = MediaQuery.of(context).size.width;
-    return FutureBuilder(
-      future: repositorybknangkatankerja.getData(),
+    return FutureBuilder<dynamic>(
+      future: _futureData,
       builder: (context, snapshot) {
-        if (snapshot.hasData) {
-          List isitenagakerja = snapshot.data as List;
-          return PageView.builder(
-            itemCount: 1,
-            itemBuilder: (context, index) {
-              String th1 = isitenagakerja[index = 4].tahun;
-              String th2 = isitenagakerja[index = 3].tahun;
-              String th3 = isitenagakerja[index = 2].tahun;
-              String th4 = isitenagakerja[index = 1].tahun;
-              String th5 = isitenagakerja[index = 0].tahun;
-
-              return DefaultTabController(
-                length: 5,
-                child: Scaffold(
-                  appBar: AppBar(
-                    backgroundColor: Colors.black,
-                    leading: const Text(
-                      " ",
-                      style: TextStyle(color: Colors.transparent),
-                    ),
-                    toolbarHeight: screenHeight * 0.01,
-                    bottom: TabBar(
-                      labelColor: Colors.orange,
-                      unselectedLabelColor: Colors.grey,
-                      indicatorColor: Colors.white,
-                      tabs: [
-                        Tab(
-                          text: th1,
-                        ),
-                        Tab(
-                          text: th2,
-                        ),
-                        Tab(
-                          text: th3,
-                        ),
-                        Tab(
-                          text: th4,
-                        ),
-                        Tab(
-                          text: th5,
-                        ),
-                      ],
-                    ),
-                  ),
-                  body: const TabBarView(children: [
-                    IsiBakA(),
-                    IsiBakB(),
-                    IsiBakC(),
-                    IsiBakD(),
-                    IsiBakE(),
-                  ]),
-                ),
-              );
-            },
-          );
-        }
         if (snapshot.hasError) {
-          return const Text('error');
-        } else {
-          return const Center(
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-            ),
-          );
+          return Center(child: Text('Error: ${snapshot.error}'));
         }
+
+        if (!snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+        }
+
+        final List isitenagakerja = snapshot.data as List;
+        if (isitenagakerja.isEmpty) {
+          return const Center(child: Text('Data tidak tersedia'));
+        }
+
+        final List<String> years = isitenagakerja.length >= 5
+            ? [
+                isitenagakerja[0].tahun.toString(),
+                isitenagakerja[1].tahun.toString(),
+                isitenagakerja[2].tahun.toString(),
+                isitenagakerja[3].tahun.toString(),
+                isitenagakerja[4].tahun.toString(),
+              ]
+            : isitenagakerja
+                .map((d) => d.tahun.toString())
+                .toSet()
+                .toList();
+
+        final List<Widget> pages = const [
+          IsiBakE(),
+          IsiBakD(),
+          IsiBakC(),
+          IsiBakB(),
+          IsiBakA(),
+        ];
+
+        final int maxCount =
+            years.length < pages.length ? years.length : pages.length;
+        final int safeIndex = _selectedIndex.clamp(0, maxCount - 1);
+
+        return Scaffold(
+          appBar: AppBar(
+            backgroundColor: Colors.black,
+            automaticallyImplyLeading: false,
+            title: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Pilih Tahun:',
+                  style: TextStyle(color: Colors.white, fontSize: 13),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.grey[900],
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.orange),
+                  ),
+                  child: DropdownButton<int>(
+                    value: safeIndex,
+                    dropdownColor: Colors.grey[900],
+                    underline: const SizedBox(),
+                    icon: const Icon(
+                      Icons.arrow_drop_down,
+                      color: Colors.orange,
+                    ),
+                    style: const TextStyle(
+                      color: Colors.orange,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                    ),
+                    items: List.generate(maxCount, (i) {
+                      return DropdownMenuItem<int>(
+                        value: i,
+                        child: Text(years[i]),
+                      );
+                    }),
+                    onChanged: (int? newValue) {
+                      if (newValue != null) {
+                        setState(() {
+                          _selectedIndex = newValue;
+                        });
+                      }
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+          body: pages[safeIndex],
+        );
       },
     );
   }

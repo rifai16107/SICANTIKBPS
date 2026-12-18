@@ -110,6 +110,13 @@ class _IsiBakAState extends State<IsiBakA> {
   ) {
     final name = exportedFileName.toLowerCase();
     final fmtStr = format.toString().toLowerCase();
+    final isWord =
+        name.endsWith('.doc') ||
+        name.endsWith('.docx') ||
+        fmtStr.contains('word') ||
+        fmtStr.contains('doc');
+    if (isWord) return bytes;
+
     final isCsv = name.endsWith('.csv') || fmtStr.contains('csv');
     final isExcel =
         name.endsWith('.xlsx') ||
@@ -129,8 +136,6 @@ class _IsiBakAState extends State<IsiBakA> {
       return Uint8List.fromList(utf8.encode(cleaned));
     }
 
-    // For Excel (.xlsx), keep binary archive intact unless your exporter
-    // supports integer cells via valueProviders.
     return bytes;
   }
 
@@ -757,9 +762,9 @@ class _IsiBakAState extends State<IsiBakA> {
                                 ],
                                 valueProviders: {
                                   'jenis_kegiatan': (d) => d.jenisKegiatan,
-                                  'lk': (d) => d.lk,
-                                  'pr': (d) => d.pr,
-                                  'jml': (d) => d.jml,
+                                  'lk': (d) => d.lk.roundToDouble(),
+                                  'pr': (d) => d.pr.roundToDouble(),
+                                  'jml': (d) => d.jml.roundToDouble(),
                                 },
                               ),
                             ),

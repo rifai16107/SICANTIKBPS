@@ -1,5 +1,6 @@
 // ignore_for_file: camel_case_types, non_constant_identifier_names
 
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -50,8 +51,8 @@ class _IsiBakAState extends State<IsiBakA> {
 
   static const Color _bluePrimary = Color(0xFF0D47A1);
   static const double _firstColWidth = 190.0;
-  static const double _genderColWidth = 83.0;
-  static const double _jmlColWidth = 100.0;
+  static const double _genderColWidth = 90.0;
+  static const double _jmlColWidth = 110.0;
   static const double _horizontalBleed = 24.0;
   static const double _regularRowHeight = 22.0;
   static const double _headerLikeRowHeight = 28.0;
@@ -101,6 +102,37 @@ class _IsiBakAState extends State<IsiBakA> {
   }
 
   String _fmt(double? v) => Format.convertTo((v ?? 0.0).round(), 0);
+
+  Uint8List _normalizeExportBytes(
+    dynamic format,
+    Uint8List bytes,
+    String exportedFileName,
+  ) {
+    final name = exportedFileName.toLowerCase();
+    final fmtStr = format.toString().toLowerCase();
+    final isCsv = name.endsWith('.csv') || fmtStr.contains('csv');
+    final isExcel =
+        name.endsWith('.xlsx') ||
+        name.endsWith('.xls') ||
+        fmtStr.contains('excel') ||
+        fmtStr.contains('xlsx');
+
+    if (!isCsv && !isExcel) return bytes;
+
+    if (isCsv) {
+      final rawText = utf8.decode(bytes, allowMalformed: true);
+      final numPattern = RegExp(r'(?<![A-Za-z0-9_])-?\d+\.\d+');
+      final cleaned = rawText.replaceAllMapped(numPattern, (m) {
+        final parsed = double.tryParse(m.group(0)!);
+        return parsed == null ? m.group(0)! : parsed.round().toString();
+      });
+      return Uint8List.fromList(utf8.encode(cleaned));
+    }
+
+    // For Excel (.xlsx), keep binary archive intact unless your exporter
+    // supports integer cells via valueProviders.
+    return bytes;
+  }
 
   String _extractYear(List rawList) {
     for (final idx in [4, 9, 3, 0]) {
@@ -399,19 +431,23 @@ class _IsiBakAState extends State<IsiBakA> {
     }
   }
 
-  Widget _headerCell(String title) => SizedBox(
+  Widget _headerCell(String title, {bool isNumeric = false}) => SizedBox(
     height: _headerLikeRowHeight,
-    child: Center(
-      child: Text(
-        title,
-        textAlign: TextAlign.center,
-        maxLines: 1,
-        softWrap: false,
-        overflow: TextOverflow.visible,
-        style: const TextStyle(
-          fontWeight: FontWeight.bold,
-          fontSize: 13.0,
-          color: Colors.white,
+    child: Align(
+      alignment: isNumeric ? Alignment.centerRight : Alignment.center,
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: isNumeric ? 6 : 2),
+        child: Text(
+          title,
+          textAlign: isNumeric ? TextAlign.right : TextAlign.center,
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.visible,
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 13.0,
+            color: Colors.white,
+          ),
         ),
       ),
     ),
@@ -477,8 +513,8 @@ class _IsiBakAState extends State<IsiBakA> {
       id: id,
       title: title,
       width: width,
-      alignment: TableColumnAlignment.center,
-      headerBuilder: (_) => _headerCell(title),
+      alignment: TableColumnAlignment.end,
+      headerBuilder: (_) => _headerCell(title, isNumeric: true),
       valueFormatter: (v) => _fmt(v as double?),
       cellBuilder: (_, row) =>
           _dataCell(row, _fmt(getter(row)), isNumeric: true),
@@ -594,8 +630,8 @@ class _IsiBakAState extends State<IsiBakA> {
           final chartData = _mapChartData(rawList);
           final year = _extractYear(rawList);
           final fileName = year.isNotEmpty
-              ? 'Angkatan_Kerja_dan_BAK_$year'
-              : 'Angkatan_Kerja_dan_BAK';
+              ? 'angkatan_kerja_dan_BAK_kabkot_$year'
+              : 'angkatan_kerja_dan_BAK_kabkot';
 
           if (rows.isEmpty) {
             return Center(
@@ -608,7 +644,6 @@ class _IsiBakAState extends State<IsiBakA> {
             );
           }
 
-          // Adjusted for shorter rows (~24px) + compact header (~30px) + toolbar/borders.
           final double tableHeight =
               (rows.length * _regularRowHeight + _headerLikeRowHeight + 263.0)
                   .clamp(448.0, 600.0);
@@ -659,9 +694,15 @@ class _IsiBakAState extends State<IsiBakA> {
                                   includeTotals: false,
                                   onExport:
                                       (format, bytes, exportedFileName) async {
+                                        final normalizedBytes =
+                                            _normalizeExportBytes(
+                                              format,
+                                              bytes,
+                                              exportedFileName,
+                                            );
                                         await _showExportDestinationSheet(
                                           scaffoldContext,
-                                          bytes,
+                                          normalizedBytes,
                                           exportedFileName,
                                         );
                                       },
@@ -716,9 +757,9 @@ class _IsiBakAState extends State<IsiBakA> {
                                 ],
                                 valueProviders: {
                                   'jenis_kegiatan': (d) => d.jenisKegiatan,
-                                  'lk': (d) => d.lk,
-                                  'pr': (d) => d.pr,
-                                  'jml': (d) => d.jml,
+                                  'lk': (d) => d.lk.round(),
+                                  'pr': (d) => d.pr.round(),
+                                  'jml': (d) => d.jml.round(),
                                 },
                               ),
                             ),
