@@ -38,7 +38,7 @@ class _SeriesNakerLapusKabkot extends State<SeriesNakerLapusKabkot> {
             child: const Column(
               children: [
                 Text(
-                  ' Penduduk Usia 15+ yang Bekerja Menurut Kabupaten/Kota dan Lapangan Pekerjaan Utama di Provinsi Jawa Tengah ',
+                  ' Penduduk Usia 15+ yang Bekerja Menurut Lapangan Pekerjaan Utama di Kabupaten/Kota, Provinsi Jawa Tengah ',
                   style: TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
@@ -47,7 +47,7 @@ class _SeriesNakerLapusKabkot extends State<SeriesNakerLapusKabkot> {
                   textAlign: TextAlign.center,
                 ),
                 Text(
-                  'geser kolom berisi data ke kiri untuk melihat isian kolom lainnya',
+                  'geser tabel/kolom untuk melihat kolom/baris lainnya',
                   style: TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.normal,

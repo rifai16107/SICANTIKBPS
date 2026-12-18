@@ -41,7 +41,7 @@ class _SeriesNakerBakkabkot extends State<SeriesNakerBakkabkot> {
             child: const Column(
               children: [
                 Text(
-                  ' Penduduk Usia 15+ yang Bukan Angkatan Kerja Menurut Kabupaten/Kota dan Kegiatan Utama di Provinsi Jawa Tengah ',
+                  ' Penduduk Usia 15+ yang Bukan Angkatan Kerja Menurut Kegiatan Utama di Kabupaten/Kota, Provinsi Jawa Tengah ',
                   style: TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
@@ -50,7 +50,7 @@ class _SeriesNakerBakkabkot extends State<SeriesNakerBakkabkot> {
                   textAlign: TextAlign.center,
                 ),
                 Text(
-                  'geser kolom berisi data ke kiri untuk melihat isian kolom lainnya',
+                  'geser tabel/kolom untuk melihat kolom/baris lainnya',
                   style: TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.normal,
