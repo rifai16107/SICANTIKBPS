@@ -538,7 +538,7 @@ class _tenagaKerjaKabkotState extends State<tenagaKerjaKabkot> {
                   Navigator.push(
                     context,
                     CustomPageRoute(
-                      child: const SeriesNakerkabkotUmk(),
+                      child: const SeriesNakerUmkkabkot(),
                       direction: AxisDirection.left,
                     ),
                   );
