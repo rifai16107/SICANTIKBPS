@@ -16,6 +16,7 @@ class _SeriesNakerkabkotUpah extends State<SeriesNakerkabkotUpah> {
         MediaQuery.of(context).size.height -
         MediaQuery.of(context).padding.top -
         MediaQuery.of(context).padding.bottom;
+    final screenWidth = MediaQuery.of(context).size.width;    
     return Scaffold(
       appBar: AppBar(
         title: const Text(
@@ -36,19 +37,31 @@ class _SeriesNakerkabkotUpah extends State<SeriesNakerkabkotUpah> {
         child: Column(
           children: [
             Container(
-              height: screenHeight * 0.099,
-              color: Colors.black,
-              child: const Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 0, horizontal: 2),
-                  child: Text(
-                    "Rata-Rata Upah Buruh/Karyawan/Pegawai per Bulan di Kabupaten/Kota Provinsi Jawa Tengah (Rupiah)",
-                    style: TextStyle(color: Colors.white, fontSize: 14),
-                    textAlign: TextAlign.center,
+            width:screenWidth,
+            height: 74,
+            color: Colors.black,
+            child: const Column(
+              children: [
+                Text(
+                  'Rata-Rata Upah Buruh/Karyawan/Pegawai per Bulan\n' 'di Provinsi Jawa Tengah',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                Text(
+                  'geser tabel/kolom untuk melihat kolom/baris lainnya',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.normal,
+                    fontSize: 11,
                   ),
                 ),
-              ),
+              ],
             ),
+          ),
             Flexible(
               child: SizedBox(
                 height: screenHeight * 0.95,

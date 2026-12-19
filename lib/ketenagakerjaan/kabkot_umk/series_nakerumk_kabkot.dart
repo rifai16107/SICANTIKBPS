@@ -40,11 +40,11 @@ class _SeriesNakerUmkkabkot extends State<SeriesNakerUmkkabkot> {
             child: const Column(
               children: [
                 Text(
-                  'Upah Minimum Kabupaten/Kota (UMK) di Provinsi Jawa Tengah',
+                  'Upah Minimum Kabupaten/Kota (UMK)\n' 'di Provinsi Jawa Tengah',
                   style: TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
-                    fontSize: 13,
+                    fontSize: 14,
                   ),
                   textAlign: TextAlign.center,
                 ),

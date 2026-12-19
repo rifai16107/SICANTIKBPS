@@ -91,6 +91,7 @@ class _NakerkabkotUmkState extends State<NakerkabkotUmk> {
       _repository.getData();
 
   static const Color _bluePrimary = Color(0xFF0D47A1);
+  static const Color _fabLavender = Color(0xFFE6E0F8);
   static const double _firstColWidth = 148.0;
   static const double _numColWidth = 112.0;
   static const double _regularRowHeight = 15.0;
@@ -469,6 +470,30 @@ class _NakerkabkotUmkState extends State<NakerkabkotUmk> {
       ),
     );
   }
+void _openChartPage(Widget page) {
+    Navigator.push(
+      context,
+      CustomPageRoute(
+        child: page,
+        direction: AxisDirection.left,
+      ),
+    );
+  }  
+SpeedDialChild _chartDialChild({
+    required String label,
+    required Widget page,
+  }) {
+    return SpeedDialChild(
+      backgroundColor: _fabLavender,
+      foregroundColor: _bluePrimary,
+      elevation: 3,
+      child: const Icon(Icons.bar_chart_rounded, size: 20),
+      onTap: () => _openChartPage(page),
+      label: label,
+      labelBackgroundColor: Colors.black87,
+      labelStyle: const TextStyle(color: Colors.white, fontSize: 10.5),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -618,48 +643,29 @@ class _NakerkabkotUmkState extends State<NakerkabkotUmk> {
         },
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.miniEndFloat,
-      floatingActionButton: SpeedDial(
-        mini: true,
-        elevation: 2,
-        //visible: true,
-        foregroundColor: Colors.blue,
-        direction: SpeedDialDirection.up,
-        closeManually: false,
-        children: [
-          SpeedDialChild(
-            backgroundColor: Colors.greenAccent,
-            child: const Icon(Icons.bar_chart),
-            onTap: () {
-              Navigator.push(
-                context,
-                CustomPageRoute(
-                  child: const BodyGrafikNakerumkkabkot(),
-                  direction: AxisDirection.left,
-                ),
-              );
-            },
-            label: 'UMK Kab/Kota',
-            labelBackgroundColor: Colors.black,
-            labelStyle: const TextStyle(color: Colors.white, fontSize: 10),
-          ),
-          SpeedDialChild(
-            backgroundColor: Colors.greenAccent,
-            child: const Icon(Icons.bar_chart),
-            onTap: () {
-              Navigator.push(
-                context,
-                CustomPageRoute(
-                  child: const BodyGrafikKenaikanumkkabkot(),
-                  direction: AxisDirection.left,
-                ),
-              );
-            },
-            label: 'Kenaikan UMK',
-            labelBackgroundColor: Colors.black,
-            labelStyle: const TextStyle(color: Colors.white, fontSize: 10),
-          ),
-        ],
-         child: const Icon(Icons.bar_chart),
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(right: 4, bottom: 4),
+        child: SpeedDial(
+          mini: true,
+          elevation: 2,
+          backgroundColor: _fabLavender,
+          foregroundColor: _bluePrimary,
+          activeBackgroundColor: const Color(0xFFD6CEF2),
+          activeForegroundColor: _bluePrimary,
+          direction: SpeedDialDirection.up,
+          closeManually: false,
+          children: [
+            _chartDialChild(
+              label: 'UMK',
+              page: const BodyGrafikNakerumkkabkot(),
+            ),
+            _chartDialChild(
+              label: 'Kenaikan UMK',
+              page: const BodyGrafikKenaikanumkkabkot(),
+            ),
+          ],
+          child: const Icon(Icons.bar_chart_sharp, size: 32),
+        ),
       ),
     );
   }

@@ -7,7 +7,11 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:bps_cilacap/format_angka.dart';
+import 'package:bps_cilacap/ketenagakerjaan/kabkot_upahburuh/body_grafik_upahlaki_kabkota.dart';
+import 'package:bps_cilacap/ketenagakerjaan/kabkot_upahburuh/body_grafik_upahlkpr_kabkota.dart';
+import 'package:bps_cilacap/ketenagakerjaan/kabkot_upahburuh/body_grafik_upahperempuan_kabkota.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_speed_dial/flutter_speed_dial.dart';
 import 'package:flutter_table_layout/flutter_table_layout.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
@@ -95,6 +99,8 @@ class NakerkabkotUpahE extends StatefulWidget {
 
 class _NakerkabkotUpahEState extends State<NakerkabkotUpahE> {
   static const Color _bluePrimary = Color(0xFF0D47A1);
+  static const Color _footnoteBg = Color(0xFFFCF6F9);
+  static const Color _fabLavender = Color(0xFFE6E0F8);
 
   final RepositoryNakerKabkotUpah _repository = RepositoryNakerKabkotUpah();
   late final Future<List<ModelNakerKabkotUpah>> _futureData =
@@ -414,6 +420,16 @@ class _NakerkabkotUpahEState extends State<NakerkabkotUpahE> {
     }
   }
 
+  void _openChartPage(Widget page) {
+    Navigator.push(
+      context,
+      CustomPageRoute(
+        child: page,
+        direction: AxisDirection.left,
+      ),
+    );
+  }
+
   Widget _centeredHeader(String title, {double leftPadding = 0}) {
     return Padding(
       padding: EdgeInsets.only(left: leftPadding),
@@ -466,9 +482,28 @@ class _NakerkabkotUpahEState extends State<NakerkabkotUpahE> {
     );
   }
 
+  SpeedDialChild _chartDialChild({
+    required String label,
+    required Widget page,
+  }) {
+    return SpeedDialChild(
+      backgroundColor: _fabLavender,
+      foregroundColor: _bluePrimary,
+      elevation: 3,
+      child: const Icon(Icons.bar_chart_rounded, size: 20),
+      onTap: () => _openChartPage(page),
+      label: label,
+      labelBackgroundColor: Colors.black87,
+      labelStyle: const TextStyle(color: Colors.white, fontSize: 10.5),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final screenHeight = MediaQuery.of(context).size.height;
+
     return Scaffold(
+      backgroundColor: Colors.white,
       body: FutureBuilder<List<ModelNakerKabkotUpah>>(
         future: _futureData,
         builder: (scaffoldContext, snapshot) {
@@ -494,182 +529,272 @@ class _NakerkabkotUpahEState extends State<NakerkabkotUpahE> {
               ? 'naker_kabkot_upah_$year'
               : 'naker_kabkot_upah';
           final keterangan = rawList.first.keterangan;
+          final double tableHeight = (screenHeight * 0.55).clamp(280.0, 420.0);
 
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    const double horizontalBleed = 24.0;
-                    final double tableWidth =
-                        constraints.maxWidth + horizontalBleed;
+          return SafeArea(
+            top: false,
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: 96),
+              children: [
+                SizedBox(
+                  height: tableHeight,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      const double horizontalBleed = 24.0;
+                      final double tableWidth =
+                          constraints.maxWidth + horizontalBleed;
 
-                    return ClipRect(
-                      child: OverflowBox(
-                        alignment: Alignment.center,
-                        minWidth: tableWidth,
-                        maxWidth: tableWidth,
-                        minHeight: constraints.maxHeight,
-                        maxHeight: constraints.maxHeight,
-                        child: SizedBox(
-                          width: tableWidth,
-                          height: constraints.maxHeight,
-                          child: PopupMenuTheme(
-                            data: const PopupMenuThemeData(
-                              menuPadding: EdgeInsets.zero,
-                            ),
-                            child: AdaptiveTableLayout<UpahKabkotRow>(
-                              items: rows,
-                              isLoading:
-                                  snapshot.connectionState ==
-                                  ConnectionState.waiting,
-                              layoutMode: TableLayoutMode.table,
-                              fillHeight: true,
-                              showPagination: false,
-                              showSelection: false,
-                              showSearch: false,
-                              showPrint: false,
-                              showExport: true,
-                              density: TableDensity.compact,
-                              exportOptions: TableExportOptions(
-                                fileName: exportFileName,
-                                includeTotals: false,
-                                onExport: (format, bytes, exportedFileName) async {
-                                  final normalizedBytes = _normalizeExportBytes(
-                                    format,
-                                    bytes,
-                                    exportedFileName,
-                                  );
-                                  await _showExportDestinationSheet(
-                                    scaffoldContext,
-                                    normalizedBytes,
-                                    exportedFileName,
-                                  );
-                                },
+                      return ClipRect(
+                        child: OverflowBox(
+                          alignment: Alignment.center,
+                          minWidth: tableWidth,
+                          maxWidth: tableWidth,
+                          minHeight: constraints.maxHeight,
+                          maxHeight: constraints.maxHeight,
+                          child: SizedBox(
+                            width: tableWidth,
+                            height: constraints.maxHeight,
+                            child: PopupMenuTheme(
+                              data: const PopupMenuThemeData(
+                                menuPadding: EdgeInsets.zero,
                               ),
-                              theme: AdaptiveTableTheme.light(
-                                scaffoldContext,
-                                accentColor: _bluePrimary,
-                              ).copyWith(
-                                cardMargin: EdgeInsets.zero,
-                                headerBackgroundColor: _bluePrimary,
-                                headerTextStyle: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 15,
-                                  color: Colors.white,
+                              child: AdaptiveTableLayout<UpahKabkotRow>(
+                                key: ValueKey(
+                                  'upah_table_${rows.length}_${rows.first.wilayah}',
                                 ),
-                                rowBackgroundColor: const Color(0xFFF5FAFF),
-                                alternateRowBackgroundColor: const Color(
-                                  0xFFE3F2FD,
-                                ),
-                                useAlternateRows: true,
-                              ),
-                              columns: [
-                                AdaptiveTableColumn<UpahKabkotRow>(
-                                  id: 'wilayah',
-                                  title: 'Kabupaten/Kota',
-                                  width: tableWidth * 0.38,
-                                  pin: ColumnPin.start,
-                                  alignment: TableColumnAlignment.center,
-                                  headerBuilder: (_) =>
-                                      _centeredHeader('Kabupaten/\nKota'),
-                                  cellBuilder: (_, row) {
-                                    return Align(
-                                      alignment: Alignment.centerLeft,
-                                      child: Text(
-                                        row.wilayah,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontWeight: row.isSummary
-                                              ? FontWeight.bold
-                                              : FontWeight.normal,
-                                          fontSize: 13,
-                                          color: const Color.fromARGB(
-                                            255,
-                                            17,
-                                            17,
-                                            17,
-                                          ),
-                                        ),
-                                      ),
+                                items: rows,
+                                isLoading:
+                                    snapshot.connectionState ==
+                                    ConnectionState.waiting,
+                                layoutMode: TableLayoutMode.table,
+                                fillHeight: true,
+                                showPagination: false,
+                                showSelection: false,
+                                showSearch: false,
+                                showPrint: false,
+                                showExport: true,
+                                density: TableDensity.compact,
+                                exportOptions: TableExportOptions(
+                                  fileName: exportFileName,
+                                  includeTotals: false,
+                                  onExport: (format, bytes, exportedFileName) async {
+                                    final normalizedBytes = _normalizeExportBytes(
+                                      format,
+                                      bytes,
+                                      exportedFileName,
+                                    );
+                                    await _showExportDestinationSheet(
+                                      scaffoldContext,
+                                      normalizedBytes,
+                                      exportedFileName,
                                     );
                                   },
                                 ),
-                                _numCol(
-                                  'lk',
-                                  'Lk',
-                                  tableWidth * 0.28,
-                                  (r) => r.lkRupiah,
+                                theme: AdaptiveTableTheme.light(
+                                  scaffoldContext,
+                                  accentColor: _bluePrimary,
+                                ).copyWith(
+                                  cardMargin: EdgeInsets.zero,
+                                  headerBackgroundColor: _bluePrimary,
+                                  headerTextStyle: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 15,
+                                    color: Colors.white,
+                                  ),
+                                  rowBackgroundColor: const Color(0xFFF5FAFF),
+                                  alternateRowBackgroundColor: const Color(
+                                    0xFFE3F2FD,
+                                  ),
+                                  useAlternateRows: true,
                                 ),
-                                _numCol(
-                                  'pr',
-                                  'Pr',
-                                  tableWidth * 0.28,
-                                  (r) => r.prRupiah,
-                                ),
-                                _numCol(
-                                  'lkpr',
-                                  'Lk+Pr',
-                                  tableWidth * 0.30,
-                                  (r) => r.lkprRupiah,
-                                ),
-                              ],
-                              valueProviders: {
-                                'wilayah': (r) => r.wilayah,
-                                'lk': (r) => r.lkRupiah.roundToDouble(),
-                                'pr': (r) => r.prRupiah.roundToDouble(),
-                                'lkpr': (r) => r.lkprRupiah.roundToDouble(),
-                              },
+                                columns: [
+                                  AdaptiveTableColumn<UpahKabkotRow>(
+                                    id: 'wilayah',
+                                    title: 'Kabupaten/Kota',
+                                    width: tableWidth * 0.38,
+                                    pin: ColumnPin.start,
+                                    alignment: TableColumnAlignment.center,
+                                    headerBuilder: (_) =>
+                                        _centeredHeader('Kabupaten/\nKota'),
+                                    cellBuilder: (_, row) {
+                                      return Align(
+                                        alignment: Alignment.centerLeft,
+                                        child: Text(
+                                          row.wilayah,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontWeight: row.isSummary
+                                                ? FontWeight.bold
+                                                : FontWeight.normal,
+                                            fontSize: 13,
+                                            color: const Color.fromARGB(
+                                              255,
+                                              17,
+                                              17,
+                                              17,
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                  _numCol(
+                                    'lk',
+                                    'Lk',
+                                    tableWidth * 0.28,
+                                    (r) => r.lkRupiah,
+                                  ),
+                                  _numCol(
+                                    'pr',
+                                    'Pr',
+                                    tableWidth * 0.28,
+                                    (r) => r.prRupiah,
+                                  ),
+                                  _numCol(
+                                    'lkpr',
+                                    'Lk+Pr',
+                                    tableWidth * 0.30,
+                                    (r) => r.lkprRupiah,
+                                  ),
+                                ],
+                                valueProviders: {
+                                  'wilayah': (r) => r.wilayah,
+                                  'lk': (r) => r.lkRupiah.roundToDouble(),
+                                  'pr': (r) => r.prRupiah.roundToDouble(),
+                                  'lkpr': (r) => r.lkprRupiah.roundToDouble(),
+                                },
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
-              ),
-              Container(
-                alignment: Alignment.centerLeft,
-                padding: const EdgeInsets.fromLTRB(8, 4, 8, 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    RichText(
-                      text: const TextSpan(
-                        text: 'Sumber: ',
-                        style: TextStyle(
-                          color: Colors.black,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 11.5,
-                        ),
-                        children: [
-                          TextSpan(
-                            text:
-                                'Survei Angkatan Kerja Nasional (Sakernas)\nKeterangan:',
-                            style: TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                        ],
-                      ),
+                Container(
+                  width: double.infinity,
+                  decoration: const BoxDecoration(
+                    color: _footnoteBg,
+                    border: Border(
+                      top: BorderSide(color: Colors.black38, width: 0.8),
                     ),
-                    if (keterangan.isNotEmpty)
-                      Text(
-                        keterangan,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: Colors.black,
+                  ),
+                  padding: const EdgeInsets.fromLTRB(10, 8, 88, 18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      RichText(
+                        text: const TextSpan(
+                          text: 'Sumber: ',
+                          style: TextStyle(
+                            color: Color(0xFF1F2937),
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                          ),
+                          children: [
+                            TextSpan(
+                              text: 'Survei Angkatan Kerja Nasional (Sakernas)',
+                              style: TextStyle(fontWeight: FontWeight.w500),
+                            ),
+                          ],
                         ),
                       ),
-                  ],
+                      const SizedBox(height: 1),
+                      const Text(
+                        'Keterangan:',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF1F2937),
+                        ),
+                      ),
+                      if (keterangan.isNotEmpty)
+                        Text(
+                          keterangan,
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            height: 1.25,
+                            color: Color(0xFF374151),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 2),
-            ],
+              ],
+            ),
           );
         },
       ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.miniEndFloat,
+      floatingActionButton: Padding(
+        padding: const EdgeInsets.only(right: 4, bottom: 4),
+        child: SpeedDial(
+          mini: true,
+          elevation: 2,
+          backgroundColor: _fabLavender,
+          foregroundColor: _bluePrimary,
+          activeBackgroundColor: const Color(0xFFD6CEF2),
+          activeForegroundColor: _bluePrimary,
+          direction: SpeedDialDirection.up,
+          closeManually: false,
+          children: [
+            _chartDialChild(
+              label: 'Upah Lk',
+              page: const BodyGrafikUpahlkkabkot(),
+            ),
+            _chartDialChild(
+              label: 'Upah Pr',
+              page: const BodyGrafikUpahprabkot(),
+            ),
+            _chartDialChild(
+              label: 'Upah Lk+Pr',
+              page: const BodyGrafikUpahlkprkabkot(),
+            ),
+          ],
+          child: const Icon(Icons.bar_chart_rounded, size: 32),
+        ),
+      ),
     );
+  }
+}
+
+class CustomPageRoute extends PageRouteBuilder {
+  final Widget child;
+  final AxisDirection direction;
+
+  CustomPageRoute({required this.child, this.direction = AxisDirection.left})
+    : super(
+        transitionDuration: const Duration(milliseconds: 200),
+        reverseTransitionDuration: const Duration(milliseconds: 200),
+        pageBuilder: (context, animation, secondaryAnimation) => child,
+      );
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => SlideTransition(
+    position: Tween<Offset>(
+      begin: getBeginOffset(),
+      end: Offset.zero,
+    ).animate(animation),
+    child: child,
+  );
+
+  Offset getBeginOffset() {
+    switch (direction) {
+      case AxisDirection.up:
+        return const Offset(0, 1);
+      case AxisDirection.down:
+        return const Offset(0, -1);
+      case AxisDirection.right:
+        return const Offset(-1, 0);
+      case AxisDirection.left:
+        return const Offset(1, 0);
+    }
   }
 }

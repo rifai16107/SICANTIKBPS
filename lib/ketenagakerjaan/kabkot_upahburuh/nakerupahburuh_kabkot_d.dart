@@ -14,6 +14,10 @@ import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:share_plus/share_plus.dart';
 
+
+
+
+
 // ======================= MODEL & REPOSITORY =======================
 
 class RepositoryNakerKabkotUpah {
