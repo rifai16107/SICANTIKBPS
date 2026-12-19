@@ -25,7 +25,7 @@ class _BodyNakerumkKabkot extends State<BodyNakerumkKabkot> {
             Column(
               children: <Widget>[
                 SizedBox(
-                  height: screenHeight * 0.77,
+                  height: screenHeight * 0.76,
                   width: screenWidth,
                   child: const Column(
                     children: [Flexible(child: NakerkabkotUmk())],
