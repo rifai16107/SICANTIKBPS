@@ -16,6 +16,13 @@ class pengangguranContent extends StatefulWidget {
 RepositoryPengangguran repositorypengangguran = RepositoryPengangguran();
 
 class _pengangguranContentState extends State<pengangguranContent> {
+  String _yearFromRow(List list, int rowIndex) {
+    if (rowIndex < 0 || rowIndex >= list.length) return '';
+    final raw = (list[rowIndex].tahun ?? '').toString().trim();
+    if (raw.length >= 4) return raw.substring(0, 4);
+    return raw;
+  }
+
   @override
   Widget build(BuildContext context) {
     final screenHeight =
@@ -349,16 +356,23 @@ class _pengangguranContentState extends State<pengangguranContent> {
         builder: (context, snapshot) {
           if (snapshot.hasData) {
             List isipengangguran = snapshot.data as List;
+            if (isipengangguran.length < 5) {
+              return const Center(child: Text('Data tidak tersedia.'));
+            }
             return PageView.builder(
               itemCount: 1,
               itemBuilder: (context, index) {
-                String th5 =
-                    isipengangguran[index = 4].created_at[0] +
-                    isipengangguran[index = 4].created_at[1] +
-                    isipengangguran[index = 4].created_at[2] +
-                    isipengangguran[index = 4].created_at[3];
-                double tpak5 = double.parse(isipengangguran[index = 4].tpak);
-                double tpt5 = double.parse(isipengangguran[index = 4].tpt);
+                final String th1 = _yearFromRow(isipengangguran, 0);
+                final String th2 = _yearFromRow(isipengangguran, 1);
+                final String th3 = _yearFromRow(isipengangguran, 2);
+                final String th4 = _yearFromRow(isipengangguran, 3);
+                final String th5 = _yearFromRow(isipengangguran, 4);
+
+                // ignore: unused_local_variable
+                final List<String> tahunList = [th1, th2, th3, th4, th5];
+
+                double tpak5 = double.parse(isipengangguran[4].tpak.toString());
+                double tpt5 = double.parse(isipengangguran[4].tpt.toString());
 
                 return Container(
                   padding: const EdgeInsets.all(2),
@@ -398,7 +412,7 @@ class _pengangguranContentState extends State<pengangguranContent> {
                       ),
                       Card(
                         elevation: 20,
-                        color: const Color.fromRGBO(236, 138, 20, 0.882),
+                        color: Colors.blue[900],
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                           side: BorderSide(color: Colors.grey),
@@ -450,7 +464,7 @@ class _pengangguranContentState extends State<pengangguranContent> {
                       const Divider(height: 3, color: Colors.transparent),
                       Card(
                         elevation: 20,
-                        color: const Color.fromRGBO(236, 138, 20, 0.882),
+                        color: Colors.blue[900],
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                           side: BorderSide(color: Colors.grey),
