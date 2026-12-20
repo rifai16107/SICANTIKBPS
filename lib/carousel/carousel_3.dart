@@ -3,7 +3,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:bps_cilacap/format_angka.dart';
-import 'package:bps_cilacap/homescreen_menu/kemiskinan/perkembangan_kemiskinan.dart';
+import 'package:bps_cilacap/homescreen_menu/kemiskinan/kemiskinan_cilacap/perkembangan_kemiskinan.dart';
 import 'package:bps_cilacap/homescreen_menu/pengangguran/pengangguran_cilacap/perkembangan_pengangguran.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;

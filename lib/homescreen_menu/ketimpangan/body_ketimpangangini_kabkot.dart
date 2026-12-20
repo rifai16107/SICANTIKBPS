@@ -50,7 +50,7 @@ class _BodyGiniKabkot extends State<BodyGiniKabkot> {
           ],
         ),
         floatingActionButtonLocation:
-            FloatingActionButtonLocation.miniStartDocked,
+            FloatingActionButtonLocation.miniEndFloat,
         floatingActionButton: FloatingActionButton(
           onPressed: () {
             Navigator.push(

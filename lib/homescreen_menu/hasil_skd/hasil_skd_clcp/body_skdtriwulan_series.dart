@@ -13,73 +13,162 @@ class BodySeriesSkdTrwCilacap extends StatefulWidget {
 }
 
 class _BodySeriesSkdTrwCilacapState extends State<BodySeriesSkdTrwCilacap> {
-  RepositorySkdTriwulanan repositorySkdTriwulanan = RepositorySkdTriwulanan();
+  final RepositorySkdTriwulanan repositorySkdTriwulanan =
+      RepositorySkdTriwulanan();
+  late Future<List<dynamic>> _futureData;
+
+  int _selectedIndex = 0;
+
+  final List<Widget> _pages = const [
+    SkdTriwulananC(),
+    SkdTriwulananB(),
+    SkdTriwulananA(),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _futureData = repositorySkdTriwulanan.getData().then(
+      (value) => value is List ? List<dynamic>.from(value) : <dynamic>[],
+    );
+  }
+
+  List<String> _extractYears(String rawTahun) {
+    if (rawTahun.length >= 14) {
+      return [
+        rawTahun.substring(10, 14),
+        rawTahun.substring(5, 9),
+        rawTahun.substring(0, 4),  
+      ];
+    }
+    final parts = rawTahun
+        .split(RegExp(r'[^0-9]+'))
+        .where((e) => e.isNotEmpty)
+        .toList();
+    return List.generate(
+      3,
+      (i) => i < parts.length ? parts[i] : 'Tahun ${i + 1}',
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final screenHeight =
-        MediaQuery.of(context).size.height -
-        MediaQuery.of(context).padding.top -
-        MediaQuery.of(context).padding.bottom;
-    // ignore: unused_local_variable
-    final screenWidth = MediaQuery.of(context).size.width;
-    return FutureBuilder(
-      future: repositorySkdTriwulanan.getData(),
+    return FutureBuilder<List<dynamic>>(
+      future: _futureData,
       builder: (context, snapshot) {
-        if (snapshot.hasData) {
-          List isiSkdTriwulanan = snapshot.data as List;
-          return PageView.builder(
-            itemCount: 1,
-            itemBuilder: (context, index) {
-              //tahun n-2
-              String tahun1 = isiSkdTriwulanan[index = 0].tahun.substring(0, 4);
-              //tahun n-1
-              String tahun2 = isiSkdTriwulanan[index = 8].tahun.substring(5, 9);
-              //tahun n
-              String tahun3 = isiSkdTriwulanan[index = 16].tahun.substring(
-                10,
-                14,
-              );
-
-              return DefaultTabController(
-                length: 3,
-                child: Scaffold(
-                  appBar: AppBar(
-                    backgroundColor: Colors.black,
-                    leading: const Text(
-                      " ",
-                      style: TextStyle(color: Colors.transparent),
-                    ),
-                    toolbarHeight: screenHeight * 0.001,
-                    bottom: TabBar(
-                      labelColor: Colors.orange,
-                      unselectedLabelColor: Colors.grey,
-                      indicatorColor: Colors.white,
-                      //isScrollable: true,
-                      tabs: [
-                        Tab(text: tahun1),
-                        Tab(text: tahun2),
-                        Tab(text: tahun3),
-                      ],
-                    ),
-                  ),
-                  body: const TabBarView(
-                    children: [
-                      SkdTriwulananA(),
-                      SkdTriwulananB(),
-                      SkdTriwulananC(),
-                    ],
-                  ),
-                ),
-              );
-            },
-          );
-        }
-        if (snapshot.hasError) {
-          return const Text('error');
-        } else {
+        if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator(strokeWidth: 2));
         }
+
+        if (snapshot.hasError) {
+          return const Center(child: Text('error'));
+        }
+
+        final isiSkdTriwulanan = snapshot.data ?? const <dynamic>[];
+        if (isiSkdTriwulanan.isEmpty) {
+          return const Center(child: Text('Data tidak tersedia'));
+        }
+
+        final String rawTahun = (isiSkdTriwulanan.first.tahun ?? '').toString();
+        final years = _extractYears(rawTahun);
+        final int safeIndex = _selectedIndex.clamp(0, _pages.length - 1);
+
+        return Scaffold(
+          backgroundColor: const Color(0xFFF6F2F6),
+          body: Column(
+            children: [
+              Container(
+                width: double.infinity,
+                color: Colors.black,
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    const Text(
+                      'Pilih Tahun:',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                    Container(
+                      constraints: const BoxConstraints(
+                        minWidth: 92,
+                        minHeight: 38,
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1F1F1F),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: const Color(0xFFFFA000),
+                          width: 1.5,
+                        ),
+                      ),
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<int>(
+                          value: safeIndex,
+                          isDense: true,
+                          isExpanded: false,
+                          dropdownColor: const Color(0xFF1F1F1F),
+                          icon: const Padding(
+                            padding: EdgeInsets.only(left: 6),
+                            child: Icon(
+                              Icons.arrow_drop_down,
+                              color: Color(0xFFFFA000),
+                              size: 20,
+                            ),
+                          ),
+                          style: const TextStyle(
+                            color: Color(0xFFFFA000),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          items: List.generate(years.length, (index) {
+                            return DropdownMenuItem<int>(
+                              value: index,
+                              child: Text(years[index]),
+                            );
+                          }),
+                          onChanged: (value) {
+                            if (value != null) {
+                              setState(() {
+                                _selectedIndex = value;
+                              });
+                            }
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 14, 12, 0),
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(18),
+                      topRight: Radius.circular(18),
+                    ),
+                    child: Container(
+                      color: Colors.white,
+                      child: IndexedStack(
+                        index: safeIndex,
+                        children: _pages,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
       },
     );
   }

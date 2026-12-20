@@ -175,7 +175,7 @@ class _hasilSKDContentState extends State<hasilSKDContent> {
             ),
             Card(
               elevation: 20,
-              color: const Color.fromRGBO(236, 138, 20, 0.882),
+              color: Colors.blue[900],
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(color: Colors.grey),
@@ -228,7 +228,7 @@ class _hasilSKDContentState extends State<hasilSKDContent> {
             const Divider(height: 5, color: Colors.transparent),
             Card(
               elevation: 20,
-              color: const Color.fromRGBO(236, 138, 20, 0.882),
+              color: Colors.blue[900],
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(color: Colors.grey),
@@ -281,7 +281,7 @@ class _hasilSKDContentState extends State<hasilSKDContent> {
             const Divider(height: 5, color: Colors.transparent),
             Card(
               elevation: 20,
-              color: const Color.fromRGBO(236, 138, 20, 0.882),
+              color: Colors.blue[900],
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(color: Colors.grey),
@@ -335,7 +335,7 @@ class _hasilSKDContentState extends State<hasilSKDContent> {
 
             Card(
               elevation: 20,
-              color: const Color.fromRGBO(236, 138, 20, 0.882),
+              color: Colors.blue[900],
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(color: Colors.grey),
