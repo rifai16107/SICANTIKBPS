@@ -17,6 +17,7 @@ class _SeriesNakerkabkotFormalin extends State<SeriesNakerkabkotFormalin> {
         MediaQuery.of(context).size.height -
         MediaQuery.of(context).padding.top -
         MediaQuery.of(context).padding.bottom;
+    final screenWidth = MediaQuery.of(context).size.width;     
     return Scaffold(
       appBar: AppBar(
         title: const Text(
@@ -37,19 +38,31 @@ class _SeriesNakerkabkotFormalin extends State<SeriesNakerkabkotFormalin> {
         child: Column(
           children: [
             Container(
-              height: screenHeight * 0.098,
-              color: Colors.black,
-              child: const Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 0, horizontal: 2),
-                  child: Text(
-                    "Rata-Rata Upah/Gaji Bersih Sebulan Pekerja Formal dan Informal Menurut Kabupaten/Kota di Provinsi Jawa Tengah (Ribuan Rupiah)",
-                    style: TextStyle(color: Colors.white, fontSize: 14),
-                    textAlign: TextAlign.center,
+            width:screenWidth,
+            height: 74,
+            color: Colors.black,
+            child: const Column(
+              children: [
+                Text(
+                  'Rata-Rata Upah/Gaji Bersih per Bulan Pekerja Formal\n' 'dan Informal di Provinsi Jawa Tengah',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                Text(
+                  'geser tabel/kolom untuk melihat kolom/baris lainnya',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.normal,
+                    fontSize: 11,
                   ),
                 ),
-              ),
+              ],
             ),
+          ),
             Flexible(
               child: SizedBox(
                 height: screenHeight * 0.95,

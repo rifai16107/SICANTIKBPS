@@ -407,7 +407,7 @@ class _JumlahPendudukUmurEState extends State<JumlahPendudukUmurE> {
                                   fontWeight: row.isTotal
                                       ? FontWeight.bold
                                       : FontWeight.normal,
-                                  fontSize: 12.5,
+                                  fontSize: 12.0,
                                   color: const Color.fromARGB(255, 17, 17, 17),
                                 ),
                               ),
@@ -433,7 +433,7 @@ class _JumlahPendudukUmurEState extends State<JumlahPendudukUmurE> {
                                   fontWeight: row.isTotal
                                       ? FontWeight.bold
                                       : FontWeight.normal,
-                                  fontSize: 12.5,
+                                  fontSize: 12.0,
                                   color: const Color.fromARGB(255, 17, 17, 17),
                                 ),
                               ),
@@ -459,7 +459,7 @@ class _JumlahPendudukUmurEState extends State<JumlahPendudukUmurE> {
                                   fontWeight: row.isTotal
                                       ? FontWeight.bold
                                       : FontWeight.normal,
-                                  fontSize: 12.5,
+                                  fontSize: 12.0,
                                   color: const Color.fromARGB(255, 17, 17, 17),
                                 ),
                               ),
