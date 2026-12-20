@@ -83,12 +83,17 @@ class _PengangguranKabkotAState extends State<PengangguranKabkotA> {
   String _extractYear(List<dynamic> rawList) {
     for (final item in rawList) {
       final rawTahun = _readField(item, 'tahun');
-      final yearMatch = RegExp(r'\b(19|20)\d{2}\b').firstMatch(rawTahun);
-      if (yearMatch != null) return yearMatch.group(0)!;
       if (rawTahun.length >= 4) return rawTahun.substring(0, 4);
 
+      final years = RegExp(r'\b(?:19|20)\d{2}\b')
+          .allMatches(rawTahun)
+          .map((m) => m.group(0)!)
+          .toList();
+      if (years.isNotEmpty) return years[0]; // 1 st year (2022)
+      if (years.isNotEmpty) return years.first;
+
       final rawCreated = _readField(item, 'created_at');
-      final createdMatch = RegExp(r'\b(19|20)\d{2}\b').firstMatch(rawCreated);
+      final createdMatch = RegExp(r'\b(?:19|20)\d{2}\b').firstMatch(rawCreated);
       if (createdMatch != null) return createdMatch.group(0)!;
     }
     return '';
