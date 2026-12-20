@@ -52,7 +52,7 @@ class _SeriesSKDKabkotTahunanState extends State<SeriesSKDKabkotTahunan> {
                   textAlign: TextAlign.center,
                 ),
                 Text(
-                  'geser kolom berisi data ke kiri untuk melihat isian kolom lainnya',
+                  'geser tabel/kolom/baris untuk melihat data lainnya',
                   style: TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.normal,
@@ -64,7 +64,7 @@ class _SeriesSKDKabkotTahunanState extends State<SeriesSKDKabkotTahunan> {
           ),
           Container(
             color: Colors.transparent,
-            height: screenHeight * 0.87,
+            height: screenHeight * 0.80,
             width: screenWidth * 1,
             child: const Column(
               children: [

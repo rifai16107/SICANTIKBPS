@@ -10,7 +10,7 @@ import 'package:http/http.dart' as http;
 class RepositorySkdTahunan {
   final _baseURL = 'https://bps-3301-asap.my.id/api/skd-hasil-tahunan';
 
-  Future getData() async {
+  Future<List<ModelSkdTahunan>> getData() async {
     try {
       final response = await http.get(Uri.parse(_baseURL));
 
@@ -24,6 +24,7 @@ class RepositorySkdTahunan {
       // ignore: avoid_print
       print(isiskdtahunan.toString());
     }
+    return <ModelSkdTahunan>[];
   }
 }
 
@@ -42,8 +43,8 @@ class ModelSkdTahunan {
   factory ModelSkdTahunan.fromJson(Map<String, dynamic> json) {
     return ModelSkdTahunan(
       id: json['id'],
-      wilayah: json['wilayah'],
-      tahun: json['tahun'],
+      wilayah: json['wilayah']?.toString() ?? '',
+      tahun: json['tahun']?.toString() ?? '',
     );
   }
 }
@@ -56,69 +57,161 @@ class BodySkdKabkotTahunan extends StatefulWidget {
 }
 
 class _BodySkdKabkotTahunanState extends State<BodySkdKabkotTahunan> {
-  RepositorySkdTahunan repositoryskdtahunan = RepositorySkdTahunan();
+  final RepositorySkdTahunan repositoryskdtahunan = RepositorySkdTahunan();
+  late Future<List<ModelSkdTahunan>> _futureData;
+
+  int _selectedIndex = 0;
+
+  final List<Widget> _pages = const [
+    SkdkabkotTahunanA(),
+    SkdkabkotTahunanB(),
+    SkdkabkotTahunanC(),
+    SkdkabkotTahunanD(),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _futureData = repositoryskdtahunan.getData();
+  }
+
+  List<String> _extractYears(String rawTahun) {
+    if (rawTahun.length >= 19) {
+      return [
+        rawTahun.substring(0, 4),
+        rawTahun.substring(5, 9),
+        rawTahun.substring(10, 14),
+        rawTahun.substring(15, 19),
+      ];
+    }
+    final parts = rawTahun
+        .split(RegExp(r'[^0-9]+'))
+        .where((e) => e.isNotEmpty)
+        .toList();
+    return List.generate(
+      4,
+      (i) => i < parts.length ? parts[i] : 'Tahun ${i + 1}',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final screenHeight =
-        MediaQuery.of(context).size.height -
-        MediaQuery.of(context).padding.top -
-        MediaQuery.of(context).padding.bottom;
-    // ignore: unused_local_variable
-    final screenWidth = MediaQuery.of(context).size.width;
-    return FutureBuilder(
-      future: repositoryskdtahunan.getData(),
+    return FutureBuilder<List<ModelSkdTahunan>>(
+      future: _futureData,
       builder: (context, snapshot) {
-        if (snapshot.hasData) {
-          List isiskdtahunan = snapshot.data as List;
-          return PageView.builder(
-            itemCount: 1,
-            itemBuilder: (context, index) {
-              //tahun 2019-2023
-              String thn1 = isiskdtahunan[index = 0].tahun.substring(0, 4);
-              String thn2 = isiskdtahunan[index = 0].tahun.substring(5, 9);
-              String thn3 = isiskdtahunan[index = 0].tahun.substring(10, 14);
-              String thn4 = isiskdtahunan[index = 0].tahun.substring(15, 19);
-
-              return DefaultTabController(
-                length: 4,
-                child: Scaffold(
-                  appBar: AppBar(
-                    backgroundColor: Colors.black,
-                    leading: const Text(
-                      " ",
-                      style: TextStyle(color: Colors.black),
-                    ),
-                    toolbarHeight: screenHeight * 0.002,
-                    bottom: TabBar(
-                      labelColor: Colors.orange,
-                      unselectedLabelColor: Colors.grey,
-                      indicatorColor: Colors.white,
-                      tabs: [
-                        Tab(text: thn1),
-                        Tab(text: thn2),
-                        Tab(text: thn3),
-                        Tab(text: thn4),
-                      ],
-                    ),
-                  ),
-                  body: const TabBarView(
-                    children: [
-                      SkdkabkotTahunanA(),
-                      SkdkabkotTahunanB(),
-                      SkdkabkotTahunanC(),
-                      SkdkabkotTahunanD(),
-                    ],
-                  ),
-                ),
-              );
-            },
-          );
-        }
-        if (snapshot.hasError) {
-          return const Text('error');
-        } else {
+        if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator(strokeWidth: 2));
         }
+
+        if (snapshot.hasError) {
+          return const Center(child: Text('error'));
+        }
+
+        final isiskdtahunan = snapshot.data ?? const <ModelSkdTahunan>[];
+        if (isiskdtahunan.isEmpty) {
+          return const Center(child: Text('Data tidak tersedia'));
+        }
+
+        final String rawTahun = isiskdtahunan.first.tahun;
+        final years = _extractYears(rawTahun);
+        final int safeIndex = _selectedIndex.clamp(0, _pages.length - 1);
+
+        return Scaffold(
+          backgroundColor: const Color(0xFFF6F2F6),
+          body: Column(
+            children: [
+              Container(
+                width: double.infinity,
+                color: Colors.black,
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    const Text(
+                      'Pilih Tahun:',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                    Container(
+                      constraints: const BoxConstraints(
+                        minWidth: 92,
+                        minHeight: 38,
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1F1F1F),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: const Color(0xFFFFA000),
+                          width: 1.5,
+                        ),
+                      ),
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<int>(
+                          value: safeIndex,
+                          isDense: true,
+                          isExpanded: false,
+                          dropdownColor: const Color(0xFF1F1F1F),
+                          icon: const Padding(
+                            padding: EdgeInsets.only(left: 6),
+                            child: Icon(
+                              Icons.arrow_drop_down,
+                              color: Color(0xFFFFA000),
+                              size: 20,
+                            ),
+                          ),
+                          style: const TextStyle(
+                            color: Color(0xFFFFA000),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          items: List.generate(years.length, (index) {
+                            return DropdownMenuItem<int>(
+                              value: index,
+                              child: Text(years[index]),
+                            );
+                          }),
+                          onChanged: (value) {
+                            if (value != null) {
+                              setState(() {
+                                _selectedIndex = value;
+                              });
+                            }
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 14, 12, 0),
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(18),
+                      topRight: Radius.circular(18),
+                    ),
+                    child: Container(
+                      color: Colors.white,
+                      child: IndexedStack(
+                        index: safeIndex,
+                        children: _pages,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
       },
     );
   }
