@@ -14,86 +14,175 @@ class BodySeriesIpmsejateng extends StatefulWidget {
 }
 
 class _BodySeriesIpmsejatengState extends State<BodySeriesIpmsejateng> {
-  RepositoryIpmKabkot repositoryipmkabkot = RepositoryIpmKabkot();
+  final RepositoryIpmKabkot repositoryIpmKabkot = RepositoryIpmKabkot();
+  late Future<List<dynamic>> _futureData;
+
+  int _selectedIndex = 0;
+
+  // Urutan disamakan dengan _extractYears: [0..4] (terbaru) -> [20..24] (terlama)
+  final List<Widget> _pages = const [
+    IpmKabkotE(),
+    IpmKabkotD(),
+    IpmKabkotC(),
+    IpmKabkotB(),
+    IpmKabkotA(),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _futureData = repositoryIpmKabkot.getData().then(
+      (value) => value is List ? List<dynamic>.from(value) : <dynamic>[],
+    );
+  }
+
+  List<String> _extractYears(dynamic firstItem) {
+    final String rawTahun = _readTahunNew(firstItem);
+    if (rawTahun.length >= 24) {
+      return [
+        rawTahun.substring(0, 4),
+        rawTahun.substring(5, 9),
+        rawTahun.substring(10, 14),
+        rawTahun.substring(15, 19),
+        rawTahun.substring(20, 24),
+      ];
+    }
+    final parts = rawTahun
+        .split(RegExp(r'[^0-9]+'))
+        .where((e) => e.isNotEmpty)
+        .toList();
+    return List.generate(
+      5,
+      (i) => i < parts.length ? parts[i] : 'Tahun ${i + 1}',
+    );
+  }
+
+  String _readTahunNew(dynamic item) {
+    if (item == null) return '';
+    if (item is Map) {
+      return (item['tahun_new'] ?? '').toString().trim();
+    }
+    try {
+      return ((item as dynamic).tahun_new ?? '').toString().trim();
+    } catch (_) {
+      return '';
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final screenHeight =
-        MediaQuery.of(context).size.height -
-        MediaQuery.of(context).padding.top -
-        MediaQuery.of(context).padding.bottom;
-    return FutureBuilder(
-      future: repositoryipmkabkot.getData(),
+    return FutureBuilder<List<dynamic>>(
+      future: _futureData,
       builder: (context, snapshot) {
-        if (snapshot.hasData) {
-          List isiipmkabkot = snapshot.data as List;
-          return PageView.builder(
-            itemCount: 1,
-            itemBuilder: (context, index) {
-              String tahunN1 = isiipmkabkot[index = 0].tahun_new.substring(
-                20,
-                24,
-              );
-              String tahunN2 = isiipmkabkot[index = 0].tahun_new.substring(
-                15,
-                19,
-              );
-              String tahunN3 = isiipmkabkot[index = 0].tahun_new.substring(
-                10,
-                14,
-              );
-              String tahunN4 = isiipmkabkot[index = 0].tahun_new.substring(
-                5,
-                9,
-              );
-              String tahunN5 = isiipmkabkot[index = 0].tahun_new.substring(
-                0,
-                4,
-              );
-
-              return DefaultTabController(
-                length: 5,
-                child: Scaffold(
-                  appBar: AppBar(
-                    backgroundColor: Colors.black,
-                    leading: const Text(
-                      " ",
-                      style: TextStyle(color: Colors.transparent),
-                    ),
-                    toolbarHeight: screenHeight * 0.001,
-                    bottom: TabBar(
-                      labelColor: Colors.orange,
-                      unselectedLabelColor: Colors.grey,
-                      indicatorColor: Colors.white,
-                      //isScrollable: true,
-                      tabs: [
-                        Tab(text: tahunN1),
-                        Tab(text: tahunN2),
-                        Tab(text: tahunN3),
-                        Tab(text: tahunN4),
-                        Tab(text: tahunN5),
-                      ],
-                    ),
-                  ),
-                  body: const TabBarView(
-                    children: [
-                      IpmKabkotA(),
-                      IpmKabkotB(),
-                      IpmKabkotC(),
-                      IpmKabkotD(),
-                      IpmKabkotE(),
-                    ],
-                  ),
-                ),
-              );
-            },
-          );
-        }
-        if (snapshot.hasError) {
-          return const Text('error');
-        } else {
+        if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator(strokeWidth: 2));
         }
+
+        if (snapshot.hasError) {
+          return const Center(child: Text('error'));
+        }
+
+        final isiIpmKabkot = snapshot.data ?? const <dynamic>[];
+        if (isiIpmKabkot.isEmpty) {
+          return const Center(child: Text('Data tidak tersedia'));
+        }
+
+        final years = _extractYears(isiIpmKabkot.first);
+        final int safeIndex = _selectedIndex.clamp(0, _pages.length - 1);
+
+        return Scaffold(
+          backgroundColor: const Color(0xFFF6F2F6),
+          body: Column(
+            children: [
+              Container(
+                width: double.infinity,
+                color: Colors.black,
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    const Text(
+                      'Pilih Tahun:',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w400,
+                      ),
+                    ),
+                    Container(
+                      constraints: const BoxConstraints(
+                        minWidth: 92,
+                        minHeight: 38,
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1F1F1F),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: const Color(0xFFFFA000),
+                          width: 1.5,
+                        ),
+                      ),
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<int>(
+                          value: safeIndex,
+                          isDense: true,
+                          isExpanded: false,
+                          dropdownColor: const Color(0xFF1F1F1F),
+                          icon: const Padding(
+                            padding: EdgeInsets.only(left: 6),
+                            child: Icon(
+                              Icons.arrow_drop_down,
+                              color: Color(0xFFFFA000),
+                              size: 20,
+                            ),
+                          ),
+                          style: const TextStyle(
+                            color: Color(0xFFFFA000),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          items: List.generate(years.length, (index) {
+                            return DropdownMenuItem<int>(
+                              value: index,
+                              child: Text(years[index]),
+                            );
+                          }),
+                          onChanged: (value) {
+                            if (value != null) {
+                              setState(() {
+                                _selectedIndex = value;
+                              });
+                            }
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 14, 12, 0),
+                  child: ClipRRect(
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(18),
+                      topRight: Radius.circular(18),
+                    ),
+                    child: Container(
+                      color: Colors.white,
+                      child: IndexedStack(index: safeIndex, children: _pages),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
       },
     );
   }

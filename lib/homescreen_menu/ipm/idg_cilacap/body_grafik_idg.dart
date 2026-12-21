@@ -1,7 +1,7 @@
 // ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables
 
 import 'package:bps_cilacap/Icons/back_icons_icons.dart';
-import 'package:bps_cilacap/homescreen_menu/ipm/idg/grafik_idg.dart';
+import 'package:bps_cilacap/homescreen_menu/ipm/idg_cilacap/grafik_idg.dart';
 import 'package:flutter/material.dart';
 
 class BodyGrafikIdg extends StatefulWidget {
@@ -24,9 +24,9 @@ class _BodyGrafikIdg extends State<BodyGrafikIdg> {
         appBar: AppBar(
           title: const Text(
             'IDG Kabupaten Cilacap',
-             style: TextStyle(fontSize: 16, color: Colors.white),
-        ),
-        iconTheme: const IconThemeData(color: Colors.white),
+            style: TextStyle(fontSize: 16, color: Colors.white),
+          ),
+          iconTheme: const IconThemeData(color: Colors.white),
           backgroundColor: Colors.black,
           leading: IconButton(
             onPressed: () {

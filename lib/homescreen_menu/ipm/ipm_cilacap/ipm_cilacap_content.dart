@@ -75,6 +75,11 @@ class _IpmKabContentState extends State<IpmKabContent> {
     return double.tryParse(cleaned) ?? 0.0;
   }
 
+  bool _isPengeluaranRow(String label) {
+    final normalized = label.toLowerCase().replaceAll('"', '').trim();
+    return normalized.contains('pengeluaran per kapita');
+  }
+
   Uint8List _normalizeExportBytes(
     dynamic format,
     Uint8List bytes,
@@ -100,10 +105,13 @@ class _IpmKabContentState extends State<IpmKabContent> {
         if (line.trim().isEmpty) return line;
         final sep = line.contains(';') && !line.contains(',') ? ';' : ',';
         final cols = line.split(sep);
+        final decimals = _isPengeluaranRow(cols.first) ? 3 : 2;
         for (int i = 1; i < cols.length; i++) {
           cols[i] = cols[i].replaceAllMapped(numPattern, (m) {
             final parsed = double.tryParse(m.group(0)!);
-            return parsed == null ? m.group(0)! : parsed.toStringAsFixed(2);
+            return parsed == null
+                ? m.group(0)!
+                : parsed.toStringAsFixed(decimals);
           });
         }
         return cols.join(sep);
@@ -123,16 +131,55 @@ class _IpmKabContentState extends State<IpmKabContent> {
     return bytes;
   }
 
+  Set<int> _findPengeluaranSharedStringIndices(String sharedStringsXml) {
+    final indices = <int>{};
+    final siRegex = RegExp(r'<si\b[^>]*>([\s\S]*?)</si>');
+    final textTagRegex = RegExp(r'<t[^>]*>([\s\S]*?)</t>');
+    int i = 0;
+    for (final match in siRegex.allMatches(sharedStringsXml)) {
+      final inner = match.group(1) ?? '';
+      final text = textTagRegex
+          .allMatches(inner)
+          .map((t) => t.group(1) ?? '')
+          .join()
+          .replaceAll('&amp;', '&');
+      if (_isPengeluaranRow(text)) {
+        indices.add(i);
+      }
+      i++;
+    }
+    return indices;
+  }
+
   Uint8List _forceTwoDecimalsInXlsx(Uint8List bytes) {
     final archive = ZipDecoder().decodeBytes(bytes, verify: false);
     final output = Archive();
 
     final decimalFormatCodeRegex = RegExp(r'0\.0+');
     final numFmtIdAttrRegex = RegExp(r'numFmtId="(0|2|4)"');
+    final rowTagRegex = RegExp(r'<row\b([^>]*)>([\s\S]*?)</row>');
     final cellTagRegex = RegExp(r'<c\b([^>]*)>([\s\S]*?)</c>');
     final vTagRegex = RegExp(r'(<v[^>]*>)([^<]+)(</v>)');
+    final sharedIdxRegex = RegExp(
+      r'\bsharedStrings\.xml$',
+      caseSensitive: false,
+    );
     final numberRegex = RegExp(r'^-?\d+(?:\.\d+)?$');
     final firstColRegex = RegExp(r'\br="A\d+"');
+
+    Set<int> pengeluaranSharedIndices = <int>{};
+    for (final file in archive) {
+      if (file.isFile &&
+          (file.name == 'xl/sharedStrings.xml' ||
+              sharedIdxRegex.hasMatch(file.name))) {
+        final xml = utf8.decode(
+          file.content as List<int>,
+          allowMalformed: true,
+        );
+        pengeluaranSharedIndices = _findPengeluaranSharedStringIndices(xml);
+        break;
+      }
+    }
 
     for (final file in archive) {
       if (!file.isFile) {
@@ -159,25 +206,56 @@ class _IpmKabContentState extends State<IpmKabContent> {
 
       if (path.startsWith('xl/worksheets/sheet') && path.endsWith('.xml')) {
         var xml = utf8.decode(dataBytes, allowMalformed: true);
-        xml = xml.replaceAllMapped(cellTagRegex, (match) {
-          final attrs = match.group(1)!;
-          final inner = match.group(2)!;
-          if (firstColRegex.hasMatch(attrs) ||
-              attrs.contains('t="s"') ||
-              attrs.contains('t="str"') ||
-              attrs.contains('t="inlineStr"')) {
-            return match.group(0)!;
+        xml = xml.replaceAllMapped(rowTagRegex, (rowMatch) {
+          final rowAttrs = rowMatch.group(1) ?? '';
+          final rowInner = rowMatch.group(2) ?? '';
+
+          bool isPengeluaranRow = false;
+          for (final cellMatch in cellTagRegex.allMatches(rowInner)) {
+            final cAttrs = cellMatch.group(1) ?? '';
+            final cInner = cellMatch.group(2) ?? '';
+            if (firstColRegex.hasMatch(cAttrs)) {
+              if (cAttrs.contains('t="inlineStr"') &&
+                  _isPengeluaranRow(cInner)) {
+                isPengeluaranRow = true;
+                break;
+              }
+              if (cAttrs.contains('t="s"')) {
+                final vMatch = vTagRegex.firstMatch(cInner);
+                final idx = int.tryParse(vMatch?.group(2)?.trim() ?? '');
+                if (idx != null && pengeluaranSharedIndices.contains(idx)) {
+                  isPengeluaranRow = true;
+                  break;
+                }
+              }
+            }
           }
 
-          final updatedInner = inner.replaceAllMapped(vTagRegex, (vMatch) {
-            final raw = vMatch.group(2)!.trim();
-            if (!numberRegex.hasMatch(raw)) return vMatch.group(0)!;
-            final parsed = double.tryParse(raw);
-            if (parsed == null) return vMatch.group(0)!;
-            return '${vMatch.group(1)}${parsed.toStringAsFixed(2)}${vMatch.group(3)}';
+          final decimals = isPengeluaranRow ? 3 : 2;
+          final updatedRowInner = rowInner.replaceAllMapped(cellTagRegex, (
+            match,
+          ) {
+            final attrs = match.group(1)!;
+            final inner = match.group(2)!;
+            if (firstColRegex.hasMatch(attrs) ||
+                attrs.contains('t="s"') ||
+                attrs.contains('t="str"') ||
+                attrs.contains('t="inlineStr"')) {
+              return match.group(0)!;
+            }
+
+            final updatedInner = inner.replaceAllMapped(vTagRegex, (vMatch) {
+              final raw = vMatch.group(2)!.trim();
+              if (!numberRegex.hasMatch(raw)) return vMatch.group(0)!;
+              final parsed = double.tryParse(raw);
+              if (parsed == null) return vMatch.group(0)!;
+              return '${vMatch.group(1)}${parsed.toStringAsFixed(decimals)}${vMatch.group(3)}';
+            });
+
+            return '<c$attrs>$updatedInner</c>';
           });
 
-          return '<c$attrs>$updatedInner</c>';
+          return '<row$rowAttrs>$updatedRowInner</row>';
         });
         final encoded = utf8.encode(xml);
         output.addFile(ArchiveFile(path, encoded.length, encoded));
@@ -387,9 +465,9 @@ class _IpmKabContentState extends State<IpmKabContent> {
       valueFormatter: (v) => Format.convertTo((v as double?) ?? 0.0, 2),
       cellBuilder: (_, row) => Container(
         width: width,
-        constraints: const BoxConstraints(minHeight: 40),
+        constraints: const BoxConstraints(minHeight: 0),
         color: Colors.transparent,
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
         alignment: Alignment.centerRight,
         child: Text(
           Format.convertTo(getter(row), row.decimals),
@@ -597,7 +675,7 @@ class _IpmKabContentState extends State<IpmKabContent> {
                   ),
                 ),
                 SizedBox(
-                  height: 420,
+                  height: 340,
                   width: screenWidth,
                   child: PopupMenuTheme(
                     data: const PopupMenuThemeData(
@@ -660,11 +738,11 @@ class _IpmKabContentState extends State<IpmKabContent> {
                               _centeredHeader('IPM &\nKomponennya'),
                           cellBuilder: (_, row) => Container(
                             width: rincianColWidth,
-                            constraints: const BoxConstraints(minHeight: 40),
+                            constraints: const BoxConstraints(minHeight: 0),
                             color: Colors.transparent,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 8,
-                              vertical: 8,
+                              vertical: 1,
                             ),
                             alignment: Alignment.centerLeft,
                             child: Text(

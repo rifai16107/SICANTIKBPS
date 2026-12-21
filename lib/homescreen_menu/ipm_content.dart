@@ -1,11 +1,10 @@
 import 'package:bps_cilacap/Icons/back_icons_icons.dart';
 import 'package:bps_cilacap/homescreen_menu/ipm/ipm_cilacap/ipm_cilacap_content.dart';
-import 'package:bps_cilacap/homescreen_menu/ipm/idg/idg_kab_content.dart';
+import 'package:bps_cilacap/homescreen_menu/ipm/idg_cilacap/idg_kab_content.dart';
 import 'package:bps_cilacap/homescreen_menu/ipm/ipg_cilacap/ipm_gender_kab_content.dart';
 import 'package:bps_cilacap/homescreen_menu/ipm/ipm_kabkot/series_ipm_se_jateng.dart';
 import 'package:bps_cilacap/homescreen_menu/ipm/ipg_sejateng/series_ipg_kabkot.dart';
 import 'package:bps_cilacap/homescreen_menu/ipm/idg/series_idg_kabkot.dart';
-import 'package:bps_cilacap/homescreen_menu/ipm/ipg_sejateng/ipg_kabkot_jateng.dart';
 import 'package:bps_cilacap/restAPI/repository_ipm.dart';
 import 'package:flutter/material.dart';
 
@@ -606,7 +605,7 @@ class _IpmContentState extends State<IpmContent> {
                                     width: screenWidth * 0.80,
                                     height: screenHeight * 0.09,
                                     child: Text(
-                                      '[IPG] Indeks Pembangunan Manusia Kabupaten/Kota di Jawa Tengah Menurut Jenis Kelamin',
+                                      '[IPG] Indeks Pembangunan Gender dan IPM Menurut Jenis Kelamin Kabupaten/Kota di Jawa Tengah Menurut Jenis Kelamin',
                                       style: TextStyle(
                                         color: Colors.white,
                                         fontSize: 13.5,
@@ -622,57 +621,6 @@ class _IpmContentState extends State<IpmContent> {
                         ),
                       ),
                       //const Divider(height: 1, color: Colors.transparent),
-                      Card(
-                        elevation: 20,
-                        color: Colors.blue[900],
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          side: BorderSide(color: Colors.grey),
-                        ),
-                        child: InkWell(
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              CustomPageRoute(
-                                child: const IpgKabkotJateng(),
-                                direction: AxisDirection.left,
-                              ),
-                            );
-                          },
-                          splashColor: Colors.blueGrey,
-                          child: IntrinsicHeight(
-                            child: Padding(
-                              padding: const EdgeInsets.all(2.0),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Image.asset(
-                                    'assets/images/daerah/logo_jateng.png',
-                                    fit: BoxFit.cover,
-                                    width: screenWidth * 0.12,
-                                    height: screenHeight * 0.08,
-                                  ),
-                                  const SizedBox(width: 2),
-                                  Container(
-                                    alignment: Alignment.center,
-                                    width: screenWidth * 0.80,
-                                    height: screenHeight * 0.09,
-                                    child: Text(
-                                      '[IPG] Indeks Pembangunan Gender Kabupaten/Kota di Jawa Tengah',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 13.5,
-                                        fontWeight: FontWeight.normal,
-                                      ),
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
 
                       //IDG
                       //const Divider(height: 1, color: Colors.transparent),

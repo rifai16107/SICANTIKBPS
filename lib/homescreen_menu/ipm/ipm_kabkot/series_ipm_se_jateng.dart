@@ -36,16 +36,24 @@ class _SeriesIpmsejateng extends State<SeriesIpmsejateng> {
         child: Column(
           children: [
             Container(
-              height: screenHeight * 0.075,
+              height: 70,
               color: Colors.black,
               child: const Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 0, horizontal: 2),
-                  child: Text(
-                    "Indeks Pembengunan Manusia (IPM) dan Komponen Pembentuknya di Kabupaten/Kota Jawa Tengah",
-                    style: TextStyle(color: Colors.white, fontSize: 15),
-                    textAlign: TextAlign.center,
-                  ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      "Indeks Pembengunan Manusia (IPM) dan Komponen Pembentuknya di Jawa Tengah",
+                      style: TextStyle(color: Colors.white, fontSize: 15),
+                      textAlign: TextAlign.center,
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      'Geser tabe/baris/kolom untuk melihat data/bagian tabel lainnya',
+                      style: TextStyle(color: Colors.white70, fontSize: 11),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                 ),
               ),
             ),

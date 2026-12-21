@@ -1,8 +1,35 @@
-// ignore_for_file: camel_case_types, unused_local_variable, duplicate_ignore, prefer_interpolation_to_compose_strings
+// ignore_for_file: camel_case_types, library_private_types_in_public_api
 
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:bps_cilacap/format_angka.dart';
 import 'package:bps_cilacap/restAPI/repository_ipm_kabkot.dart';
 import 'package:flutter/material.dart';
-import 'package:bps_cilacap/format_angka.dart';
+import 'package:flutter_table_layout/flutter_table_layout.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:share_plus/share_plus.dart';
+
+class _IpmKabkotRowData {
+  final String kabKota;
+  final double uhh;
+  final double rls;
+  final double hls;
+  final double ppp;
+  final double ipm;
+  final bool isTotal;
+
+  const _IpmKabkotRowData({
+    required this.kabKota,
+    required this.uhh,
+    required this.rls,
+    required this.hls,
+    required this.ppp,
+    required this.ipm,
+    this.isTotal = false,
+  });
+}
 
 class IpmKabkotD extends StatefulWidget {
   const IpmKabkotD({Key? key}) : super(key: key);
@@ -12,4186 +39,454 @@ class IpmKabkotD extends StatefulWidget {
 }
 
 class _IpmKabkotDState extends State<IpmKabkotD> {
-  RepositoryIpmKabkot repositoryIpmKabkot = RepositoryIpmKabkot();
+  final RepositoryIpmKabkot repositoryIpmKabkot = RepositoryIpmKabkot();
+  late final Future<dynamic> _futureData = repositoryIpmKabkot.getData();
+
+  static const Color _bluePrimary = Color(0xFF0D47A1);
+  static const double _firstColWidth = 150.0;
+  static const double _numColWidth = 100.0;
+  static const double _headerRowHeight = 38.0;
+  static const double _totalRowHeight = 28.0;
+  static const double _colGapFillBleed = 20.0;
+  static const double _tableContainerHeight = 420.0;
+
+  double _num(dynamic v) {
+    if (v == null) return 0.0;
+    if (v is num) return v.toDouble();
+    return double.tryParse(v.toString().replaceAll(',', '').trim()) ?? 0.0;
+  }
+
+  String _extractYear(List rawList) {
+    if (rawList.isEmpty) return '';
+    final item = rawList[0];
+    String raw = '';
+    try {
+      raw =
+          (item is Map ? item['tahun_new'] : (item as dynamic).tahun_new)
+              ?.toString()
+              .trim() ??
+          '';
+    } catch (_) {
+      return '';
+    }
+    if (raw.length >= 9) {
+      return raw.substring(5, 9);
+    }
+    final match = RegExp(r'(19|20)\d{2}').firstMatch(raw);
+    if (match != null) return match.group(0)!;
+    final digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
+    return digits.length >= 9 ? digits.substring(5, 9) : raw;
+  }
+
+  List<_IpmKabkotRowData> _mapRows(List isiipmkabkot) {
+    if (isiipmkabkot.isEmpty) return const [];
+    final count = isiipmkabkot.length >= 36 ? 36 : isiipmkabkot.length;
+
+    return List.generate(count, (i) {
+      final item = isiipmkabkot[i];
+      return _IpmKabkotRowData(
+        kabKota: (item.kab_kota ?? '').toString(),
+        uhh: _num(item.uhh_n4),
+        rls: _num(item.rls_n4),
+        hls: _num(item.hls_n4),
+        ppp: _num(item.ppp_n4),
+        ipm: _num(item.ipm_lfsp2020_n4),
+        isTotal: i == count - 1,
+      );
+    });
+  }
+
+  /// Menampilkan pilihan tujuan ekspor: Simpan ke HP atau Bagikan (Drive, Email, WA, dll.)
+  Future<void> _showExportDestinationSheet(
+    BuildContext context,
+    Uint8List bytes,
+    String fileName,
+  ) async {
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade400,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 2,
+                  ),
+                  child: Text(
+                    'Ekspor: $fileName',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                const Divider(),
+                ListTile(
+                  dense: true,
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFE3F2FD),
+                    child: Icon(Icons.download_rounded, color: _bluePrimary),
+                  ),
+                  title: const Text(
+                    'Simpan ke Penyimpanan HP',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text('Simpan langsung ke folder Download'),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _saveToInternalStorage(context, bytes, fileName);
+                  },
+                ),
+                ListTile(
+                  dense: true,
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFE3F2FD),
+                    child: Icon(Icons.share_rounded, color: _bluePrimary),
+                  ),
+                  title: const Text(
+                    'Kirim ke Google Drive, Email, dll.',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text('Bagikan file melalui aplikasi lain'),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _shareToOtherApps(context, bytes, fileName);
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// Opsi 1: Simpan langsung ke Internal Storage HP
+  Future<void> _saveToInternalStorage(
+    BuildContext context,
+    Uint8List bytes,
+    String fileName,
+  ) async {
+    try {
+      Directory? targetDir;
+
+      if (Platform.isAndroid) {
+        final status = await Permission.storage.status;
+        if (!status.isGranted && !status.isPermanentlyDenied) {
+          await Permission.storage.request();
+        }
+
+        final downloadDir = Directory('/storage/emulated/0/Download');
+        if (await downloadDir.exists()) {
+          targetDir = downloadDir;
+        } else {
+          targetDir = await getExternalStorageDirectory();
+        }
+      } else if (Platform.isIOS) {
+        targetDir = await getApplicationDocumentsDirectory();
+      } else {
+        targetDir = await getDownloadsDirectory();
+      }
+
+      if (targetDir == null) {
+        throw Exception('Direktori penyimpanan tidak ditemukan.');
+      }
+
+      final filePath = '${targetDir.path}/$fileName';
+      await File(filePath).writeAsBytes(bytes, flush: true);
+
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('File tersimpan di:\n$filePath'),
+          backgroundColor: _bluePrimary,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal menyimpan file: $e'),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+    }
+  }
+
+  /// Opsi 2: Buka Share Sheet sistem (Google Drive, Gmail/Email, WhatsApp, dll.)
+  Future<void> _shareToOtherApps(
+    BuildContext context,
+    Uint8List bytes,
+    String fileName,
+  ) async {
+    try {
+      final tempDir = await getTemporaryDirectory();
+      final tempFile = File('${tempDir.path}/$fileName');
+      await tempFile.writeAsBytes(bytes, flush: true);
+
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(tempFile.path)],
+          subject: fileName,
+          text: 'Data $fileName',
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal membagikan file: $e'),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+    }
+  }
+
+  Widget _headerCell(String title) => SizedBox(
+    height: _headerRowHeight,
+    child: Center(
+      child: Text(
+        title,
+        textAlign: TextAlign.center,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          fontWeight: FontWeight.bold,
+          fontSize: 12.0,
+          color: Colors.white,
+        ),
+      ),
+    ),
+  );
+
+  Widget _dataCell(
+    _IpmKabkotRowData row,
+    String text, {
+    required bool isNumeric,
+  }) {
+    final bool isTotalRow = row.isTotal;
+
+    final Widget textChild = Text(
+      text,
+      maxLines: isNumeric ? 1 : null,
+      softWrap: !isNumeric,
+      overflow: TextOverflow.visible,
+      style: TextStyle(
+        fontWeight: isTotalRow ? FontWeight.bold : FontWeight.normal,
+        fontSize: isTotalRow ? 13.0 : 12.5,
+        height: 1.05,
+        color: isTotalRow ? Colors.white : Colors.black,
+      ),
+    );
+
+    if (!isTotalRow) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        child: Align(
+          alignment: isNumeric ? Alignment.centerRight : Alignment.centerLeft,
+          child: textChild,
+        ),
+      );
+    }
+
+    return SizedBox(
+      height: _totalRowHeight,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            left: -_colGapFillBleed,
+            right: -_colGapFillBleed,
+            child: const ColoredBox(color: _bluePrimary),
+          ),
+          Align(
+            alignment: isNumeric ? Alignment.centerRight : Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: textChild,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  AdaptiveTableColumn<_IpmKabkotRowData> _numCol(
+    String id,
+    String headerTitle,
+    String exportTitle,
+    double Function(_IpmKabkotRowData) getter, {
+    int decimals = 2,
+  }) {
+    return AdaptiveTableColumn<_IpmKabkotRowData>(
+      id: id,
+      title: exportTitle,
+      width: _numColWidth,
+      alignment: TableColumnAlignment.center,
+      headerBuilder: (_) => _headerCell(headerTitle),
+      valueFormatter: (v) => Format.convertTo((v as double?) ?? 0.0, decimals),
+      cellBuilder: (_, row) => _dataCell(
+        row,
+        Format.convertTo(getter(row), decimals),
+        isNumeric: true,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final screenHeight = MediaQuery.of(context).size.height -
-        MediaQuery.of(context).padding.top -
-        MediaQuery.of(context).padding.bottom;
-    // ignore: unused_local_variable
     final screenWidth = MediaQuery.of(context).size.width;
+
     return Scaffold(
-        body: FutureBuilder(
-      future: repositoryIpmKabkot.getData(),
-      builder: (context, snapshot) {
-        if (snapshot.hasData) {
-          List isiipmkabkot = snapshot.data as List;
-          return PageView.builder(
-            itemCount: 1,
-            itemBuilder: (context, index) {
-              // IPM 2022
+      body: FutureBuilder<dynamic>(
+        future: _futureData,
+        builder: (scaffoldContext, snapshot) {
+          if (snapshot.hasError) {
+            return const Center(child: Text('Database Error'));
+          }
+          if (!snapshot.hasData &&
+              snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(
+              child: CircularProgressIndicator(strokeWidth: 3),
+            );
+          }
 
-              String kabkota1 = isiipmkabkot[index = 0].kab_kota;
-              String kabkota2 = isiipmkabkot[index = 1].kab_kota;
-              String kabkota3 = isiipmkabkot[index = 2].kab_kota;
-              String kabkota4 = isiipmkabkot[index = 3].kab_kota;
-              String kabkota5 = isiipmkabkot[index = 4].kab_kota;
-              String kabkota6 = isiipmkabkot[index = 5].kab_kota;
-              String kabkota7 = isiipmkabkot[index = 6].kab_kota;
-              String kabkota8 = isiipmkabkot[index = 7].kab_kota;
-              String kabkota9 = isiipmkabkot[index = 8].kab_kota;
-              String kabkota10 = isiipmkabkot[index = 9].kab_kota;
-              String kabkota11 = isiipmkabkot[index = 10].kab_kota;
-              String kabkota12 = isiipmkabkot[index = 11].kab_kota;
-              String kabkota13 = isiipmkabkot[index = 12].kab_kota;
-              String kabkota14 = isiipmkabkot[index = 13].kab_kota;
-              String kabkota15 = isiipmkabkot[index = 14].kab_kota;
-              String kabkota16 = isiipmkabkot[index = 15].kab_kota;
-              String kabkota17 = isiipmkabkot[index = 16].kab_kota;
-              String kabkota18 = isiipmkabkot[index = 17].kab_kota;
-              String kabkota19 = isiipmkabkot[index = 18].kab_kota;
-              String kabkota20 = isiipmkabkot[index = 19].kab_kota;
-              String kabkota21 = isiipmkabkot[index = 20].kab_kota;
-              String kabkota22 = isiipmkabkot[index = 21].kab_kota;
-              String kabkota23 = isiipmkabkot[index = 22].kab_kota;
-              String kabkota24 = isiipmkabkot[index = 23].kab_kota;
-              String kabkota25 = isiipmkabkot[index = 24].kab_kota;
-              String kabkota26 = isiipmkabkot[index = 25].kab_kota;
-              String kabkota27 = isiipmkabkot[index = 26].kab_kota;
-              String kabkota28 = isiipmkabkot[index = 27].kab_kota;
-              String kabkota29 = isiipmkabkot[index = 28].kab_kota;
-              String kabkota30 = isiipmkabkot[index = 29].kab_kota;
-              String kabkota31 = isiipmkabkot[index = 30].kab_kota;
-              String kabkota32 = isiipmkabkot[index = 31].kab_kota;
-              String kabkota33 = isiipmkabkot[index = 32].kab_kota;
-              String kabkota34 = isiipmkabkot[index = 33].kab_kota;
-              String kabkota35 = isiipmkabkot[index = 34].kab_kota;
-              String kabkota36 = isiipmkabkot[index = 35].kab_kota;
+          final rawList = snapshot.data is List ? snapshot.data as List : [];
+          final rows = _mapRows(rawList);
 
-              double uhh1 = double.parse(isiipmkabkot[index = 0].uhh_n4);
-              double uhh2 = double.parse(isiipmkabkot[index = 1].uhh_n4);
-              double uhh3 = double.parse(isiipmkabkot[index = 2].uhh_n4);
-              double uhh4 = double.parse(isiipmkabkot[index = 3].uhh_n4);
-              double uhh5 = double.parse(isiipmkabkot[index = 4].uhh_n4);
-              double uhh6 = double.parse(isiipmkabkot[index = 5].uhh_n4);
-              double uhh7 = double.parse(isiipmkabkot[index = 6].uhh_n4);
-              double uhh8 = double.parse(isiipmkabkot[index = 7].uhh_n4);
-              double uhh9 = double.parse(isiipmkabkot[index = 8].uhh_n4);
-              double uhh10 = double.parse(isiipmkabkot[index = 9].uhh_n4);
-              double uhh11 = double.parse(isiipmkabkot[index = 10].uhh_n4);
-              double uhh12 = double.parse(isiipmkabkot[index = 11].uhh_n4);
-              double uhh13 = double.parse(isiipmkabkot[index = 12].uhh_n4);
-              double uhh14 = double.parse(isiipmkabkot[index = 13].uhh_n4);
-              double uhh15 = double.parse(isiipmkabkot[index = 14].uhh_n4);
-              double uhh16 = double.parse(isiipmkabkot[index = 15].uhh_n4);
-              double uhh17 = double.parse(isiipmkabkot[index = 16].uhh_n4);
-              double uhh18 = double.parse(isiipmkabkot[index = 17].uhh_n4);
-              double uhh19 = double.parse(isiipmkabkot[index = 17].uhh_n4);
-              double uhh20 = double.parse(isiipmkabkot[index = 18].uhh_n4);
-              double uhh21 = double.parse(isiipmkabkot[index = 19].uhh_n4);
-              double uhh22 = double.parse(isiipmkabkot[index = 20].uhh_n4);
-              double uhh23 = double.parse(isiipmkabkot[index = 21].uhh_n4);
-              double uhh24 = double.parse(isiipmkabkot[index = 23].uhh_n4);
-              double uhh25 = double.parse(isiipmkabkot[index = 24].uhh_n4);
-              double uhh26 = double.parse(isiipmkabkot[index = 25].uhh_n4);
-              double uhh27 = double.parse(isiipmkabkot[index = 26].uhh_n4);
-              double uhh28 = double.parse(isiipmkabkot[index = 27].uhh_n4);
-              double uhh29 = double.parse(isiipmkabkot[index = 28].uhh_n4);
-              double uhh30 = double.parse(isiipmkabkot[index = 29].uhh_n4);
-              double uhh31 = double.parse(isiipmkabkot[index = 30].uhh_n4);
-              double uhh32 = double.parse(isiipmkabkot[index = 31].uhh_n4);
-              double uhh33 = double.parse(isiipmkabkot[index = 32].uhh_n4);
-              double uhh34 = double.parse(isiipmkabkot[index = 33].uhh_n4);
-              double uhh35 = double.parse(isiipmkabkot[index = 34].uhh_n4);
-              double uhh36 = double.parse(isiipmkabkot[index = 35].uhh_n4);
+          if (rows.isEmpty) {
+            return const Center(child: Text('Data tidak tersedia.'));
+          }
 
-              double rls_1 = double.parse(isiipmkabkot[index = 0].rls_n4);
-              double rls_2 = double.parse(isiipmkabkot[index = 1].rls_n4);
-              double rls_3 = double.parse(isiipmkabkot[index = 2].rls_n4);
-              double rls_4 = double.parse(isiipmkabkot[index = 3].rls_n4);
-              double rls_5 = double.parse(isiipmkabkot[index = 4].rls_n4);
-              double rls_6 = double.parse(isiipmkabkot[index = 5].rls_n4);
-              double rls_7 = double.parse(isiipmkabkot[index = 6].rls_n4);
-              double rls_8 = double.parse(isiipmkabkot[index = 7].rls_n4);
-              double rls_9 = double.parse(isiipmkabkot[index = 8].rls_n4);
-              double rls_10 = double.parse(isiipmkabkot[index = 9].rls_n4);
-              double rls_11 = double.parse(isiipmkabkot[index = 10].rls_n4);
-              double rls_12 = double.parse(isiipmkabkot[index = 11].rls_n4);
-              double rls_13 = double.parse(isiipmkabkot[index = 12].rls_n4);
-              double rls_14 = double.parse(isiipmkabkot[index = 13].rls_n4);
-              double rls_15 = double.parse(isiipmkabkot[index = 14].rls_n4);
-              double rls_16 = double.parse(isiipmkabkot[index = 15].rls_n4);
-              double rls_17 = double.parse(isiipmkabkot[index = 16].rls_n4);
-              double rls_18 = double.parse(isiipmkabkot[index = 17].rls_n4);
-              double rls_19 = double.parse(isiipmkabkot[index = 18].rls_n4);
-              double rls_20 = double.parse(isiipmkabkot[index = 19].rls_n4);
-              double rls_21 = double.parse(isiipmkabkot[index = 20].rls_n4);
-              double rls_22 = double.parse(isiipmkabkot[index = 21].rls_n4);
-              double rls_23 = double.parse(isiipmkabkot[index = 22].rls_n4);
-              double rls_24 = double.parse(isiipmkabkot[index = 23].rls_n4);
-              double rls_25 = double.parse(isiipmkabkot[index = 24].rls_n4);
-              double rls_26 = double.parse(isiipmkabkot[index = 25].rls_n4);
-              double rls_27 = double.parse(isiipmkabkot[index = 26].rls_n4);
-              double rls_28 = double.parse(isiipmkabkot[index = 27].rls_n4);
-              double rls_29 = double.parse(isiipmkabkot[index = 28].rls_n4);
-              double rls_30 = double.parse(isiipmkabkot[index = 29].rls_n4);
-              double rls_31 = double.parse(isiipmkabkot[index = 30].rls_n4);
-              double rls_32 = double.parse(isiipmkabkot[index = 31].rls_n4);
-              double rls_33 = double.parse(isiipmkabkot[index = 32].rls_n4);
-              double rls_34 = double.parse(isiipmkabkot[index = 33].rls_n4);
-              double rls_35 = double.parse(isiipmkabkot[index = 34].rls_n4);
-              double rls_36 = double.parse(isiipmkabkot[index = 35].rls_n4);
+          final String year = _extractYear(rawList);
+          final String fileName = year.isNotEmpty
+              ? 'ipm_kabkot_$year'
+              : 'ipm_kabkot';
 
-              double hls_1 = double.parse(isiipmkabkot[index = 0].hls_n4);
-              double hls_2 = double.parse(isiipmkabkot[index = 1].hls_n4);
-              double hls_3 = double.parse(isiipmkabkot[index = 2].hls_n4);
-              double hls_4 = double.parse(isiipmkabkot[index = 3].hls_n4);
-              double hls_5 = double.parse(isiipmkabkot[index = 4].hls_n4);
-              double hls_6 = double.parse(isiipmkabkot[index = 5].hls_n4);
-              double hls_7 = double.parse(isiipmkabkot[index = 6].hls_n4);
-              double hls_8 = double.parse(isiipmkabkot[index = 7].hls_n4);
-              double hls_9 = double.parse(isiipmkabkot[index = 8].hls_n4);
-              double hls_10 = double.parse(isiipmkabkot[index = 9].hls_n4);
-              double hls_11 = double.parse(isiipmkabkot[index = 10].hls_n4);
-              double hls_12 = double.parse(isiipmkabkot[index = 11].hls_n4);
-              double hls_13 = double.parse(isiipmkabkot[index = 12].hls_n4);
-              double hls_14 = double.parse(isiipmkabkot[index = 13].hls_n4);
-              double hls_15 = double.parse(isiipmkabkot[index = 14].hls_n4);
-              double hls_16 = double.parse(isiipmkabkot[index = 15].hls_n4);
-              double hls_17 = double.parse(isiipmkabkot[index = 16].hls_n4);
-              double hls_18 = double.parse(isiipmkabkot[index = 17].hls_n4);
-              double hls_19 = double.parse(isiipmkabkot[index = 18].hls_n4);
-              double hls_20 = double.parse(isiipmkabkot[index = 19].hls_n4);
-              double hls_21 = double.parse(isiipmkabkot[index = 20].hls_n4);
-              double hls_22 = double.parse(isiipmkabkot[index = 21].hls_n4);
-              double hls_23 = double.parse(isiipmkabkot[index = 22].hls_n4);
-              double hls_24 = double.parse(isiipmkabkot[index = 23].hls_n4);
-              double hls_25 = double.parse(isiipmkabkot[index = 24].hls_n4);
-              double hls_26 = double.parse(isiipmkabkot[index = 25].hls_n4);
-              double hls_27 = double.parse(isiipmkabkot[index = 26].hls_n4);
-              double hls_28 = double.parse(isiipmkabkot[index = 27].hls_n4);
-              double hls_29 = double.parse(isiipmkabkot[index = 28].hls_n4);
-              double hls_30 = double.parse(isiipmkabkot[index = 29].hls_n4);
-              double hls_31 = double.parse(isiipmkabkot[index = 30].hls_n4);
-              double hls_32 = double.parse(isiipmkabkot[index = 31].hls_n4);
-              double hls_33 = double.parse(isiipmkabkot[index = 32].hls_n4);
-              double hls_34 = double.parse(isiipmkabkot[index = 33].hls_n4);
-              double hls_35 = double.parse(isiipmkabkot[index = 34].hls_n4);
-              double hls_36 = double.parse(isiipmkabkot[index = 35].hls_n4);
-
-              double ppp_1 = double.parse(isiipmkabkot[index = 0].ppp_n4);
-              double ppp_2 = double.parse(isiipmkabkot[index = 1].ppp_n4);
-              double ppp_3 = double.parse(isiipmkabkot[index = 2].ppp_n4);
-              double ppp_4 = double.parse(isiipmkabkot[index = 3].ppp_n4);
-              double ppp_5 = double.parse(isiipmkabkot[index = 4].ppp_n4);
-              double ppp_6 = double.parse(isiipmkabkot[index = 5].ppp_n4);
-              double ppp_7 = double.parse(isiipmkabkot[index = 6].ppp_n4);
-              double ppp_8 = double.parse(isiipmkabkot[index = 7].ppp_n4);
-              double ppp_9 = double.parse(isiipmkabkot[index = 8].ppp_n4);
-              double ppp_10 = double.parse(isiipmkabkot[index = 9].ppp_n4);
-              double ppp_11 = double.parse(isiipmkabkot[index = 10].ppp_n4);
-              double ppp_12 = double.parse(isiipmkabkot[index = 11].ppp_n4);
-              double ppp_13 = double.parse(isiipmkabkot[index = 12].ppp_n4);
-              double ppp_14 = double.parse(isiipmkabkot[index = 13].ppp_n4);
-              double ppp_15 = double.parse(isiipmkabkot[index = 14].ppp_n4);
-              double ppp_16 = double.parse(isiipmkabkot[index = 15].ppp_n4);
-              double ppp_17 = double.parse(isiipmkabkot[index = 16].ppp_n4);
-              double ppp_18 = double.parse(isiipmkabkot[index = 17].ppp_n4);
-              double ppp_19 = double.parse(isiipmkabkot[index = 18].ppp_n4);
-              double ppp_20 = double.parse(isiipmkabkot[index = 19].ppp_n4);
-              double ppp_21 = double.parse(isiipmkabkot[index = 20].ppp_n4);
-              double ppp_22 = double.parse(isiipmkabkot[index = 21].ppp_n4);
-              double ppp_23 = double.parse(isiipmkabkot[index = 22].ppp_n4);
-              double ppp_24 = double.parse(isiipmkabkot[index = 23].ppp_n4);
-              double ppp_25 = double.parse(isiipmkabkot[index = 24].ppp_n4);
-              double ppp_26 = double.parse(isiipmkabkot[index = 25].ppp_n4);
-              double ppp_27 = double.parse(isiipmkabkot[index = 26].ppp_n4);
-              double ppp_28 = double.parse(isiipmkabkot[index = 27].ppp_n4);
-              double ppp_29 = double.parse(isiipmkabkot[index = 28].ppp_n4);
-              double ppp_30 = double.parse(isiipmkabkot[index = 29].ppp_n4);
-              double ppp_31 = double.parse(isiipmkabkot[index = 30].ppp_n4);
-              double ppp_32 = double.parse(isiipmkabkot[index = 31].ppp_n4);
-              double ppp_33 = double.parse(isiipmkabkot[index = 32].ppp_n4);
-              double ppp_34 = double.parse(isiipmkabkot[index = 33].ppp_n4);
-              double ppp_35 = double.parse(isiipmkabkot[index = 34].ppp_n4);
-              double ppp_36 = double.parse(isiipmkabkot[index = 35].ppp_n4);
-
-              double ipm_1 =
-                  double.parse(isiipmkabkot[index = 0].ipm_lfsp2020_n4);
-              double ipm_2 =
-                  double.parse(isiipmkabkot[index = 1].ipm_lfsp2020_n4);
-              double ipm_3 =
-                  double.parse(isiipmkabkot[index = 2].ipm_lfsp2020_n4);
-              double ipm_4 =
-                  double.parse(isiipmkabkot[index = 3].ipm_lfsp2020_n4);
-              double ipm_5 =
-                  double.parse(isiipmkabkot[index = 4].ipm_lfsp2020_n4);
-              double ipm_6 =
-                  double.parse(isiipmkabkot[index = 5].ipm_lfsp2020_n4);
-              double ipm_7 =
-                  double.parse(isiipmkabkot[index = 6].ipm_lfsp2020_n4);
-              double ipm_8 =
-                  double.parse(isiipmkabkot[index = 7].ipm_lfsp2020_n4);
-              double ipm_9 =
-                  double.parse(isiipmkabkot[index = 8].ipm_lfsp2020_n4);
-              double ipm_10 =
-                  double.parse(isiipmkabkot[index = 9].ipm_lfsp2020_n4);
-              double ipm_11 =
-                  double.parse(isiipmkabkot[index = 10].ipm_lfsp2020_n4);
-              double ipm_12 =
-                  double.parse(isiipmkabkot[index = 11].ipm_lfsp2020_n4);
-              double ipm_13 =
-                  double.parse(isiipmkabkot[index = 12].ipm_lfsp2020_n4);
-              double ipm_14 =
-                  double.parse(isiipmkabkot[index = 13].ipm_lfsp2020_n4);
-              double ipm_15 =
-                  double.parse(isiipmkabkot[index = 14].ipm_lfsp2020_n4);
-              double ipm_16 =
-                  double.parse(isiipmkabkot[index = 15].ipm_lfsp2020_n4);
-              double ipm_17 =
-                  double.parse(isiipmkabkot[index = 16].ipm_lfsp2020_n4);
-              double ipm_18 =
-                  double.parse(isiipmkabkot[index = 17].ipm_lfsp2020_n4);
-              double ipm_19 =
-                  double.parse(isiipmkabkot[index = 18].ipm_lfsp2020_n4);
-              double ipm_20 =
-                  double.parse(isiipmkabkot[index = 19].ipm_lfsp2020_n4);
-              double ipm_21 =
-                  double.parse(isiipmkabkot[index = 20].ipm_lfsp2020_n4);
-              double ipm_22 =
-                  double.parse(isiipmkabkot[index = 21].ipm_lfsp2020_n4);
-              double ipm_23 =
-                  double.parse(isiipmkabkot[index = 22].ipm_lfsp2020_n4);
-              double ipm_24 =
-                  double.parse(isiipmkabkot[index = 23].ipm_lfsp2020_n4);
-              double ipm_25 =
-                  double.parse(isiipmkabkot[index = 24].ipm_lfsp2020_n4);
-              double ipm_26 =
-                  double.parse(isiipmkabkot[index = 25].ipm_lfsp2020_n4);
-              double ipm_27 =
-                  double.parse(isiipmkabkot[index = 26].ipm_lfsp2020_n4);
-              double ipm_28 =
-                  double.parse(isiipmkabkot[index = 27].ipm_lfsp2020_n4);
-              double ipm_29 =
-                  double.parse(isiipmkabkot[index = 28].ipm_lfsp2020_n4);
-              double ipm_30 =
-                  double.parse(isiipmkabkot[index = 29].ipm_lfsp2020_n4);
-              double ipm_31 =
-                  double.parse(isiipmkabkot[index = 30].ipm_lfsp2020_n4);
-              double ipm_32 =
-                  double.parse(isiipmkabkot[index = 31].ipm_lfsp2020_n4);
-              double ipm_33 =
-                  double.parse(isiipmkabkot[index = 32].ipm_lfsp2020_n4);
-              double ipm_34 =
-                  double.parse(isiipmkabkot[index = 33].ipm_lfsp2020_n4);
-              double ipm_35 =
-                  double.parse(isiipmkabkot[index = 34].ipm_lfsp2020_n4);
-              double ipm_36 =
-                  double.parse(isiipmkabkot[index = 35].ipm_lfsp2020_n4);
-
-              return Scaffold(
-                  body: Column(
-                children: <Widget>[
-                  //Flexible(
-                  //fit: FlexFit.tight,
-                  //flex: 5,
-                  Container(
-                    width: screenWidth * 1.0,
-                    height: screenHeight * 0.08,
-                    color: Colors.orange,
-                    child: Row(
-                      children: [
-                        Flexible(
-                          fit: FlexFit.tight,
-                          flex: 4,
-                          child: Container(
-                            height: screenHeight * 0.08,
-                            color: Colors.orange,
-                            padding: const EdgeInsets.only(
-                                right: 3, top: 5, bottom: 0),
-                            child: const Text(
-                              'Kabupaten/\n'
-                              'Kota',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13,
-                                  color: Colors.white),
-                            ),
-                          ),
-                        ),
-                        Flexible(
-                          fit: FlexFit.tight,
-                          flex: 2,
-                          child: Container(
-                            height: screenHeight * 0.08,
-                            color: Colors.orange,
-                            padding: const EdgeInsets.only(
-                                left: 5, top: 5, bottom: 2),
-                            child: const Text(
-                              'UHH\n'
-                              '(tahun)',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12.5,
-                                  color: Colors.white),
-                            ),
-                          ),
-                        ),
-                        Flexible(
-                          fit: FlexFit.tight,
-                          flex: 2,
-                          child: Container(
-                            height: screenHeight * 0.08,
-                            color: Colors.orange,
-                            padding: const EdgeInsets.only(
-                                left: 5, top: 5, bottom: 2),
-                            child: const Text(
-                              'RLS\n'
-                              '(tahun)',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12.5,
-                                  color: Colors.white),
-                            ),
-                          ),
-                        ),
-                        Flexible(
-                          fit: FlexFit.tight,
-                          flex: 2,
-                          child: Container(
-                            height: screenHeight * 0.08,
-                            color: Colors.orange,
-                            padding: const EdgeInsets.only(
-                                left: 3, top: 5, bottom: 2),
-                            child: const Text(
-                              'HLS\n'
-                              '(tahun)',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12.5,
-                                  color: Colors.white),
-                            ),
-                          ),
-                        ),
-                        Flexible(
-                          fit: FlexFit.tight,
-                          flex: 2,
-                          child: Container(
-                            height: screenHeight * 0.08,
-                            color: Colors.orange,
-                            padding: const EdgeInsets.only(
-                                left: 0, top: 5, bottom: 2),
-                            child: const Text(
-                              'PPP\n'
-                              '(juta Rp)',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12.5,
-                                  color: Colors.white),
-                            ),
-                          ),
-                        ),
-                        Flexible(
-                          fit: FlexFit.tight,
-                          flex: 2,
-                          child: Container(
-                            height: screenHeight * 0.08,
-                            color: Colors.orange,
-                            padding: const EdgeInsets.only(
-                                left: 6, top: 10, bottom: 0),
-                            child: const Text(
-                              "IPM",
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13,
-                                  color: Colors.white),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(0, 0, 0, 24),
+            children: [
+              SizedBox(
+                width: screenWidth,
+                height: _tableContainerHeight,
+                child: AdaptiveTableLayout<_IpmKabkotRowData>(
+                  items: rows,
+                  isLoading:
+                      snapshot.connectionState == ConnectionState.waiting,
+                  layoutMode: TableLayoutMode.table,
+                  fillHeight: true,
+                  showPagination: false,
+                  showSelection: false,
+                  showSearch: false,
+                  showPrint: false,
+                  showExport: true,
+                  density: TableDensity.compact,
+                  exportOptions: TableExportOptions(
+                    fileName: fileName,
+                    includeTotals: false,
+                    onExport: (format, bytes, exportedFileName) async {
+                      await _showExportDestinationSheet(
+                        scaffoldContext,
+                        bytes,
+                        exportedFileName,
+                      );
+                    },
                   ),
-                  
-                  //),
-                  Expanded(
-                    //flex:16,
-                    child: SingleChildScrollView(
-                      //child: Flexible(
-                      //flex: 20,
-                      //fit: FlexFit.tight,
-                      //child: SizedBox(
-                      //width: screenWidth,
-                      //height: screenHeight,
-                      child: Column(
-                        children: [
-                          // Cilacap
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.transparent,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota1,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh1, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_1, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_1, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_1, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_1, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Banyumas
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.grey.shade200,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota2,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh2, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_2, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_2, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_2, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_2, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Purbalingga
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.transparent,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota3,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh3, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_3, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_3, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_3, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_3, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Banjarnegara
-
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.grey.shade200,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota4,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh4, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_4, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_4, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_4, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_4, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Kebumen
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.transparent,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota5,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh5, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_5, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_5, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_5, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_5, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Purworejo
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.grey.shade200,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota6,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh6, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_6, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_6, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_6, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_6, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          // Wonosobo
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.transparent,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota7,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh7, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_7, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_7, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_7, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_7, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Magelang
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.grey.shade200,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota8,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh8, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_8, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_8, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_8, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_8, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Boyolali
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.transparent,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota9,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh9, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_9, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_9, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_9, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_9, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Klaten
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.grey.shade200,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota10,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh10, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_10, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_10, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_10, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_10, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Sukoharjo
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.transparent,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota11,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh11, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_11, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_11, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_11, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_11, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Wonogiri
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.grey.shade200,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota12,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh12, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_12, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_12, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_12, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_12, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Karanganyar
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.transparent,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota13,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh13, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_13, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_13, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_13, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_13, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Sragen
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.grey.shade200,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota14,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh14, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_14, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_14, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_14, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_14, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Grobogan
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.transparent,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota15,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh15, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_15, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_15, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_15, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_15, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Blora
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.grey.shade200,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota16,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh16, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_16, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_16, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_16, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_16, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Rembang
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.transparent,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota17,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh17, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_17, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_17, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_17, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_17, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Pati
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.grey.shade200,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota18,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh18, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_18, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_18, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_18, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_18, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Kudus
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.transparent,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota19,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh19, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_19, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_19, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_19, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_19, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Jepara
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.grey.shade200,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota20,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh20, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_20, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_20, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_20, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_20, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Demak
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.transparent,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota21,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh21, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_21, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_21, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_21, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_21, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Semarang
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.grey.shade200,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota22,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh22, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_22, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_22, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_22, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_22, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Temanggung
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.transparent,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota23,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh23, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_23, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_23, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_23, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_23, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Kendal
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.grey.shade200,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota24,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh24, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_24, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_24, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_24, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_24, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Batang
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.transparent,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota25,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh25, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_25, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_25, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_25, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_25, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Pekalongan
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.grey.shade200,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota26,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh26, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_26, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_26, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_26, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_26, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Pemalang
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.transparent,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota27,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh27, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_27, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_27, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_27, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_27, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Tegal
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.grey.shade200,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota28,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh28, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_28, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_28, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_28, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_28, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Brebes
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.transparent,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota29,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh29, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_29, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_29, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_29, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_29, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          // Kota Magelang
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.grey.shade200,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota30,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh30, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_30, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_30, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_30, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_30, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Kota Surakarta
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.transparent,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota31,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh31, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_31, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_31, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_31, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_31, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Kota Salatiga
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.grey.shade200,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota32,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh32, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_32, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_32, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_32, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_32, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Kota Semarang
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.transparent,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota33,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh33, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_33, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_33, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_33, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_33, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Kota Pekalongan
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.grey.shade200,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 0, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota34,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 12.7,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh34, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_34, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_34, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_34, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_34, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Kota Tegal
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.032,
-                            color: Colors.transparent,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      kabkota35,
-                                      textAlign: TextAlign.left,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(uhh35, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(rls_35, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(hls_35, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ppp_35, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 1, bottom: 1),
-                                    child: Text(
-                                      Format.convertTo(ipm_35, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.normal),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          //Total
-                          Container(
-                            width: screenWidth * 1.0,
-                            height: screenHeight * 0.050,
-                            color: Colors.orange,
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        left: 5, right: 3, top: 3, bottom: 3),
-                                    child: Text(
-                                      kabkota36,
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 13,
-                                          color: Colors.white),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 3, bottom: 3),
-                                    child: Text(
-                                      Format.convertTo(uhh36, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 13,
-                                          color: Colors.white),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 3, bottom: 3),
-                                    child: Text(
-                                      Format.convertTo(rls_36, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 13,
-                                          color: Colors.white),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 5, top: 3, bottom: 3),
-                                    child: Text(
-                                      Format.convertTo(hls_36, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 13,
-                                          color: Colors.white),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 3, top: 3, bottom: 3),
-                                    child: Text(
-                                      Format.convertTo(ppp_36, 3),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 13,
-                                          color: Colors.white),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    padding: const EdgeInsets.only(
-                                        right: 6, top: 3, bottom: 3),
-                                    child: Text(
-                                      Format.convertTo(ipm_36, 2),
-                                      textAlign: TextAlign.right,
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 13,
-                                          color: Colors.white),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Container(
-                            alignment: Alignment.centerLeft,
-                            padding: const EdgeInsets.only(
-                              top: 4,
-                              left: 4,
-                              bottom: 0,
-                            ),
-                            child: const Text(
-                              " Keterangan :",
-                              style: TextStyle(
-                                  fontSize: 10, fontWeight: FontWeight.bold),
-                            ),
-                          ),
-                          Container(
-                            alignment: Alignment.centerLeft,
-                            padding: const EdgeInsets.only(
-                              top: 4,
-                              left: 14,
-                              bottom: 0,
-                            ),
-                            child: const Text(
-                              "Tahun 2019 UHH dihitung berdasarkan SP2010, tahun 2020-2023 UHH dihitung berdasarkan SP2020 Long Form.",
-                              style: TextStyle(
-                                  fontSize: 10, fontWeight: FontWeight.normal),
-                            ),
-                          ),
-                          Container(
-                            alignment: Alignment.centerLeft,
-                            padding: const EdgeInsets.only(
-                              top: 4,
-                              left: 14,
-                              bottom: 0,
-                            ),
-                            child: const Text(
-                              "UHH : Usia Harapan Hidup (tahun).",
-                              style: TextStyle(
-                                  fontSize: 10, fontWeight: FontWeight.normal),
-                            ),
-                          ),
-                          Container(
-                            alignment: Alignment.centerLeft,
-                            padding: const EdgeInsets.only(
-                              top: 4,
-                              left: 14,
-                              bottom: 0,
-                            ),
-                            child: const Text(
-                              "RLS : Rata-rata Lama Sekolah (tahun).",
-                              style: TextStyle(
-                                  fontSize: 10, fontWeight: FontWeight.normal),
-                            ),
-                          ),
-                          Container(
-                            alignment: Alignment.centerLeft,
-                            padding: const EdgeInsets.only(
-                              top: 4,
-                              left: 14,
-                              bottom: 0,
-                            ),
-                            child: const Text(
-                              "HLS : Harapan Lama Sekolah (tahun).",
-                              style: TextStyle(
-                                  fontSize: 10, fontWeight: FontWeight.normal),
-                            ),
-                          ),
-                          Container(
-                            alignment: Alignment.centerLeft,
-                            padding: const EdgeInsets.only(
-                              top: 4,
-                              left: 14,
-                              bottom: 0,
-                            ),
-                            child: const Text(
-                              "PPP : Pengeluaran Per kapita disesuaikan/Purchasing Power Parity (Juta Rupiah).",
-                              style: TextStyle(
-                                  fontSize: 10, fontWeight: FontWeight.normal),
-                            ),
-                          ),
-                          Container(
-                            alignment: Alignment.centerLeft,
-                            padding: const EdgeInsets.only(
-                              top: 4,
-                              left: 14,
-                              bottom: 4,
-                            ),
-                            child: const Text(
-                              "IPM : Indeks Pembangunan Manusia (Human Development Index).",
-                              style: TextStyle(
-                                  fontSize: 10, fontWeight: FontWeight.normal),
-                            ),
-                          ),
-                          Container(
-                            alignment: Alignment.centerLeft,
-                            padding: const EdgeInsets.only(
-                              top: 4,
-                              left: 4,
-                              bottom: 10,
-                            ),
-                            child: const Text(
-                              " Sumber Data : Survei Sosial Ekonomi Nasional (SUSENAS)",
-                              style: TextStyle(
-                                  fontSize: 10, fontWeight: FontWeight.bold),
-                            ),
-                          ),
-                        ],
+                  theme:
+                      AdaptiveTableTheme.light(
+                        scaffoldContext,
+                        accentColor: _bluePrimary,
+                      ).copyWith(
+                        cardMargin: EdgeInsets.zero,
+                        headerBackgroundColor: _bluePrimary,
+                        rowBackgroundColor: const Color(0xFFF5FAFF),
+                        alternateRowBackgroundColor: const Color(0xFFE3F2FD),
+                        useAlternateRows: true,
                       ),
+                  columns: [
+                    AdaptiveTableColumn<_IpmKabkotRowData>(
+                      id: 'kab_kota',
+                      title: 'Kabupaten/Kota',
+                      width: _firstColWidth,
+                      pin: ColumnPin.start,
+                      alignment: TableColumnAlignment.center,
+                      headerBuilder: (_) => _headerCell('Kabupaten/\nKota'),
+                      cellBuilder: (_, row) =>
+                          _dataCell(row, row.kabKota, isNumeric: false),
                     ),
-                  ),
-                ],
-              ));
-            },
+                    _numCol('uhh', 'UHH\n(tahun)', 'UHH (tahun)', (r) => r.uhh),
+                    _numCol('rls', 'RLS\n(tahun)', 'RLS (tahun)', (r) => r.rls),
+                    _numCol('hls', 'HLS\n(tahun)', 'HLS (tahun)', (r) => r.hls),
+                    _numCol(
+                      'ppp',
+                      'PPP\n(juta Rp)',
+                      'PPP (juta Rp)',
+                      (r) => r.ppp,
+                      decimals: 3,
+                    ),
+                    _numCol('ipm', 'IPM', 'IPM', (r) => r.ipm),
+                  ],
+                  valueProviders: {
+                    'kab_kota': (d) => d.kabKota,
+                    'uhh': (d) => d.uhh,
+                    'rls': (d) => d.rls,
+                    'hls': (d) => d.hls,
+                    'ppp': (d) => d.ppp,
+                    'ipm': (d) => d.ipm,
+                  },
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.only(top: 6, left: 6, right: 6),
+                child: Text(
+                  'Keterangan :',
+                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.only(top: 3, left: 14, right: 6),
+                child: Text(
+                  'Tahun 2019 UHH dihitung berdasarkan SP2010, tahun 2020-2023 UHH dihitung berdasarkan SP2020 Long Form.\n'
+                  'UHH : Usia Harapan Hidup (tahun).\n'
+                  'RLS : Rata-rata Lama Sekolah (tahun).\n'
+                  'HLS : Harapan Lama Sekolah (tahun).\n'
+                  'PPP : Pengeluaran Per kapita disesuaikan/Purchasing Power Parity (Juta Rupiah).\n'
+                  'IPM : Indeks Pembangunan Manusia (Human Development Index).',
+                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.normal),
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.only(top: 4, left: 6, right: 6, bottom: 10),
+                child: Text(
+                  'Sumber Data : Survei Sosial Ekonomi Nasional (SUSENAS)',
+                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
           );
-        }
-        if (snapshot.hasError) {
-          return const Text('Database Error');
-        } else {
-          return const Center(child: CircularProgressIndicator(strokeWidth: 3));
-        }
-      },
-    ));
+        },
+      ),
+    );
   }
 }

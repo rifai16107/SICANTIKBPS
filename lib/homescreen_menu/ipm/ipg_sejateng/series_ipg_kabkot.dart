@@ -36,16 +36,25 @@ class _SeriesIpgkabkot extends State<SeriesIpgkabkot> {
         child: Column(
           children: [
             Container(
-              height: screenHeight * 0.088,
+              constraints: const BoxConstraints(minHeight: 74),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
               color: Colors.black,
               child: const Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 0, horizontal: 2),
-                  child: Text(
-                    "[IPG] Indek Pembangunan Manusia (IPM) Kabupaten/Kota di Jawa Tengah Menurut Jenis Kelamin",
-                    style: TextStyle(color: Colors.white, fontSize: 15),
-                    textAlign: TextAlign.center,
-                  ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '[IPG] dan Indeks Pembangunan Manusia (IPM) Menurut Jenis Kelamin di Jawa Tengah',
+                      style: TextStyle(color: Colors.white, fontSize: 15),
+                      textAlign: TextAlign.center,
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      'Geser tabe/baris/kolom untuk melihat data/bagian tabel lainnya',
+                      style: TextStyle(color: Colors.white70, fontSize: 11),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                 ),
               ),
             ),
