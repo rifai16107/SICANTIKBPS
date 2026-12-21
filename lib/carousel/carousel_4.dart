@@ -3,8 +3,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:bps_cilacap/format_angka.dart';
-import 'package:bps_cilacap/homescreen_menu/ipm/ipm_kabkot/ipm_cilacap/ipm_cilacap_content.dart';
-import 'package:bps_cilacap/homescreen_menu/ipm/ipm_kabkot/ipg_cilacap/ipm_gender_kab_content.dart';
+import 'package:bps_cilacap/homescreen_menu/ipm/ipm_cilacap/ipm_cilacap_content.dart';
+import 'package:bps_cilacap/homescreen_menu/ipm/ipg_cilacap/ipm_gender_kab_content.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
@@ -19,8 +19,10 @@ class RepositoryIndikatorUtama {
       if (response.statusCode == 200) {
         var cokk = jsonDecode(response.body);
         return (cokk['data'] as List)
-            .map((isiindikatorutama) =>
-                ModelIndikatorUtama.fromJson(isiindikatorutama))
+            .map(
+              (isiindikatorutama) =>
+                  ModelIndikatorUtama.fromJson(isiindikatorutama),
+            )
             .toList();
       }
     } catch (isiindikatorutama) {
@@ -37,12 +39,13 @@ class ModelIndikatorUtama {
   final String bulan;
   final String tahun;
 
-  ModelIndikatorUtama(
-      {required this.id,
-      required this.indikator,
-      required this.nilai,
-      required this.bulan,
-      required this.tahun});
+  ModelIndikatorUtama({
+    required this.id,
+    required this.indikator,
+    required this.nilai,
+    required this.bulan,
+    required this.tahun,
+  });
 
   factory ModelIndikatorUtama.fromJson(Map<String, dynamic> json) {
     return ModelIndikatorUtama(
@@ -68,7 +71,8 @@ class _carouselSlider4State extends State<carouselSlider4> {
   @override
   Widget build(BuildContext context) {
     var screenWidth = MediaQuery.of(context).size.width;
-    var screenHeight = MediaQuery.of(context).size.height -
+    var screenHeight =
+        MediaQuery.of(context).size.height -
         MediaQuery.of(context).padding.top -
         MediaQuery.of(context).padding.bottom;
     return FutureBuilder(
@@ -79,12 +83,16 @@ class _carouselSlider4State extends State<carouselSlider4> {
           return PageView.builder(
             itemCount: 1,
             itemBuilder: (context, index) {
-              String tahunIpm =
-                  isiindikatorutama[index = 6].tahun.substring(5, 9);
+              String tahunIpm = isiindikatorutama[index = 6].tahun.substring(
+                5,
+                9,
+              );
               double ipmNow = double.parse(isiindikatorutama[index = 6].nilai);
 
-              String tahunIpg =
-                  isiindikatorutama[index = 19].tahun.substring(0, 4);
+              String tahunIpg = isiindikatorutama[index = 19].tahun.substring(
+                0,
+                4,
+              );
               double ipgNow = double.parse(isiindikatorutama[index = 19].nilai);
 
               return Container(
@@ -117,11 +125,14 @@ class _carouselSlider4State extends State<carouselSlider4> {
                           ),
                           child: InkWell(
                             onTap: () {
-                              Navigator.push(context, MaterialPageRoute(
-                                builder: (context) {
-                                  return const IpmKabContent();
-                                },
-                              ));
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) {
+                                    return const IpmKabContent();
+                                  },
+                                ),
+                              );
                             },
                             splashColor: Colors.blueGrey,
                             child: Column(
@@ -130,56 +141,76 @@ class _carouselSlider4State extends State<carouselSlider4> {
                                 Container(
                                   width: screenWidth * 0.40,
                                   height: screenHeight * 0.025,
-                                  color:
-                                      const Color.fromARGB(255, 231, 232, 233),
+                                  color: const Color.fromARGB(
+                                    255,
+                                    231,
+                                    232,
+                                    233,
+                                  ),
                                   //margin: const EdgeInsets.only(left: 2, top:5),
                                   child: const Text(
                                     "Indeks Pembangunan",
                                     style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 13),
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13,
+                                    ),
                                     textAlign: TextAlign.center,
                                   ),
                                 ),
                                 Container(
                                   width: screenWidth * 0.40,
                                   height: screenHeight * 0.022,
-                                  color:
-                                      const Color.fromARGB(255, 231, 232, 233),
+                                  color: const Color.fromARGB(
+                                    255,
+                                    231,
+                                    232,
+                                    233,
+                                  ),
                                   //margin: const EdgeInsets.only(left: 2, top:5),
                                   child: const Text(
                                     'Manusia (IPM)',
                                     style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.bold),
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                     textAlign: TextAlign.center,
                                   ),
                                 ),
                                 Container(
                                   width: screenWidth * 0.40,
                                   height: screenHeight * 0.021,
-                                  color:
-                                      const Color.fromARGB(255, 231, 232, 233),
+                                  color: const Color.fromARGB(
+                                    255,
+                                    231,
+                                    232,
+                                    233,
+                                  ),
                                   //margin: const EdgeInsets.only(left: 2, top:5),
                                   child: Text(
                                     ' $tahunIpm ',
                                     style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.normal),
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.normal,
+                                    ),
                                     textAlign: TextAlign.center,
                                   ),
                                 ),
                                 Container(
                                   width: screenWidth * 0.40,
                                   height: screenHeight * 0.005,
-                                  color:
-                                      const Color.fromARGB(255, 231, 232, 233),
+                                  color: const Color.fromARGB(
+                                    255,
+                                    231,
+                                    232,
+                                    233,
+                                  ),
                                   //margin: const EdgeInsets.only(left: 2, top:5),
                                   child: const Text(
                                     '',
                                     style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.normal),
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.normal,
+                                    ),
                                     textAlign: TextAlign.center,
                                   ),
                                 ),
@@ -205,11 +236,14 @@ class _carouselSlider4State extends State<carouselSlider4> {
                                       height: screenHeight * 0.035,
                                       alignment: Alignment.center,
                                       margin: const EdgeInsets.only(top: 10),
-                                      child: Text(Format.convertTo(ipmNow, 2),
-                                          style: const TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.bold,
-                                              color: Colors.black)),
+                                      child: Text(
+                                        Format.convertTo(ipmNow, 2),
+                                        style: const TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.black,
+                                        ),
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -242,11 +276,14 @@ class _carouselSlider4State extends State<carouselSlider4> {
                           ),
                           child: InkWell(
                             onTap: () {
-                              Navigator.push(context, MaterialPageRoute(
-                                builder: (context) {
-                                  return const IpmGenderKabContent();
-                                },
-                              ));
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) {
+                                    return const IpmGenderKabContent();
+                                  },
+                                ),
+                              );
                             },
                             splashColor: Colors.blueGrey,
                             child: Column(
@@ -255,42 +292,57 @@ class _carouselSlider4State extends State<carouselSlider4> {
                                 Container(
                                   width: screenWidth * 0.40,
                                   height: screenHeight * 0.025,
-                                  color:
-                                      const Color.fromARGB(255, 231, 232, 233),
+                                  color: const Color.fromARGB(
+                                    255,
+                                    231,
+                                    232,
+                                    233,
+                                  ),
                                   //margin: const EdgeInsets.only(left: 2, top:5),
                                   child: const Text(
                                     "Indeks Pembangunan",
                                     style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 13),
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13,
+                                    ),
                                     textAlign: TextAlign.center,
                                   ),
                                 ),
                                 Container(
                                   width: screenWidth * 0.40,
                                   height: screenHeight * 0.022,
-                                  color:
-                                      const Color.fromARGB(255, 231, 232, 233),
+                                  color: const Color.fromARGB(
+                                    255,
+                                    231,
+                                    232,
+                                    233,
+                                  ),
                                   //margin: const EdgeInsets.only(left: 2, top:5),
                                   child: const Text(
                                     'Gender (IPG)',
                                     style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.bold),
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                     textAlign: TextAlign.center,
                                   ),
                                 ),
                                 Container(
                                   width: screenWidth * 0.40,
                                   height: screenHeight * 0.021,
-                                  color:
-                                      const Color.fromARGB(255, 231, 232, 233),
+                                  color: const Color.fromARGB(
+                                    255,
+                                    231,
+                                    232,
+                                    233,
+                                  ),
                                   //margin: const EdgeInsets.only(left: 2, top:5),
                                   child: Text(
                                     ' $tahunIpg ',
                                     style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.normal),
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.normal,
+                                    ),
                                     textAlign: TextAlign.center,
                                   ),
                                 ),
@@ -298,14 +350,19 @@ class _carouselSlider4State extends State<carouselSlider4> {
                                 Container(
                                   width: screenWidth * 0.40,
                                   height: screenHeight * 0.005,
-                                  color:
-                                      const Color.fromARGB(255, 231, 232, 233),
+                                  color: const Color.fromARGB(
+                                    255,
+                                    231,
+                                    232,
+                                    233,
+                                  ),
                                   //margin: const EdgeInsets.only(left: 2, top:5),
                                   child: const Text(
                                     '',
                                     style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.normal),
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.normal,
+                                    ),
                                     textAlign: TextAlign.center,
                                   ),
                                 ),
@@ -331,11 +388,14 @@ class _carouselSlider4State extends State<carouselSlider4> {
                                       height: screenHeight * 0.035,
                                       alignment: Alignment.center,
                                       margin: const EdgeInsets.only(top: 10),
-                                      child: Text(Format.convertTo(ipgNow, 2),
-                                          style: const TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.bold,
-                                              color: Colors.black)),
+                                      child: Text(
+                                        Format.convertTo(ipgNow, 2),
+                                        style: const TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.black,
+                                        ),
+                                      ),
                                     ),
                                   ],
                                 ),

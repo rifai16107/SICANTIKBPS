@@ -3,7 +3,7 @@
 import 'package:bps_cilacap/restAPI/repository_ipm.dart';
 import 'package:bps_cilacap/format_angka.dart';
 import 'package:bps_cilacap/Icons/back_icons_icons.dart';
-import 'package:bps_cilacap/homescreen_menu/ipm/ipm_kabkot/ipg_cilacap/body_grafik_ipm_gender.dart';
+import 'package:bps_cilacap/homescreen_menu/ipm/ipg_cilacap/body_grafik_ipm_gender.dart';
 import 'package:flutter/material.dart';
 
 class IpmGenderKabContent extends StatefulWidget {
@@ -1396,15 +1396,14 @@ class _IpmGenderKabContentState extends State<IpmGenderKabContent> {
                                       223,
                                       233,
                                     ),
-                                     child: const Text(
-                                        "PPP (juta rp)",
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                        //textAlign: TextAlign.left,
-                                     ),
-                                    
+                                    child: const Text(
+                                      "PPP (juta rp)",
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                      //textAlign: TextAlign.left,
+                                    ),
                                   ),
                                 ),
                                 Flexible(

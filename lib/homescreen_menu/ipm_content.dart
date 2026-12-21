@@ -1,7 +1,7 @@
 import 'package:bps_cilacap/Icons/back_icons_icons.dart';
-import 'package:bps_cilacap/homescreen_menu/ipm/ipm_kabkot/ipm_cilacap/ipm_cilacap_content.dart';
+import 'package:bps_cilacap/homescreen_menu/ipm/ipm_cilacap/ipm_cilacap_content.dart';
 import 'package:bps_cilacap/homescreen_menu/ipm/idg/idg_kab_content.dart';
-import 'package:bps_cilacap/homescreen_menu/ipm/ipm_kabkot/ipg_cilacap/ipm_gender_kab_content.dart';
+import 'package:bps_cilacap/homescreen_menu/ipm/ipg_cilacap/ipm_gender_kab_content.dart';
 import 'package:bps_cilacap/homescreen_menu/ipm/ipm_kabkot/series_ipm_se_jateng.dart';
 import 'package:bps_cilacap/homescreen_menu/ipm/ipg_sejateng/series_ipg_kabkot.dart';
 import 'package:bps_cilacap/homescreen_menu/ipm/idg/series_idg_kabkot.dart';
@@ -360,7 +360,7 @@ class _IpmContentState extends State<IpmContent> {
                       const Divider(height: 15, color: Colors.transparent),
                       Card(
                         elevation: 20,
-                        color: const Color.fromRGBO(236, 138, 20, 0.882),
+                        color: Colors.blue[900],
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                           side: BorderSide(color: Colors.grey),
@@ -412,7 +412,7 @@ class _IpmContentState extends State<IpmContent> {
                       //const Divider(height: 1, color: Colors.transparent),
                       Card(
                         elevation: 20,
-                        color: const Color.fromRGBO(236, 138, 20, 0.882),
+                        color: Colors.blue[900],
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                           side: BorderSide(color: Colors.grey),
@@ -466,7 +466,7 @@ class _IpmContentState extends State<IpmContent> {
                       //const Divider(height: 1, color: Colors.transparent),
                       Card(
                         elevation: 20,
-                        color: const Color.fromRGBO(236, 138, 20, 0.882),
+                        color: Colors.blue[900],
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                           side: BorderSide(color: Colors.grey),
@@ -518,7 +518,7 @@ class _IpmContentState extends State<IpmContent> {
                       //const Divider(height: 1, color: Colors.transparent),
                       Card(
                         elevation: 20,
-                        color: const Color.fromRGBO(236, 138, 20, 0.882),
+                        color: Colors.blue[900],
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                           side: BorderSide(color: Colors.grey),
@@ -572,7 +572,7 @@ class _IpmContentState extends State<IpmContent> {
                       //const Divider(height: 1, color: Colors.transparent),
                       Card(
                         elevation: 20,
-                        color: const Color.fromRGBO(236, 138, 20, 0.882),
+                        color: Colors.blue[900],
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                           side: BorderSide(color: Colors.grey),
@@ -624,7 +624,7 @@ class _IpmContentState extends State<IpmContent> {
                       //const Divider(height: 1, color: Colors.transparent),
                       Card(
                         elevation: 20,
-                        color: const Color.fromRGBO(236, 138, 20, 0.882),
+                        color: Colors.blue[900],
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                           side: BorderSide(color: Colors.grey),
@@ -678,7 +678,7 @@ class _IpmContentState extends State<IpmContent> {
                       //const Divider(height: 1, color: Colors.transparent),
                       Card(
                         elevation: 20,
-                        color: const Color.fromRGBO(236, 138, 20, 0.882),
+                        color: Colors.blue[900],
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                           side: BorderSide(color: Colors.grey),

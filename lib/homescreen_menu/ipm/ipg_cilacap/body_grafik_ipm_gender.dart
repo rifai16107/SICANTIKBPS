@@ -1,7 +1,7 @@
 // ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables
 
 import 'package:bps_cilacap/Icons/back_icons_icons.dart';
-import 'package:bps_cilacap/homescreen_menu/ipm/ipm_kabkot/ipg_cilacap/grafik_ipm_gender.dart';
+import 'package:bps_cilacap/homescreen_menu/ipm/ipg_cilacap/grafik_ipm_gender.dart';
 import 'package:flutter/material.dart';
 
 class BodyGrafikIpmGender extends StatefulWidget {
