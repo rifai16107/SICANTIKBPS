@@ -63,10 +63,10 @@ class _BodySkdKabkotTahunanState extends State<BodySkdKabkotTahunan> {
   int _selectedIndex = 0;
 
   final List<Widget> _pages = const [
-    SkdkabkotTahunanA(),
-    SkdkabkotTahunanB(),
-    SkdkabkotTahunanC(),
     SkdkabkotTahunanD(),
+    SkdkabkotTahunanC(),
+    SkdkabkotTahunanB(),
+    SkdkabkotTahunanA(),
   ];
 
   @override
@@ -78,10 +78,10 @@ class _BodySkdKabkotTahunanState extends State<BodySkdKabkotTahunan> {
   List<String> _extractYears(String rawTahun) {
     if (rawTahun.length >= 19) {
       return [
-        rawTahun.substring(0, 4),
-        rawTahun.substring(5, 9),
-        rawTahun.substring(10, 14),
         rawTahun.substring(15, 19),
+        rawTahun.substring(10, 14),
+        rawTahun.substring(5, 9),
+        rawTahun.substring(0, 4),
       ];
     }
     final parts = rawTahun
@@ -201,10 +201,7 @@ class _BodySkdKabkotTahunanState extends State<BodySkdKabkotTahunan> {
                     ),
                     child: Container(
                       color: Colors.white,
-                      child: IndexedStack(
-                        index: safeIndex,
-                        children: _pages,
-                      ),
+                      child: IndexedStack(index: safeIndex, children: _pages),
                     ),
                   ),
                 ),
