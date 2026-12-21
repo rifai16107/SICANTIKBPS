@@ -1,8 +1,31 @@
-// ignore_for_file: camel_case_types, prefer_interpolation_to_compose_strings
+// ignore_for_file: camel_case_types, library_private_types_in_public_api
 
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:bps_cilacap/format_angka.dart';
 import 'package:bps_cilacap/restAPI/repository_inflasi.dart';
 import 'package:flutter/material.dart';
-import 'package:bps_cilacap/format_angka.dart';
+import 'package:flutter_table_layout/flutter_table_layout.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:share_plus/share_plus.dart';
+
+class _InflasiRowData {
+  final String kelompok;
+  final double ihk;
+  final double inflasi;
+  final double andil;
+  final bool isTotal;
+
+  const _InflasiRowData({
+    required this.kelompok,
+    required this.ihk,
+    required this.inflasi,
+    required this.andil,
+    this.isTotal = false,
+  });
+}
 
 class InflasiBulananA extends StatefulWidget {
   const InflasiBulananA({Key? key}) : super(key: key);
@@ -11,888 +34,552 @@ class InflasiBulananA extends StatefulWidget {
   State<InflasiBulananA> createState() => _InflasiBulananAState();
 }
 
-RepositoryInflasi repositoryinflasi = RepositoryInflasi();
-
 class _InflasiBulananAState extends State<InflasiBulananA> {
+  final RepositoryInflasi repositoryInflasi = RepositoryInflasi();
+  late final Future<dynamic> _futureData = repositoryInflasi.getData();
+
+  static const Color _bluePrimary = Color(0xFF0D47A1);
+  static const double _firstColWidth = 175.0;
+  static const double _numColWidth = 105.0;
+  static const double _headerRowHeight = 46.0;
+  static const double _totalRowHeight = 28.0;
+  static const double _colGapFillBleed = 20.0;
+  static const double _tableContainerHeight = 460.0;
+
+  double _num(dynamic v) {
+    if (v == null) return 0.0;
+    if (v is num) return v.toDouble();
+    return double.tryParse(v.toString().replaceAll(',', '').trim()) ?? 0.0;
+  }
+
+  dynamic _readField(dynamic item, String key) {
+    if (item == null) return null;
+    if (item is Map) return item[key];
+    try {
+      final d = item as dynamic;
+      switch (key) {
+        case 'bulan':
+          return d.bulan;
+        case 'tahun':
+          return d.tahun;
+        case 'periode':
+          return d.periode;
+        case 'sembako':
+          return d.sembako;
+        case 'sandang':
+          return d.sandang;
+        case 'perumahan':
+          return d.perumahan;
+        case 'perlengkapan':
+          return d.perlengkapan;
+        case 'kesehatan':
+          return d.kesehatan;
+        case 'transportasi':
+          return d.transportasi;
+        case 'informasi':
+          return d.informasi;
+        case 'rekreasi':
+          return d.rekreasi;
+        case 'pendidikan':
+          return d.pendidikan;
+        case 'penyedia_pangan':
+          return d.penyedia_pangan;
+        case 'perawatan_pribadi':
+          return d.perawatan_pribadi;
+        case 'total':
+          return d.total;
+        default:
+          return null;
+      }
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String _extractMonthYearSuffix(List rawList) {
+    if (rawList.isEmpty) return '';
+    final target = rawList.length > 2 ? rawList[2] : rawList.first;
+
+    final rawBulan = (_readField(target, 'bulan') ?? '').toString().trim();
+    final rawTahun = (_readField(target, 'tahun') ?? '').toString().trim();
+    final rawPeriode = (_readField(target, 'periode') ?? '').toString().trim();
+
+    String year = '';
+    final yearSource = '$rawTahun $rawPeriode $rawBulan';
+    final yearMatch = RegExp(r'(19|20)\d{2}').firstMatch(yearSource);
+    if (yearMatch != null) {
+      year = yearMatch.group(0)!;
+    }
+
+    String month = '';
+    final monthText = '$rawBulan $rawPeriode'.toLowerCase();
+    const bulanMap = <String, String>{
+      'januari': 'januari',
+      'jan': 'januari',
+      'februari': 'februari',
+      'feb': 'februari',
+      'maret': 'maret',
+      'mar': 'maret',
+      'april': 'april',
+      'apr': 'april',
+      'mei': 'mei',
+      'juni': 'juni',
+      'jun': 'juni',
+      'juli': 'juli',
+      'jul': 'juli',
+      'agustus': 'agustus',
+      'agu': 'agustus',
+      'september': 'september',
+      'sep': 'september',
+      'oktober': 'oktober',
+      'okt': 'oktober',
+      'november': 'november',
+      'nov': 'november',
+      'desember': 'desember',
+      'des': 'desember',
+    };
+
+    for (final entry in bulanMap.entries) {
+      if (monthText.contains(entry.key)) {
+        month = entry.value;
+        break;
+      }
+    }
+
+    if (month.isEmpty) {
+      final numMatch = RegExp(r'\b(0?[1-9]|1[0-2])\b').firstMatch(rawBulan);
+      if (numMatch != null) {
+        month = numMatch.group(0)!.padLeft(2, '0');
+      }
+    }
+
+    final combined = '$month$year'.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '');
+    return combined;
+  }
+
+  List<_InflasiRowData> _mapRows(List isiInflasi) {
+    if (isiInflasi.length < 3) return const [];
+
+    final ihkItem = isiInflasi[2];
+    final inflasiItem = isiInflasi[1];
+    final andilItem = isiInflasi[0];
+
+    const groups = <List<String>>[
+      ['Makanan, Minuman, Tembakau', 'sembako'],
+      ['Pakaian & Alas Kaki', 'sandang'],
+      ['Perumahan, Air, Listrik & Bahan Bakar', 'perumahan'],
+      ['Perlengkapan, Peralatan & Pemeliharaan Rutin Rumah Tangga', 'perlengkapan'],
+      ['Kesehatan', 'kesehatan'],
+      ['Transportasi', 'transportasi'],
+      ['Informasi, Komunikasi, Keuangan', 'informasi'],
+      ['Rekreasi, Olahraga & Budaya', 'rekreasi'],
+      ['Pendidikan', 'pendidikan'],
+      ['Penyedia Makanan & Minuman/Restoran', 'penyedia_pangan'],
+      ['Perawatan Pribadi & Jasa Lainnya', 'perawatan_pribadi'],
+    ];
+
+    final rows = groups.map((g) {
+      final label = g[0];
+      final key = g[1];
+      return _InflasiRowData(
+        kelompok: label,
+        ihk: _num(_readField(ihkItem, key)),
+        inflasi: _num(_readField(inflasiItem, key)),
+        andil: _num(_readField(andilItem, key)),
+      );
+    }).toList();
+
+    rows.add(
+      _InflasiRowData(
+        kelompok: 'Umum',
+        ihk: _num(_readField(ihkItem, 'total')),
+        inflasi: _num(_readField(inflasiItem, 'total')),
+        andil: _num(_readField(andilItem, 'total')),
+        isTotal: true,
+      ),
+    );
+
+    return rows;
+  }
+
+  /// Menampilkan pilihan tujuan ekspor: Simpan ke HP atau Bagikan (Drive, Email, WA, dll.)
+  Future<void> _showExportDestinationSheet(
+    BuildContext context,
+    Uint8List bytes,
+    String fileName,
+  ) async {
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade400,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 2,
+                  ),
+                  child: Text(
+                    'Ekspor: $fileName',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                const Divider(),
+                ListTile(
+                  dense: true,
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFE3F2FD),
+                    child: Icon(Icons.download_rounded, color: _bluePrimary),
+                  ),
+                  title: const Text(
+                    'Simpan ke Penyimpanan HP',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text('Simpan langsung ke folder Download'),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _saveToInternalStorage(context, bytes, fileName);
+                  },
+                ),
+                ListTile(
+                  dense: true,
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFE3F2FD),
+                    child: Icon(Icons.share_rounded, color: _bluePrimary),
+                  ),
+                  title: const Text(
+                    'Kirim ke Google Drive, Email, dll.',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text('Bagikan file melalui aplikasi lain'),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _shareToOtherApps(context, bytes, fileName);
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// Opsi 1: Simpan langsung ke Internal Storage HP
+  Future<void> _saveToInternalStorage(
+    BuildContext context,
+    Uint8List bytes,
+    String fileName,
+  ) async {
+    try {
+      Directory? targetDir;
+
+      if (Platform.isAndroid) {
+        final status = await Permission.storage.status;
+        if (!status.isGranted && !status.isPermanentlyDenied) {
+          await Permission.storage.request();
+        }
+
+        final downloadDir = Directory('/storage/emulated/0/Download');
+        if (await downloadDir.exists()) {
+          targetDir = downloadDir;
+        } else {
+          targetDir = await getExternalStorageDirectory();
+        }
+      } else if (Platform.isIOS) {
+        targetDir = await getApplicationDocumentsDirectory();
+      } else {
+        targetDir = await getDownloadsDirectory();
+      }
+
+      if (targetDir == null) {
+        throw Exception('Direktori penyimpanan tidak ditemukan.');
+      }
+
+      final filePath = '${targetDir.path}/$fileName';
+      await File(filePath).writeAsBytes(bytes, flush: true);
+
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('File tersimpan di:\n$filePath'),
+          backgroundColor: _bluePrimary,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal menyimpan file: $e'),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+    }
+  }
+
+  /// Opsi 2: Buka Share Sheet sistem (Google Drive, Gmail/Email, WhatsApp, dll.)
+  Future<void> _shareToOtherApps(
+    BuildContext context,
+    Uint8List bytes,
+    String fileName,
+  ) async {
+    try {
+      final tempDir = await getTemporaryDirectory();
+      final tempFile = File('${tempDir.path}/$fileName');
+      await tempFile.writeAsBytes(bytes, flush: true);
+
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(tempFile.path)],
+          subject: fileName,
+          text: 'Data $fileName',
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal membagikan file: $e'),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+    }
+  }
+
+  Widget _headerCell(String title) => SizedBox(
+        height: _headerRowHeight,
+        child: Center(
+          child: Text(
+            title,
+            textAlign: TextAlign.center,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 11.5,
+              height: 1.1,
+              color: Colors.white,
+            ),
+          ),
+        ),
+      );
+
+  Widget _dataCell(
+    _InflasiRowData row,
+    String text, {
+    required bool isNumeric,
+  }) {
+    final bool isTotalRow = row.isTotal;
+
+    final Widget textChild = Text(
+      text,
+      maxLines: isNumeric ? 1 : null,
+      softWrap: !isNumeric,
+      overflow: TextOverflow.visible,
+      style: TextStyle(
+        fontWeight: isTotalRow ? FontWeight.bold : FontWeight.normal,
+        fontSize: isTotalRow ? 13.0 : 12.5,
+        height: 1.05,
+        color: isTotalRow ? Colors.white : Colors.black,
+      ),
+    );
+
+    if (!isTotalRow) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        child: Align(
+          alignment: isNumeric ? Alignment.centerRight : Alignment.centerLeft,
+          child: textChild,
+        ),
+      );
+    }
+
+    return SizedBox(
+      height: _totalRowHeight,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            left: -_colGapFillBleed,
+            right: -_colGapFillBleed,
+            child: const ColoredBox(color: _bluePrimary),
+          ),
+          Align(
+            alignment: isNumeric ? Alignment.centerRight : Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: textChild,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  AdaptiveTableColumn<_InflasiRowData> _numCol(
+    String id,
+    String headerTitle,
+    String exportTitle,
+    double Function(_InflasiRowData) getter, {
+    required int decimals,
+  }) {
+    return AdaptiveTableColumn<_InflasiRowData>(
+      id: id,
+      title: exportTitle,
+      width: _numColWidth,
+      alignment: TableColumnAlignment.center,
+      headerBuilder: (_) => _headerCell(headerTitle),
+      valueFormatter: (v) => Format.convertTo((v as double?) ?? 0.0, decimals),
+      cellBuilder: (_, row) => _dataCell(
+        row,
+        Format.convertTo(getter(row), decimals),
+        isNumeric: true,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final screenHeight =
-        MediaQuery.of(context).size.height -
-        MediaQuery.of(context).padding.top -
-        MediaQuery.of(context).padding.bottom;
-    // ignore: unused_local_variable
     final screenWidth = MediaQuery.of(context).size.width;
+
     return Scaffold(
-      body: FutureBuilder(
-        future: repositoryinflasi.getData(),
-        builder: (context, snapshot) {
-          if (snapshot.hasData) {
-            List isiinflasi = snapshot.data as List;
-            return ListView.builder(
-              itemCount: 1,
-              itemBuilder: (context, index) {
-                double ihk1 = double.parse(isiinflasi[index = 2].sembako);
-                double ihk2 = double.parse(isiinflasi[index = 2].sandang);
-                double ihk3 = double.parse(isiinflasi[index = 2].perumahan);
-                double ihk4 = double.parse(isiinflasi[index = 2].perlengkapan);
-                double ihk5 = double.parse(isiinflasi[index = 2].kesehatan);
-                double ihk6 = double.parse(isiinflasi[index = 2].transportasi);
-                double ihk7 = double.parse(isiinflasi[index = 2].informasi);
-                double ihk8 = double.parse(isiinflasi[index = 2].rekreasi);
-                double ihk9 = double.parse(isiinflasi[index = 2].pendidikan);
-                double ihk10 = double.parse(
-                  isiinflasi[index = 2].penyedia_pangan,
-                );
-                double ihk11 = double.parse(
-                  isiinflasi[index = 2].perawatan_pribadi,
-                );
-                double ihkumum = double.parse(isiinflasi[index = 2].total);
-
-                double tkif1 = double.parse(isiinflasi[index = 1].sembako);
-                double tkif2 = double.parse(isiinflasi[index = 1].sandang);
-                double tkif3 = double.parse(isiinflasi[index = 1].perumahan);
-                double tkif4 = double.parse(isiinflasi[index = 1].perlengkapan);
-                double tkif5 = double.parse(isiinflasi[index = 1].kesehatan);
-                double tkif6 = double.parse(isiinflasi[index = 1].transportasi);
-                double tkif7 = double.parse(isiinflasi[index = 1].informasi);
-                double tkif8 = double.parse(isiinflasi[index = 1].rekreasi);
-                double tkif9 = double.parse(isiinflasi[index = 1].pendidikan);
-                double tkif10 = double.parse(
-                  isiinflasi[index = 1].penyedia_pangan,
-                );
-                double tkif11 = double.parse(
-                  isiinflasi[index = 1].perawatan_pribadi,
-                );
-                double totaltingkat = double.parse(isiinflasi[index = 1].total);
-
-                double anif1 = double.parse(isiinflasi[index = 0].sembako);
-                double anif2 = double.parse(isiinflasi[index = 0].sandang);
-                double anif3 = double.parse(isiinflasi[index = 0].perumahan);
-                double anif4 = double.parse(isiinflasi[index = 0].perlengkapan);
-                double anif5 = double.parse(isiinflasi[index = 0].kesehatan);
-                double anif6 = double.parse(isiinflasi[index = 0].transportasi);
-                double anif7 = double.parse(isiinflasi[index = 0].informasi);
-                double anif8 = double.parse(isiinflasi[index = 0].rekreasi);
-                double anif9 = double.parse(isiinflasi[index = 0].pendidikan);
-                double anif10 = double.parse(
-                  isiinflasi[index = 0].penyedia_pangan,
-                );
-                double anif11 = double.parse(
-                  isiinflasi[index = 0].perawatan_pribadi,
-                );
-                double totalandil = double.parse(isiinflasi[index = 0].total);
-
-                return Container(
-                  padding: const EdgeInsets.all(2),
-                  child: Column(
-                    children: [
-                      SizedBox(
-                        child: Column(
-                          children: [
-                            Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    height: screenHeight * 0.065,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 2,
-                                      vertical: 2,
-                                    ),
-                                    color: Colors.orange,
-                                    child: const Center(
-                                      child: Text(
-                                        'Kelompok\n'
-                                        'Pengeluaran',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    height: screenHeight * 0.065,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 2,
-                                      vertical: 2,
-                                    ),
-                                    color: Colors.orange,
-                                    child: const Center(
-                                      child: Text(
-                                        "IHK",
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    height: screenHeight * 0.065,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 2,
-                                      vertical: 2,
-                                    ),
-                                    color: Colors.orange,
-                                    child: const Center(
-                                      child: Text(
-                                        "Inflasi",
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    height: screenHeight * 0.065,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 2,
-                                      vertical: 2,
-                                    ),
-                                    color: Colors.orange,
-                                    child: const Center(
-                                      child: Text(
-                                        "Andil Inflasi",
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            // Makanan, Minuman, Tembakau
-                            Container(
-                              color: Colors.transparent,
-                              width: screenWidth,
-                              height: screenHeight * 0.06,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 2,
-                                      ),
-                                      child: const Center(
-                                        child: Text(
-                                          "Makanan, Minuman, Tembakau",
-                                          style: TextStyle(fontSize: 12.5),
-                                          textAlign: TextAlign.left,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(ihk1, 2),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(tkif1, 2),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(anif1, 4),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            // Pakaian dan Alas Kaki
-                            Container(
-                              color: Colors.grey.shade200,
-                              width: screenWidth,
-                              height: screenHeight * 0.045,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 2,
-                                      ),
-                                      child: const Text(
-                                        "Pakaian & ALas Kaki",
-                                        style: TextStyle(fontSize: 12.5),
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(ihk2, 2),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(tkif2, 2),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(anif2, 4),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            // Perumahan, Air, Listrik, BB lain
-                            Container(
-                              color: Colors.transparent,
-                              width: screenWidth,
-                              height: screenHeight * 0.06,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 2,
-                                      ),
-                                      child: const Center(
-                                        child: Text(
-                                          "Perumahan, Air, Listrik & Bahan Bakar",
-                                          textAlign: TextAlign.left,
-                                          style: TextStyle(fontSize: 12.5),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(ihk3, 2),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(tkif3, 2),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(anif3, 4),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            // Perlengkapan, Pemeliharaan Rutin Rumah Tangga
-                            Container(
-                              color: Colors.grey.shade200,
-                              width: screenWidth,
-                              height: screenHeight * 0.095,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 0,
-                                      ),
-                                      child: const Center(
-                                        child: Text(
-                                          "Perlengkapan,Peralatan & Pemeliharaan Rutin Rumah Tangga",
-                                          style: TextStyle(fontSize: 12.5),
-                                          textAlign: TextAlign.left,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(ihk4, 2),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(tkif4, 2),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(anif4, 4),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            // Kesehatan
-                            Container(
-                              color: Colors.transparent,
-                              width: screenWidth,
-                              height: screenHeight * 0.04,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 2,
-                                      ),
-                                      child: const Text(
-                                        "Kesehatan",
-                                        style: TextStyle(fontSize: 12.5),
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(ihk5, 2),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(tkif5, 2),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(anif5, 4),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            // Transportasi
-                            Container(
-                              color: Colors.grey.shade200,
-                              width: screenWidth,
-                              height: screenHeight * 0.04,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 2,
-                                      ),
-                                      child: const Text(
-                                        "Transportasi",
-                                        style: TextStyle(fontSize: 12.5),
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(ihk6, 2),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(tkif6, 2),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(anif6, 4),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            // Informasi, Komunikasi, Keuangan
-                            Container(
-                              color: Colors.transparent,
-                              width: screenWidth,
-                              height: screenHeight * 0.07,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 0,
-                                      ),
-                                      child: const Text(
-                                        "Informasi, Komunikasi, Keuangan",
-                                        style: TextStyle(fontSize: 12.5),
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(ihk7, 2),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(tkif7, 2),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(anif7, 4),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            // Rekreasi, Olahraga, Budaya
-                            Container(
-                              color: Colors.grey.shade200,
-                              width: screenWidth,
-                              height: screenHeight * 0.065,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 2,
-                                      ),
-                                      child: const Text(
-                                        "Rekreasi, Olahraga & Budaya",
-                                        style: TextStyle(fontSize: 12.5),
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(ihk8, 2),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(tkif8, 2),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(anif8, 4),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            // Pendidikan
-                            Container(
-                              color: Colors.transparent,
-                              width: screenWidth,
-                              height: screenHeight * 0.04,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 2,
-                                      ),
-                                      child: const Text(
-                                        "Pendidikan",
-                                        style: TextStyle(fontSize: 12.5),
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(ihk9, 2),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(tkif9, 2),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(anif9, 4),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            // Penyedia Makanan Minuman / Restoran
-                            Container(
-                              color: Colors.grey.shade200,
-                              width: screenWidth,
-                              height: screenHeight * 0.07,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 0,
-                                      ),
-                                      child: const Text(
-                                        "Penyedia Makanan & Minuman/Restoran",
-                                        style: TextStyle(fontSize: 12.5),
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(ihk10, 2),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(tkif10, 2),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(anif10, 4),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            // Perawatan Pribadi, Jasa Lainnya
-                            Container(
-                              color: Colors.transparent,
-                              width: screenWidth,
-                              height: screenHeight * 0.065,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 2,
-                                      ),
-                                      child: const Text(
-                                        "Perawatan Pribadi & Jasa Lainnya",
-                                        style: TextStyle(fontSize: 12.5),
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(ihk11, 2),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(tkif11, 2),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(anif11, 4),
-                                        style: const TextStyle(fontSize: 12.5),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            // Total
-                            Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    height: screenHeight * 0.05,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 2,
-                                      vertical: 5,
-                                    ),
-                                    color: Colors.orange,
-                                    child: const Center(
-                                      child: Text(
-                                        "Umum",
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    height: screenHeight * 0.05,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 2,
-                                      vertical: 5,
-                                    ),
-                                    color: Colors.orange,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(ihkumum, 2),
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    height: screenHeight * 0.05,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 2,
-                                      vertical: 5,
-                                    ),
-                                    color: Colors.orange,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(totaltingkat, 2),
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    height: screenHeight * 0.05,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 2,
-                                      vertical: 5,
-                                    ),
-                                    color: Colors.orange,
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(totalandil, 4),
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            );
-          }
+      body: FutureBuilder<dynamic>(
+        future: _futureData,
+        builder: (scaffoldContext, snapshot) {
           if (snapshot.hasError) {
-            return const Text('Database Error');
-          } else {
+            return const Center(child: Text('Database Error'));
+          }
+          if (!snapshot.hasData &&
+              snapshot.connectionState == ConnectionState.waiting) {
             return const Center(
               child: CircularProgressIndicator(strokeWidth: 3),
             );
           }
+
+          final rawList = snapshot.data is List ? snapshot.data as List : [];
+          final rows = _mapRows(rawList);
+
+          if (rows.isEmpty) {
+            return const Center(child: Text('Data tidak tersedia.'));
+          }
+
+          final String monthYear = _extractMonthYearSuffix(rawList);
+          final String fileName = monthYear.isNotEmpty
+              ? 'inflasi_bulanan_$monthYear'
+              : 'inflasi_bulanan';
+
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(0, 0, 0, 24),
+            children: [
+              SizedBox(
+                width: screenWidth,
+                height: _tableContainerHeight,
+                child: AdaptiveTableLayout<_InflasiRowData>(
+                  items: rows,
+                  isLoading: snapshot.connectionState == ConnectionState.waiting,
+                  layoutMode: TableLayoutMode.table,
+                  fillHeight: true,
+                  showPagination: false,
+                  showSelection: false,
+                  showSearch: false,
+                  showPrint: false,
+                  showExport: true,
+                  density: TableDensity.compact,
+                  exportOptions: TableExportOptions(
+                    fileName: fileName,
+                    includeTotals: false,
+                    onExport: (format, bytes, exportedFileName) async {
+                      await _showExportDestinationSheet(
+                        scaffoldContext,
+                        bytes,
+                        exportedFileName,
+                      );
+                    },
+                  ),
+                  theme: AdaptiveTableTheme.light(
+                    scaffoldContext,
+                    accentColor: _bluePrimary,
+                  ).copyWith(
+                    cardMargin: EdgeInsets.zero,
+                    headerBackgroundColor: _bluePrimary,
+                    rowBackgroundColor: const Color(0xFFF5FAFF),
+                    alternateRowBackgroundColor: const Color(0xFFE3F2FD),
+                    useAlternateRows: true,
+                  ),
+                  columns: [
+                    AdaptiveTableColumn<_InflasiRowData>(
+                      id: 'kelompok',
+                      title: 'Kelompok Pengeluaran',
+                      width: _firstColWidth,
+                      pin: ColumnPin.start,
+                      alignment: TableColumnAlignment.center,
+                      headerBuilder: (_) =>
+                          _headerCell('Kelompok\nPengeluaran'),
+                      cellBuilder: (_, row) =>
+                          _dataCell(row, row.kelompok, isNumeric: false),
+                    ),
+                    _numCol(
+                      'ihk',
+                      'IHK',
+                      'IHK',
+                      (r) => r.ihk,
+                      decimals: 2,
+                    ),
+                    _numCol(
+                      'inflasi',
+                      'Inflasi',
+                      'Inflasi',
+                      (r) => r.inflasi,
+                      decimals: 2,
+                    ),
+                    _numCol(
+                      'andil',
+                      'Andil Inflasi',
+                      'Andil Inflasi',
+                      (r) => r.andil,
+                      decimals: 4,
+                    ),
+                  ],
+                  valueProviders: {
+                    'kelompok': (d) => d.kelompok,
+                    'ihk': (d) => d.ihk,
+                    'inflasi': (d) => d.inflasi,
+                    'andil': (d) => d.andil,
+                  },
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.only(top: 6, left: 6, right: 6, bottom: 10),
+                child: Text(
+                  'Sumber Data : BPS, diolah dari berbagai sumber.',
+                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          );
         },
       ),
     );
