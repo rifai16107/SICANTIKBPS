@@ -1,6 +1,33 @@
+// ignore_for_file: camel_case_types, library_private_types_in_public_api
+
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:bps_cilacap/format_angka.dart';
 import 'package:bps_cilacap/restAPI/repository_inflasi_kota.dart';
 import 'package:flutter/material.dart';
-import 'package:bps_cilacap/format_angka.dart';
+import 'package:flutter_table_layout/flutter_table_layout.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:share_plus/share_plus.dart';
+
+enum _KotaRowStyle { normal, highlightOrange, highlightBlue, totalOrange }
+
+class _InflasiKotaRowData {
+  final String nama;
+  final double mToM;
+  final double yToD;
+  final double yOnY;
+  final _KotaRowStyle style;
+
+  const _InflasiKotaRowData({
+    required this.nama,
+    required this.mToM,
+    required this.yToD,
+    required this.yOnY,
+    this.style = _KotaRowStyle.normal,
+  });
+}
 
 class InflasiKotaB extends StatefulWidget {
   const InflasiKotaB({super.key});
@@ -9,716 +36,554 @@ class InflasiKotaB extends StatefulWidget {
   State<InflasiKotaB> createState() => _InflasiKotaBState();
 }
 
-RepositoryInflasiKota repositoryinflasikota = RepositoryInflasiKota();
-
 class _InflasiKotaBState extends State<InflasiKotaB> {
+  final RepositoryInflasiKota repositoryInflasiKota = RepositoryInflasiKota();
+  late final Future<dynamic> _futureData = repositoryInflasiKota.getData();
+
+  static const Color _bluePrimary = Color(0xFF0D47A1);
+  static const double _firstColWidth = 175.0;
+  static const double _numColWidth = 95.0;
+  static const double _headerRowHeight = 46.0;
+  static const double _totalRowHeight = 28.0;
+  static const double _colGapFillBleed = 20.0;
+  static const double _tableContainerHeight = 440.0;
+
+  double _num(dynamic v) {
+    if (v == null) return 0.0;
+    if (v is num) return v.toDouble();
+    return double.tryParse(v.toString().replaceAll(',', '').trim()) ?? 0.0;
+  }
+
+  dynamic _readField(dynamic item, String key) {
+    if (item == null) return null;
+    if (item is Map) return item[key];
+    try {
+      final d = item as dynamic;
+      switch (key) {
+        case 'nama':
+          return d.nama;
+        case 'mtom':
+          return d.mtom;
+        case 'ytod':
+          return d.ytod;
+        case 'ytoy':
+          return d.ytoy;
+        case 'bulan':
+          return d.bulan;
+        case 'tahun':
+          return d.tahun;
+        case 'periode':
+          return d.periode;
+        default:
+          return null;
+      }
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String _formatNama(dynamic item, {required bool capitalize}) {
+    final raw = (_readField(item, 'nama') ?? '').toString().trim();
+    if (raw.isEmpty) return '';
+    return capitalize ? raw.capitalize() : raw;
+  }
+
+  String _extractMonthYearSuffix(List rawList) {
+    if (rawList.isEmpty) return '';
+    final target = rawList.first;
+
+    final rawBulan = (_readField(target, 'bulan') ?? '').toString().trim();
+    final rawTahun = (_readField(target, 'tahun') ?? '').toString().trim();
+    final rawPeriode = (_readField(target, 'periode') ?? '').toString().trim();
+
+    String year = '';
+    final yearSource = '$rawTahun $rawPeriode $rawBulan';
+    final yearMatch = RegExp(r'(19|20)\d{2}').firstMatch(yearSource);
+    if (yearMatch != null) {
+      year = yearMatch.group(0)!;
+    }
+
+    String month = '';
+    final monthText = '$rawBulan $rawPeriode'.toLowerCase();
+    const bulanMap = <String, String>{
+      'januari': 'januari',
+      'jan': 'januari',
+      'februari': 'februari',
+      'feb': 'februari',
+      'maret': 'maret',
+      'mar': 'maret',
+      'april': 'april',
+      'apr': 'april',
+      'mei': 'mei',
+      'juni': 'juni',
+      'jun': 'juni',
+      'juli': 'juli',
+      'jul': 'juli',
+      'agustus': 'agustus',
+      'agu': 'agustus',
+      'september': 'september',
+      'sep': 'september',
+      'oktober': 'oktober',
+      'okt': 'oktober',
+      'november': 'november',
+      'nov': 'november',
+      'desember': 'desember',
+      'des': 'desember',
+    };
+
+    for (final entry in bulanMap.entries) {
+      if (monthText.contains(entry.key)) {
+        month = entry.value;
+        break;
+      }
+    }
+
+    if (month.isEmpty) {
+      final numMatch = RegExp(r'\b(0?[1-9]|1[0-2])\b').firstMatch(rawBulan);
+      if (numMatch != null) {
+        month = numMatch.group(0)!.padLeft(2, '0');
+      }
+    }
+
+    return '$month$year'.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '');
+  }
+
+  List<_InflasiKotaRowData> _mapRows(List isiInflasiKota) {
+    const specs = <({int index, bool capitalize, _KotaRowStyle style})>[
+      (
+        index: 8,
+        capitalize: true,
+        style: _KotaRowStyle.highlightOrange,
+      ), // Cilacap
+      (index: 9, capitalize: true, style: _KotaRowStyle.normal), // Purwokerto
+      (index: 27, capitalize: true, style: _KotaRowStyle.normal), // Wonosobo
+      (index: 29, capitalize: true, style: _KotaRowStyle.normal), // Wonogiri
+      (index: 29, capitalize: true, style: _KotaRowStyle.normal), // Rembang
+      (index: 10, capitalize: true, style: _KotaRowStyle.normal), // Kudus
+      (index: 11, capitalize: false, style: _KotaRowStyle.normal), // Surakarta
+      (index: 12, capitalize: false, style: _KotaRowStyle.normal), // Semarang
+      (index: 13, capitalize: false, style: _KotaRowStyle.normal), // Tegal
+      (
+        index: 14,
+        capitalize: false,
+        style: _KotaRowStyle.highlightBlue,
+      ), // Jateng
+      (
+        index: 15,
+        capitalize: true,
+        style: _KotaRowStyle.totalOrange,
+      ), // Nasional
+    ];
+
+    final rows = <_InflasiKotaRowData>[];
+    for (final spec in specs) {
+      if (spec.index < 0 || spec.index >= isiInflasiKota.length) continue;
+      final item = isiInflasiKota[spec.index];
+      rows.add(
+        _InflasiKotaRowData(
+          nama: _formatNama(item, capitalize: spec.capitalize),
+          mToM: _num(_readField(item, 'mtom')),
+          yToD: _num(_readField(item, 'ytod')),
+          yOnY: _num(_readField(item, 'ytoy')),
+          style: spec.style,
+        ),
+      );
+    }
+    return rows;
+  }
+
+  /// Menampilkan pilihan tujuan ekspor: Simpan ke HP atau Bagikan (Drive, Email, WA, dll.)
+  Future<void> _showExportDestinationSheet(
+    BuildContext context,
+    Uint8List bytes,
+    String fileName,
+  ) async {
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade400,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 2,
+                  ),
+                  child: Text(
+                    'Ekspor: $fileName',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                const Divider(),
+                ListTile(
+                  dense: true,
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFE3F2FD),
+                    child: Icon(Icons.download_rounded, color: _bluePrimary),
+                  ),
+                  title: const Text(
+                    'Simpan ke Penyimpanan HP',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text('Simpan langsung ke folder Download'),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _saveToInternalStorage(context, bytes, fileName);
+                  },
+                ),
+                ListTile(
+                  dense: true,
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFE3F2FD),
+                    child: Icon(Icons.share_rounded, color: _bluePrimary),
+                  ),
+                  title: const Text(
+                    'Kirim ke Google Drive, Email, dll.',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text('Bagikan file melalui aplikasi lain'),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _shareToOtherApps(context, bytes, fileName);
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// Opsi 1: Simpan langsung ke Internal Storage HP
+  Future<void> _saveToInternalStorage(
+    BuildContext context,
+    Uint8List bytes,
+    String fileName,
+  ) async {
+    try {
+      Directory? targetDir;
+
+      if (Platform.isAndroid) {
+        final status = await Permission.storage.status;
+        if (!status.isGranted && !status.isPermanentlyDenied) {
+          await Permission.storage.request();
+        }
+
+        final downloadDir = Directory('/storage/emulated/0/Download');
+        if (await downloadDir.exists()) {
+          targetDir = downloadDir;
+        } else {
+          targetDir = await getExternalStorageDirectory();
+        }
+      } else if (Platform.isIOS) {
+        targetDir = await getApplicationDocumentsDirectory();
+      } else {
+        targetDir = await getDownloadsDirectory();
+      }
+
+      if (targetDir == null) {
+        throw Exception('Direktori penyimpanan tidak ditemukan.');
+      }
+
+      final filePath = '${targetDir.path}/$fileName';
+      await File(filePath).writeAsBytes(bytes, flush: true);
+
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('File tersimpan di:\n$filePath'),
+          backgroundColor: _bluePrimary,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal menyimpan file: $e'),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+    }
+  }
+
+  /// Opsi 2: Buka Share Sheet sistem (Google Drive, Gmail/Email, WhatsApp, dll.)
+  Future<void> _shareToOtherApps(
+    BuildContext context,
+    Uint8List bytes,
+    String fileName,
+  ) async {
+    try {
+      final tempDir = await getTemporaryDirectory();
+      final tempFile = File('${tempDir.path}/$fileName');
+      await tempFile.writeAsBytes(bytes, flush: true);
+
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(tempFile.path)],
+          subject: fileName,
+          text: 'Data $fileName',
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal membagikan file: $e'),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+    }
+  }
+
+  Widget _headerCell(String title) => SizedBox(
+    height: _headerRowHeight,
+    child: Center(
+      child: Text(
+        title,
+        textAlign: TextAlign.center,
+        maxLines: 3,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          fontWeight: FontWeight.bold,
+          fontSize: 12.5,
+          height: 1.1,
+          color: Colors.white,
+        ),
+      ),
+    ),
+  );
+
+  Widget _dataCell(
+    _InflasiKotaRowData row,
+    String text, {
+    required bool isNumeric,
+  }) {
+    Color textColor = Colors.black;
+    FontWeight fontWeight = FontWeight.normal;
+    double fontSize = 12.5;
+
+    switch (row.style) {
+      case _KotaRowStyle.normal:
+        break;
+      case _KotaRowStyle.highlightOrange:
+        textColor = Colors.orange;
+        fontWeight = FontWeight.bold;
+        break;
+      case _KotaRowStyle.highlightBlue:
+        textColor = Colors.blue;
+        fontWeight = FontWeight.bold;
+        break;
+      case _KotaRowStyle.totalOrange:
+        textColor = Colors.white;
+        fontWeight = FontWeight.bold;
+        fontSize = 13.0;
+        break;
+    }
+
+    final Widget textChild = Text(
+      text,
+      maxLines: isNumeric ? 1 : null,
+      softWrap: !isNumeric,
+      overflow: TextOverflow.visible,
+      style: TextStyle(
+        fontWeight: fontWeight,
+        fontSize: fontSize,
+        height: 1.05,
+        color: textColor,
+      ),
+    );
+
+    if (row.style != _KotaRowStyle.totalOrange) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        child: Align(
+          alignment: isNumeric ? Alignment.centerRight : Alignment.centerLeft,
+          child: textChild,
+        ),
+      );
+    }
+
+    return SizedBox(
+      height: _totalRowHeight,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            left: -_colGapFillBleed,
+            right: -_colGapFillBleed,
+            child: const ColoredBox(color: _bluePrimary),
+          ),
+          Align(
+            alignment: isNumeric ? Alignment.centerRight : Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: textChild,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  AdaptiveTableColumn<_InflasiKotaRowData> _numCol(
+    String id,
+    String headerTitle,
+    String exportTitle,
+    double Function(_InflasiKotaRowData) getter, {
+    required int decimals,
+  }) {
+    return AdaptiveTableColumn<_InflasiKotaRowData>(
+      id: id,
+      title: exportTitle,
+      width: _numColWidth,
+      alignment: TableColumnAlignment.center,
+      headerBuilder: (_) => _headerCell(headerTitle),
+      valueFormatter: (v) => Format.convertTo((v as double?) ?? 0.0, decimals),
+      cellBuilder: (_, row) => _dataCell(
+        row,
+        Format.convertTo(getter(row), decimals),
+        isNumeric: true,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final screenHeight =
-        MediaQuery.of(context).size.height -
-        MediaQuery.of(context).padding.top -
-        MediaQuery.of(context).padding.bottom;
-    // ignore: unused_local_variable
     final screenWidth = MediaQuery.of(context).size.width;
+
     return Scaffold(
-      body: FutureBuilder(
-        future: repositoryinflasikota.getData(),
-        builder: (context, snapshot) {
-          if (snapshot.hasData) {
-            List isiinflasikota = snapshot.data as List;
-            return ListView.builder(
-              itemCount: 1,
-              itemBuilder: (context, index) {
-                String nama1 = isiinflasikota[index = 8].nama;
-                String nama2 = isiinflasikota[index = 9].nama;
-                String nama3 = isiinflasikota[index = 10].nama;
-                String nama4 = isiinflasikota[index = 11].nama;
-                String nama5 = isiinflasikota[index = 12].nama;
-                String nama6 = isiinflasikota[index = 13].nama;
-                String nama7 = isiinflasikota[index = 14].nama;
-                String nama8 = isiinflasikota[index = 15].nama;
-                //3 kab baru
-                String nama9 = isiinflasikota[index = 27].nama;
-                String nama10 = isiinflasikota[index = 28].nama;
-                String nama11 = isiinflasikota[index = 29].nama;
-
-                double mtom1 = double.parse(isiinflasikota[index = 8].mtom);
-                double mtom2 = double.parse(isiinflasikota[index = 9].mtom);
-                double mtom3 = double.parse(isiinflasikota[index = 10].mtom);
-                double mtom4 = double.parse(isiinflasikota[index = 11].mtom);
-                double mtom5 = double.parse(isiinflasikota[index = 12].mtom);
-                double mtom6 = double.parse(isiinflasikota[index = 13].mtom);
-                double mtom7 = double.parse(isiinflasikota[index = 14].mtom);
-                double mtom8 = double.parse(isiinflasikota[index = 15].mtom);
-                //3 kab baru
-                double mtom9 = double.parse(isiinflasikota[index = 27].mtom);
-                double mtom10 = double.parse(isiinflasikota[index = 28].mtom);
-                double mtom11 = double.parse(isiinflasikota[index = 29].mtom);
-
-                double ytod1 = double.parse(isiinflasikota[index = 8].ytod);
-                double ytod2 = double.parse(isiinflasikota[index = 9].ytod);
-                double ytod3 = double.parse(isiinflasikota[index = 10].ytod);
-                double ytod4 = double.parse(isiinflasikota[index = 11].ytod);
-                double ytod5 = double.parse(isiinflasikota[index = 12].ytod);
-                double ytod6 = double.parse(isiinflasikota[index = 13].ytod);
-                double ytod7 = double.parse(isiinflasikota[index = 14].ytod);
-                double ytod8 = double.parse(isiinflasikota[index = 15].ytod);
-                //3 kab baru
-                double ytod9 = double.parse(isiinflasikota[index = 27].ytod);
-                double ytod10 = double.parse(isiinflasikota[index = 28].ytod);
-                double ytod11 = double.parse(isiinflasikota[index = 29].ytod);
-
-                double yony1 = double.parse(isiinflasikota[index = 8].ytoy);
-                double yony2 = double.parse(isiinflasikota[index = 9].ytoy);
-                double yony3 = double.parse(isiinflasikota[index = 10].ytoy);
-                double yony4 = double.parse(isiinflasikota[index = 11].ytoy);
-                double yony5 = double.parse(isiinflasikota[index = 12].ytoy);
-                double yony6 = double.parse(isiinflasikota[index = 13].ytoy);
-                double yony7 = double.parse(isiinflasikota[index = 14].ytoy);
-                double yony8 = double.parse(isiinflasikota[index = 15].ytoy);
-                //3 kab baru
-                double yony9 = double.parse(isiinflasikota[index = 27].ytoy);
-                double yony10 = double.parse(isiinflasikota[index = 28].ytoy);
-                double yony11 = double.parse(isiinflasikota[index = 29].ytoy);
-
-                return Container(
-                  padding: const EdgeInsets.all(2),
-                  child: Column(
-                    children: [
-                      SizedBox(
-                        child: Column(
-                          children: [
-                            Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 3,
-                                  child: Container(
-                                    height: screenHeight * 0.07,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 2,
-                                      vertical: 10,
-                                    ),
-                                    color: Colors.orange,
-                                    child: const Center(
-                                      child: Text(
-                                        "Kota Inflasi",
-                                        style: TextStyle(color: Colors.white),
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    height: screenHeight * 0.07,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 2,
-                                      vertical: 10,
-                                    ),
-                                    color: Colors.orange,
-                                    child: const Center(
-                                      child: Text(
-                                        "M to M",
-                                        style: TextStyle(color: Colors.white),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    height: screenHeight * 0.07,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 2,
-                                      vertical: 10,
-                                    ),
-                                    color: Colors.orange,
-                                    child: const Center(
-                                      child: Text(
-                                        "Y to D",
-                                        style: TextStyle(color: Colors.white),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    height: screenHeight * 0.07,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 2,
-                                      vertical: 10,
-                                    ),
-                                    color: Colors.orange,
-                                    child: const Center(
-                                      child: Text(
-                                        "Y on Y",
-                                        style: TextStyle(color: Colors.white),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            // Cilacap
-                            Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 3,
-                                  child: Container(
-                                    margin: const EdgeInsets.symmetric(
-                                      vertical: 8,
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        nama1.capitalize(),
-                                        textAlign: TextAlign.center,
-                                        style: const TextStyle(
-                                          color: Colors.orange,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(
-                                    child: Text(
-                                      Format.convertTo(mtom1, 2),
-                                      style: const TextStyle(
-                                        color: Colors.orange,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(
-                                    child: Text(
-                                      Format.convertTo(ytod1, 2),
-                                      style: const TextStyle(
-                                        color: Colors.orange,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(
-                                    child: Text(
-                                      Format.convertTo(yony1, 2),
-                                      style: const TextStyle(
-                                        color: Colors.orange,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            // Purwokerto
-                            Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 3,
-                                  child: Container(
-                                    margin: const EdgeInsets.symmetric(
-                                      vertical: 8,
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        nama2.capitalize(),
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(
-                                    child: Text(Format.convertTo(mtom2, 2)),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(
-                                    child: Text(Format.convertTo(ytod2, 2)),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(
-                                    child: Text(Format.convertTo(yony2, 2)),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            //Wonosobo
-                            Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 3,
-                                  child: Container(
-                                    margin: const EdgeInsets.symmetric(
-                                      vertical: 8,
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        nama9.capitalize(),
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(
-                                    child: Text(Format.convertTo(mtom9, 2)),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(
-                                    child: Text(Format.convertTo(ytod9, 2)),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(
-                                    child: Text(Format.convertTo(yony9, 2)),
-                                  ),
-                                ),
-                              ],
-                            ),
-
-                            //Wonogiri
-                            Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 3,
-                                  child: Container(
-                                    margin: const EdgeInsets.symmetric(
-                                      vertical: 8,
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        nama10.capitalize(),
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(
-                                    child: Text(Format.convertTo(mtom10, 2)),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(
-                                    child: Text(Format.convertTo(ytod10, 2)),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(
-                                    child: Text(Format.convertTo(yony10, 2)),
-                                  ),
-                                ),
-                              ],
-                            ),
-
-                            //Rembang
-                            Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 3,
-                                  child: Container(
-                                    margin: const EdgeInsets.symmetric(
-                                      vertical: 8,
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        nama11.capitalize(),
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(
-                                    child: Text(Format.convertTo(mtom11, 2)),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(
-                                    child: Text(Format.convertTo(ytod11, 2)),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(
-                                    child: Text(Format.convertTo(yony11, 2)),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            // Kudus
-                            Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 3,
-                                  child: Container(
-                                    margin: const EdgeInsets.symmetric(
-                                      vertical: 8,
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        nama3.capitalize(),
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(
-                                    child: Text(Format.convertTo(mtom3, 2)),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(
-                                    child: Text(Format.convertTo(ytod3, 2)),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(
-                                    child: Text(Format.convertTo(yony3, 2)),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            // Surakarta
-                            Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 3,
-                                  child: Container(
-                                    margin: const EdgeInsets.symmetric(
-                                      vertical: 8,
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        nama4,
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(
-                                    child: Text(Format.convertTo(mtom4, 2)),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(
-                                    child: Text(Format.convertTo(ytod4, 2)),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(
-                                    child: Text(Format.convertTo(yony4, 2)),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            // Semarang
-                            Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 3,
-                                  child: Container(
-                                    margin: const EdgeInsets.symmetric(
-                                      vertical: 8,
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        nama5,
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(
-                                    child: Text(Format.convertTo(mtom5, 2)),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(
-                                    child: Text(Format.convertTo(ytod5, 2)),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(
-                                    child: Text(Format.convertTo(yony5, 2)),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            // Tegal
-                            Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 3,
-                                  child: Container(
-                                    margin: const EdgeInsets.symmetric(
-                                      vertical: 8,
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        nama6,
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(
-                                    child: Text(Format.convertTo(mtom6, 2)),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(
-                                    child: Text(Format.convertTo(ytod6, 2)),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(
-                                    child: Text(Format.convertTo(yony6, 2)),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            // Jateng
-                            Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 3,
-                                  child: Container(
-                                    margin: const EdgeInsets.symmetric(
-                                      vertical: 8,
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        nama7,
-                                        textAlign: TextAlign.center,
-                                        style: const TextStyle(
-                                          color: Colors.blue,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(
-                                    child: Text(
-                                      Format.convertTo(mtom7, 2),
-                                      style: const TextStyle(
-                                        color: Colors.blue,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(
-                                    child: Text(
-                                      Format.convertTo(ytod7, 2),
-                                      style: const TextStyle(
-                                        color: Colors.blue,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(
-                                    child: Text(
-                                      Format.convertTo(yony7, 2),
-                                      style: const TextStyle(
-                                        color: Colors.blue,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            // Nasional
-                            Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 3,
-                                  child: Container(
-                                    height: screenHeight * 0.05,
-                                    color: Colors.orange,
-                                    margin: const EdgeInsets.symmetric(
-                                      vertical: 8,
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        nama8.capitalize(),
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                        ),
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    height: screenHeight * 0.05,
-                                    color: Colors.orange,
-                                    margin: const EdgeInsets.symmetric(
-                                      vertical: 8,
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(mtom8, 2),
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    height: screenHeight * 0.05,
-                                    color: Colors.orange,
-                                    margin: const EdgeInsets.symmetric(
-                                      vertical: 8,
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(ytod8, 2),
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    height: screenHeight * 0.05,
-                                    color: Colors.orange,
-                                    margin: const EdgeInsets.symmetric(
-                                      vertical: 8,
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        Format.convertTo(yony8, 2),
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            );
-          }
+      body: FutureBuilder<dynamic>(
+        future: _futureData,
+        builder: (scaffoldContext, snapshot) {
           if (snapshot.hasError) {
-            return const Text('Database Error');
-          } else {
+            return const Center(child: Text('Database Error'));
+          }
+          if (!snapshot.hasData &&
+              snapshot.connectionState == ConnectionState.waiting) {
             return const Center(
               child: CircularProgressIndicator(strokeWidth: 3),
             );
           }
+
+          final rawList = snapshot.data is List ? snapshot.data as List : [];
+          final rows = _mapRows(rawList);
+
+          if (rows.isEmpty) {
+            return const Center(child: Text('Data tidak tersedia.'));
+          }
+
+          final String monthYear = _extractMonthYearSuffix(rawList);
+          final String fileName = monthYear.isNotEmpty
+              ? 'inflasi_kota_$monthYear'
+              : 'inflasi_kota';
+
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(0, 0, 0, 24),
+            children: [
+              SizedBox(
+                width: screenWidth,
+                height: _tableContainerHeight,
+                child: AdaptiveTableLayout<_InflasiKotaRowData>(
+                  items: rows,
+                  isLoading:
+                      snapshot.connectionState == ConnectionState.waiting,
+                  layoutMode: TableLayoutMode.table,
+                  fillHeight: true,
+                  showPagination: false,
+                  showSelection: false,
+                  showSearch: false,
+                  showPrint: false,
+                  showExport: true,
+                  density: TableDensity.compact,
+                  exportOptions: TableExportOptions(
+                    fileName: fileName,
+                    includeTotals: false,
+                    onExport: (format, bytes, exportedFileName) async {
+                      await _showExportDestinationSheet(
+                        scaffoldContext,
+                        bytes,
+                        exportedFileName,
+                      );
+                    },
+                  ),
+                  theme:
+                      AdaptiveTableTheme.light(
+                        scaffoldContext,
+                        accentColor: _bluePrimary,
+                      ).copyWith(
+                        cardMargin: EdgeInsets.zero,
+                        headerBackgroundColor: _bluePrimary,
+                        rowBackgroundColor: const Color(0xFFF5FAFF),
+                        alternateRowBackgroundColor: const Color(0xFFE3F2FD),
+                        useAlternateRows: true,
+                      ),
+                  columns: [
+                    AdaptiveTableColumn<_InflasiKotaRowData>(
+                      id: 'nama',
+                      title: 'Kota Inflasi',
+                      width: _firstColWidth,
+                      pin: ColumnPin.start,
+                      alignment: TableColumnAlignment.center,
+                      headerBuilder: (_) => _headerCell('Kota\nInflasi'),
+                      cellBuilder: (_, row) =>
+                          _dataCell(row, row.nama, isNumeric: false),
+                    ),
+                    _numCol(
+                      'mtom',
+                      'M to M',
+                      'M to M',
+                      (r) => r.mToM,
+                      decimals: 2,
+                    ),
+                    _numCol(
+                      'ytod',
+                      'Y to D',
+                      'Y to D',
+                      (r) => r.yToD,
+                      decimals: 2,
+                    ),
+                    _numCol(
+                      'yony',
+                      'Y on Y',
+                      'Y on Y',
+                      (r) => r.yOnY,
+                      decimals: 2,
+                    ),
+                  ],
+                  valueProviders: {
+                    'nama': (d) => d.nama,
+                    'mtom': (d) => d.mToM,
+                    'ytod': (d) => d.yToD,
+                    'yony': (d) => d.yOnY,
+                  },
+                ),
+              ),
+            ],
+          );
         },
       ),
     );
@@ -727,6 +592,7 @@ class _InflasiKotaBState extends State<InflasiKotaB> {
 
 extension MyExtension on String {
   String capitalize() {
-    return "${this[0].toUpperCase()}${substring(1).toLowerCase()}";
+    if (isEmpty) return this;
+    return '${this[0].toUpperCase()}${substring(1).toLowerCase()}';
   }
 }

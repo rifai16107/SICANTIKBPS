@@ -43,6 +43,15 @@ class _SeriesInflasiAState extends State<SeriesInflasiA> {
   static const double _numColWidth = 92.0;
   static const double _headerRowHeight = 25.0;
   static const double _tableContainerHeight = 425.0;
+  static const int _startIndex = 0; // Row 1 (0-based)
+  static const int _rowCount = 12; // 12 rows -> indices 0..11
+
+  String _formatTwoDecimals(String raw) {
+    final normalized = raw.trim().replaceAll(',', '.');
+    final parsed = double.tryParse(normalized);
+    if (parsed == null) return raw;
+    return parsed.toStringAsFixed(2);
+  }
 
   String _readField(dynamic item, String key) {
     if (item == null) return '';
@@ -75,32 +84,30 @@ class _SeriesInflasiAState extends State<SeriesInflasiA> {
   }
 
   String _extractYearSuffix(List rawList) {
-    for (final item in rawList) {
-      final tahun = _readField(item, 'tahun');
-      final periode = _readField(item, 'periode');
-      final bulan = _readField(item, 'bulan');
-      final match = RegExp(
-        r'(19|20)\d{2}',
-      ).firstMatch('$tahun $periode $bulan');
-      if (match != null) {
-        return match.group(0)!;
-      }
+    if (rawList.length <= _startIndex) return '';
+    final item = rawList[_startIndex];
+    final tahun = _readField(item, 'tahun');
+    final periode = _readField(item, 'periode');
+    final bulan = _readField(item, 'bulan');
+    final match = RegExp(r'(19|20)\d{2}').firstMatch('$tahun $periode $bulan');
+    if (match != null) {
+      return match.group(0)!;
     }
     return '';
   }
 
   List<_SeriesInflasiRowData> _mapRows(List rawList) {
-    final count = rawList.length < 12 ? rawList.length : 12;
-    return List.generate(count, (i) {
-      final item = rawList[i];
+    final slice = rawList.skip(_startIndex).take(_rowCount).toList();
+
+    return slice.map((item) {
       return _SeriesInflasiRowData(
         bulan: _readField(item, 'bulan'),
-        ihk: _readField(item, 'ihk'),
-        mToM: _readField(item, 'inflasi'),
-        yToD: _readField(item, 'yod'),
-        yOnY: _readField(item, 'yoy'),
+        ihk: _formatTwoDecimals(_readField(item, 'ihk')),
+        mToM: _formatTwoDecimals(_readField(item, 'inflasi')),
+        yToD: _formatTwoDecimals(_readField(item, 'yod')),
+        yOnY: _formatTwoDecimals(_readField(item, 'yoy')),
       );
-    });
+    }).toList();
   }
 
   /// Menampilkan pilihan tujuan ekspor: Simpan ke HP atau Bagikan (Drive, Email, WA, dll.)
@@ -368,7 +375,8 @@ class _SeriesInflasiAState extends State<SeriesInflasiA> {
                 height: _tableContainerHeight,
                 child: AdaptiveTableLayout<_SeriesInflasiRowData>(
                   items: rows,
-                  isLoading: snapshot.connectionState == ConnectionState.waiting,
+                  isLoading:
+                      snapshot.connectionState == ConnectionState.waiting,
                   layoutMode: TableLayoutMode.table,
                   fillHeight: true,
                   showPagination: false,
@@ -388,16 +396,17 @@ class _SeriesInflasiAState extends State<SeriesInflasiA> {
                       );
                     },
                   ),
-                  theme: AdaptiveTableTheme.light(
-                    scaffoldContext,
-                    accentColor: _bluePrimary,
-                  ).copyWith(
-                    cardMargin: EdgeInsets.zero,
-                    headerBackgroundColor: _bluePrimary,
-                    rowBackgroundColor: const Color(0xFFF5FAFF),
-                    alternateRowBackgroundColor: const Color(0xFFE3F2FD),
-                    useAlternateRows: true,
-                  ),
+                  theme:
+                      AdaptiveTableTheme.light(
+                        scaffoldContext,
+                        accentColor: _bluePrimary,
+                      ).copyWith(
+                        cardMargin: EdgeInsets.zero,
+                        headerBackgroundColor: _bluePrimary,
+                        rowBackgroundColor: const Color(0xFFF5FAFF),
+                        alternateRowBackgroundColor: const Color(0xFFE3F2FD),
+                        useAlternateRows: true,
+                      ),
                   columns: [
                     _textCol(
                       'bulan',
@@ -451,10 +460,28 @@ class _SeriesInflasiAState extends State<SeriesInflasiA> {
                 ),
               ),
               const Padding(
-                padding: EdgeInsets.only(top: 6, left: 6, right: 6, bottom: 20),
-                child: Text(
-                  'Sumber Data : BPS, diolah dari berbagai sumber.',
-                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
+                padding: EdgeInsets.only(left: 6, right: 6, bottom: 72),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Catatan:',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontStyle: FontStyle.normal,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Tahun 2022 dan 2023 menggunakan tahun dasar 2018\n'
+                      'Tahun 2024 - saat ini menggunakan tahun dasar 2022',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontStyle: FontStyle.normal,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

@@ -1,6 +1,31 @@
-import 'package:bps_cilacap/restAPI/repository_series_inflasi.dart';
+// ignore_for_file: camel_case_types, library_private_types_in_public_api
+
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:bps_cilacap/homescreen_menu/inflasi/grafik_inflasi/body_grafik_inflasi_series.dart';
+import 'package:bps_cilacap/restAPI/repository_series_inflasi.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_table_layout/flutter_table_layout.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:share_plus/share_plus.dart';
+
+class _SeriesInflasiRowData {
+  final String bulan;
+  final String ihk;
+  final String mToM;
+  final String yToD;
+  final String yOnY;
+
+  const _SeriesInflasiRowData({
+    required this.bulan,
+    required this.ihk,
+    required this.mToM,
+    required this.yToD,
+    required this.yOnY,
+  });
+}
 
 class SeriesInflasiC extends StatefulWidget {
   const SeriesInflasiC({super.key});
@@ -9,703 +34,469 @@ class SeriesInflasiC extends StatefulWidget {
   State<SeriesInflasiC> createState() => _SeriesInflasiCState();
 }
 
-RepositorySeriesInflasi repositoryseriesinflasi = RepositorySeriesInflasi();
-
 class _SeriesInflasiCState extends State<SeriesInflasiC> {
+  final RepositorySeriesInflasi repositorySeriesInflasi =
+      RepositorySeriesInflasi();
+  late final Future<dynamic> _futureData = repositorySeriesInflasi.getData();
+
+  static const Color _bluePrimary = Color(0xFF0D47A1);
+  static const double _firstColWidth = 135.0;
+  static const double _numColWidth = 92.0;
+  static const double _headerRowHeight = 25.0;
+  static const double _tableContainerHeight = 425.0;
+  static const int _startIndex = 24; // Row 25 (0-based)
+  static const int _rowCount = 12; // 12 rows -> indices 24..35
+
+  String _formatTwoDecimals(String raw) {
+    final normalized = raw.trim().replaceAll(',', '.');
+    final parsed = double.tryParse(normalized);
+    if (parsed == null) return raw;
+    return parsed.toStringAsFixed(2);
+  }
+
+  String _readField(dynamic item, String key) {
+    if (item == null) return '';
+    if (item is Map) {
+      return (item[key] ?? '').toString().trim();
+    }
+    try {
+      final d = item as dynamic;
+      switch (key) {
+        case 'bulan':
+          return (d.bulan ?? '').toString().trim();
+        case 'tahun':
+          return (d.tahun ?? '').toString().trim();
+        case 'periode':
+          return (d.periode ?? '').toString().trim();
+        case 'ihk':
+          return (d.ihk ?? '').toString().trim();
+        case 'inflasi':
+          return (d.inflasi ?? '').toString().trim();
+        case 'yod':
+          return (d.yod ?? '').toString().trim();
+        case 'yoy':
+          return (d.yoy ?? '').toString().trim();
+        default:
+          return '';
+      }
+    } catch (_) {
+      return '';
+    }
+  }
+
+  String _extractYearSuffix(List rawList) {
+    if (rawList.length <= _startIndex) return '';
+    final item = rawList[_startIndex];
+    final tahun = _readField(item, 'tahun');
+    final periode = _readField(item, 'periode');
+    final bulan = _readField(item, 'bulan');
+    final match = RegExp(r'(19|20)\d{2}').firstMatch('$tahun $periode $bulan');
+    if (match != null) {
+      return match.group(0)!;
+    }
+    return '';
+  }
+
+  List<_SeriesInflasiRowData> _mapRows(List rawList) {
+    final slice = rawList.skip(_startIndex).take(_rowCount).toList();
+
+    return slice.map((item) {
+      return _SeriesInflasiRowData(
+        bulan: _readField(item, 'bulan'),
+        ihk: _formatTwoDecimals(_readField(item, 'ihk')),
+        mToM: _formatTwoDecimals(_readField(item, 'inflasi')),
+        yToD: _formatTwoDecimals(_readField(item, 'yod')),
+        yOnY: _formatTwoDecimals(_readField(item, 'yoy')),
+      );
+    }).toList();
+  }
+
+  /// Menampilkan pilihan tujuan ekspor: Simpan ke HP atau Bagikan (Drive, Email, WA, dll.)
+  Future<void> _showExportDestinationSheet(
+    BuildContext context,
+    Uint8List bytes,
+    String fileName,
+  ) async {
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade400,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 2,
+                  ),
+                  child: Text(
+                    'Ekspor: $fileName',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                const Divider(),
+                ListTile(
+                  dense: true,
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFE3F2FD),
+                    child: Icon(Icons.download_rounded, color: _bluePrimary),
+                  ),
+                  title: const Text(
+                    'Simpan ke Penyimpanan HP',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text('Simpan langsung ke folder Download'),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _saveToInternalStorage(context, bytes, fileName);
+                  },
+                ),
+                ListTile(
+                  dense: true,
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFE3F2FD),
+                    child: Icon(Icons.share_rounded, color: _bluePrimary),
+                  ),
+                  title: const Text(
+                    'Kirim ke Google Drive, Email, dll.',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text('Bagikan file melalui aplikasi lain'),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _shareToOtherApps(context, bytes, fileName);
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// Opsi 1: Simpan langsung ke Internal Storage HP
+  Future<void> _saveToInternalStorage(
+    BuildContext context,
+    Uint8List bytes,
+    String fileName,
+  ) async {
+    try {
+      Directory? targetDir;
+
+      if (Platform.isAndroid) {
+        final status = await Permission.storage.status;
+        if (!status.isGranted && !status.isPermanentlyDenied) {
+          await Permission.storage.request();
+        }
+
+        final downloadDir = Directory('/storage/emulated/0/Download');
+        if (await downloadDir.exists()) {
+          targetDir = downloadDir;
+        } else {
+          targetDir = await getExternalStorageDirectory();
+        }
+      } else if (Platform.isIOS) {
+        targetDir = await getApplicationDocumentsDirectory();
+      } else {
+        targetDir = await getDownloadsDirectory();
+      }
+
+      if (targetDir == null) {
+        throw Exception('Direktori penyimpanan tidak ditemukan.');
+      }
+
+      final filePath = '${targetDir.path}/$fileName';
+      await File(filePath).writeAsBytes(bytes, flush: true);
+
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('File tersimpan di:\n$filePath'),
+          backgroundColor: _bluePrimary,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal menyimpan file: $e'),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+    }
+  }
+
+  /// Opsi 2: Buka Share Sheet sistem (Google Drive, Gmail/Email, WhatsApp, dll.)
+  Future<void> _shareToOtherApps(
+    BuildContext context,
+    Uint8List bytes,
+    String fileName,
+  ) async {
+    try {
+      final tempDir = await getTemporaryDirectory();
+      final tempFile = File('${tempDir.path}/$fileName');
+      await tempFile.writeAsBytes(bytes, flush: true);
+
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(tempFile.path)],
+          subject: fileName,
+          text: 'Data $fileName',
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal membagikan file: $e'),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+    }
+  }
+
+  Widget _headerCell(String title) => SizedBox(
+    height: _headerRowHeight,
+    child: Center(
+      child: Text(
+        title,
+        textAlign: TextAlign.center,
+        maxLines: 3,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          fontWeight: FontWeight.bold,
+          fontSize: 11.5,
+          height: 1.1,
+          color: Colors.white,
+        ),
+      ),
+    ),
+  );
+
+  Widget _dataCell(String text, {required bool isNumeric}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      child: Align(
+        alignment: isNumeric ? Alignment.centerRight : Alignment.centerLeft,
+        child: Text(
+          text,
+          maxLines: isNumeric ? 1 : null,
+          softWrap: !isNumeric,
+          overflow: TextOverflow.visible,
+          style: const TextStyle(
+            fontWeight: FontWeight.normal,
+            fontSize: 12.5,
+            height: 1.1,
+            color: Colors.black,
+          ),
+        ),
+      ),
+    );
+  }
+
+  AdaptiveTableColumn<_SeriesInflasiRowData> _textCol(
+    String id,
+    String headerTitle,
+    String exportTitle,
+    String Function(_SeriesInflasiRowData) getter, {
+    required bool isNumeric,
+    required double width,
+    ColumnPin pin = ColumnPin.none,
+  }) {
+    return AdaptiveTableColumn<_SeriesInflasiRowData>(
+      id: id,
+      title: exportTitle,
+      width: width,
+      pin: pin,
+      alignment: TableColumnAlignment.center,
+      headerBuilder: (_) => _headerCell(headerTitle),
+      valueFormatter: (v) => (v ?? '').toString(),
+      cellBuilder: (_, row) => _dataCell(getter(row), isNumeric: isNumeric),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final screenHeight =
-        MediaQuery.of(context).size.height -
-        MediaQuery.of(context).padding.top -
-        MediaQuery.of(context).padding.bottom;
-    // ignore: unused_local_variable
     final screenWidth = MediaQuery.of(context).size.width;
+
     return Scaffold(
-      body: FutureBuilder(
-        future: repositoryseriesinflasi.getData(),
-        builder: (context, snapshot) {
-          if (snapshot.hasData) {
-            List isiseriesinflasi = snapshot.data as List;
-            return ListView.builder(
-              itemCount: 1,
-              itemBuilder: (context, index) {
-                // Tahun n
-
-                String bulan24 = isiseriesinflasi[index = 24].bulan;
-                String bulan25 = isiseriesinflasi[index = 25].bulan;
-                String bulan26 = isiseriesinflasi[index = 26].bulan;
-                String bulan27 = isiseriesinflasi[index = 27].bulan;
-                String bulan28 = isiseriesinflasi[index = 28].bulan;
-                String bulan29 = isiseriesinflasi[index = 29].bulan;
-                String bulan30 = isiseriesinflasi[index = 30].bulan;
-                String bulan31 = isiseriesinflasi[index = 31].bulan;
-                String bulan32 = isiseriesinflasi[index = 32].bulan;
-                String bulan33 = isiseriesinflasi[index = 33].bulan;
-                String bulan34 = isiseriesinflasi[index = 34].bulan;
-                String bulan35 = isiseriesinflasi[index = 35].bulan;
-
-                String ihk24 = isiseriesinflasi[index = 24].ihk;
-                String ihk25 = isiseriesinflasi[index = 25].ihk;
-                String ihk26 = isiseriesinflasi[index = 26].ihk;
-                String ihk27 = isiseriesinflasi[index = 27].ihk;
-                String ihk28 = isiseriesinflasi[index = 28].ihk;
-                String ihk29 = isiseriesinflasi[index = 29].ihk;
-                String ihk30 = isiseriesinflasi[index = 30].ihk;
-                String ihk31 = isiseriesinflasi[index = 31].ihk;
-                String ihk32 = isiseriesinflasi[index = 32].ihk;
-                String ihk33 = isiseriesinflasi[index = 33].ihk;
-                String ihk34 = isiseriesinflasi[index = 34].ihk;
-                String ihk35 = isiseriesinflasi[index = 35].ihk;
-
-                String inflasi24 = isiseriesinflasi[index = 24].inflasi;
-                String inflasi25 = isiseriesinflasi[index = 25].inflasi;
-                String inflasi26 = isiseriesinflasi[index = 26].inflasi;
-                String inflasi27 = isiseriesinflasi[index = 27].inflasi;
-                String inflasi28 = isiseriesinflasi[index = 28].inflasi;
-                String inflasi29 = isiseriesinflasi[index = 29].inflasi;
-                String inflasi30 = isiseriesinflasi[index = 30].inflasi;
-                String inflasi31 = isiseriesinflasi[index = 31].inflasi;
-                String inflasi32 = isiseriesinflasi[index = 32].inflasi;
-                String inflasi33 = isiseriesinflasi[index = 33].inflasi;
-                String inflasi34 = isiseriesinflasi[index = 34].inflasi;
-                String inflasi35 = isiseriesinflasi[index = 35].inflasi;
-
-                String yod24 = isiseriesinflasi[index = 24].yod;
-                String yod25 = isiseriesinflasi[index = 25].yod;
-                String yod26 = isiseriesinflasi[index = 26].yod;
-                String yod27 = isiseriesinflasi[index = 27].yod;
-                String yod28 = isiseriesinflasi[index = 28].yod;
-                String yod29 = isiseriesinflasi[index = 29].yod;
-                String yod30 = isiseriesinflasi[index = 30].yod;
-                String yod31 = isiseriesinflasi[index = 31].yod;
-                String yod32 = isiseriesinflasi[index = 32].yod;
-                String yod33 = isiseriesinflasi[index = 33].yod;
-                String yod34 = isiseriesinflasi[index = 34].yod;
-                String yod35 = isiseriesinflasi[index = 35].yod;
-
-                String yoy24 = isiseriesinflasi[index = 24].yoy;
-                String yoy25 = isiseriesinflasi[index = 25].yoy;
-                String yoy26 = isiseriesinflasi[index = 26].yoy;
-                String yoy27 = isiseriesinflasi[index = 27].yoy;
-                String yoy28 = isiseriesinflasi[index = 28].yoy;
-                String yoy29 = isiseriesinflasi[index = 29].yoy;
-                String yoy30 = isiseriesinflasi[index = 30].yoy;
-                String yoy31 = isiseriesinflasi[index = 31].yoy;
-                String yoy32 = isiseriesinflasi[index = 32].yoy;
-                String yoy33 = isiseriesinflasi[index = 33].yoy;
-                String yoy34 = isiseriesinflasi[index = 34].yoy;
-                String yoy35 = isiseriesinflasi[index = 35].yoy;
-
-                return Container(
-                  padding: const EdgeInsets.all(2),
-                  child: Column(
-                    children: [
-                      SizedBox(
-                        child: Column(
-                          children: [
-                            Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 3,
-                                  child: Container(
-                                    height: screenHeight * 0.085,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 2,
-                                      vertical: 5,
-                                    ),
-                                    color: Colors.orange,
-                                    child: const Center(
-                                      child: Text(
-                                        "Bulan",
-                                        style: TextStyle(color: Colors.white),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    height: screenHeight * 0.085,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 2,
-                                      vertical: 5,
-                                    ),
-                                    color: Colors.orange,
-                                    child: const Center(
-                                      child: Text(
-                                        "IHK",
-                                        style: TextStyle(color: Colors.white),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    height: screenHeight * 0.085,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 2,
-                                      vertical: 5,
-                                    ),
-                                    color: Colors.orange,
-                                    child: Column(
-                                      children: const [
-                                        Text(
-                                          'Inflasi\n'
-                                          'M to M',
-                                          style: TextStyle(color: Colors.white),
-                                          textAlign: TextAlign.center,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    height: screenHeight * 0.085,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 2,
-                                      vertical: 5,
-                                    ),
-                                    color: Colors.orange,
-                                    child: Column(
-                                      children: const [
-                                        Text(
-                                          'Inflasi\n'
-                                          'Y to D',
-                                          style: TextStyle(color: Colors.white),
-                                          textAlign: TextAlign.center,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    height: screenHeight * 0.085,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 2,
-                                      vertical: 5,
-                                    ),
-                                    color: Colors.orange,
-                                    child: Column(
-                                      children: const [
-                                        Text(
-                                          'Inflasi\n'
-                                          'Y on Y',
-                                          style: TextStyle(color: Colors.white),
-                                          textAlign: TextAlign.center,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            //
-                            Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 3,
-                                  child: Container(
-                                    margin: const EdgeInsets.symmetric(
-                                      vertical: 8,
-                                      horizontal: 10,
-                                    ),
-                                    child: Text(bulan24),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(ihk24)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(inflasi24)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(yod24)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(yoy24)),
-                                ),
-                              ],
-                            ),
-                            Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 3,
-                                  child: Container(
-                                    margin: const EdgeInsets.symmetric(
-                                      vertical: 8,
-                                      horizontal: 10,
-                                    ),
-                                    child: Text(bulan25),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(ihk25)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(inflasi25)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(yod25)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(yoy25)),
-                                ),
-                              ],
-                            ),
-                            Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 3,
-                                  child: Container(
-                                    margin: const EdgeInsets.symmetric(
-                                      vertical: 8,
-                                      horizontal: 10,
-                                    ),
-                                    child: Text(bulan26),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(ihk26)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(inflasi26)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(yod26)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(yoy26)),
-                                ),
-                              ],
-                            ),
-                            Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 3,
-                                  child: Container(
-                                    margin: const EdgeInsets.symmetric(
-                                      vertical: 8,
-                                      horizontal: 10,
-                                    ),
-                                    child: Text(bulan27),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(ihk27)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(inflasi27)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(yod27)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(yoy27)),
-                                ),
-                              ],
-                            ),
-                            Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 3,
-                                  child: Container(
-                                    margin: const EdgeInsets.symmetric(
-                                      vertical: 8,
-                                      horizontal: 10,
-                                    ),
-                                    child: Text(bulan28),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(ihk28)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(inflasi28)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(yod28)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(yoy28)),
-                                ),
-                              ],
-                            ),
-                            Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 3,
-                                  child: Container(
-                                    margin: const EdgeInsets.symmetric(
-                                      vertical: 8,
-                                      horizontal: 10,
-                                    ),
-                                    child: Text(bulan29),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(ihk29)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(inflasi29)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(yod29)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(yoy29)),
-                                ),
-                              ],
-                            ),
-                            Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 3,
-                                  child: Container(
-                                    margin: const EdgeInsets.symmetric(
-                                      vertical: 8,
-                                      horizontal: 10,
-                                    ),
-                                    child: Text(bulan30),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(ihk30)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(inflasi30)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(yod30)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(yoy30)),
-                                ),
-                              ],
-                            ),
-                            Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 3,
-                                  child: Container(
-                                    margin: const EdgeInsets.symmetric(
-                                      vertical: 8,
-                                      horizontal: 10,
-                                    ),
-                                    child: Text(bulan31),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(ihk31)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(inflasi31)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(yod31)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(yoy31)),
-                                ),
-                              ],
-                            ),
-                            Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 3,
-                                  child: Container(
-                                    margin: const EdgeInsets.symmetric(
-                                      vertical: 8,
-                                      horizontal: 10,
-                                    ),
-                                    child: Text(bulan32),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(ihk32)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(inflasi32)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(yod32)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(yoy32)),
-                                ),
-                              ],
-                            ),
-                            Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 3,
-                                  child: Container(
-                                    margin: const EdgeInsets.symmetric(
-                                      vertical: 8,
-                                      horizontal: 10,
-                                    ),
-                                    child: Text(bulan33),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(ihk33)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(inflasi33)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(yod33)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(yoy33)),
-                                ),
-                              ],
-                            ),
-                            Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 3,
-                                  child: Container(
-                                    margin: const EdgeInsets.symmetric(
-                                      vertical: 8,
-                                      horizontal: 10,
-                                    ),
-                                    child: Text(bulan34),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(ihk34)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(inflasi34)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(yod34)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(yoy34)),
-                                ),
-                              ],
-                            ),
-                            Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 3,
-                                  child: Container(
-                                    margin: const EdgeInsets.symmetric(
-                                      vertical: 8,
-                                      horizontal: 10,
-                                    ),
-                                    child: Text(bulan35),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(ihk35)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(inflasi35)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(yod35)),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Center(child: Text(yoy35)),
-                                ),
-                              ],
-                            ),
-
-                            const Divider(thickness: 2),
-                            Container(
-                              color: Colors.transparent,
-                              width: screenWidth,
-                              //height: screenHeight * 0.055,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 2,
-                                      ),
-                                      child: const Text(
-                                        "Catatan:",
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontStyle: FontStyle.normal,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Container(
-                              color: Colors.transparent,
-                              width: screenWidth,
-                              //height: screenHeight * 0.055,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.only(
-                                        bottom: 60,
-                                        top: 2,
-                                      ),
-                                      child: const Text(
-                                        'Tahun 2022 dan 2023 menggunakan tahun dasar 2018\n'
-                                        'Tahun 2024 menggunakan tahun dasar 2022',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontStyle: FontStyle.normal,
-                                        ),
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            );
-          }
+      body: FutureBuilder<dynamic>(
+        future: _futureData,
+        builder: (scaffoldContext, snapshot) {
           if (snapshot.hasError) {
-            return const Text('Database Error');
-          } else {
+            return const Center(child: Text('Database Error'));
+          }
+          if (!snapshot.hasData &&
+              snapshot.connectionState == ConnectionState.waiting) {
             return const Center(
               child: CircularProgressIndicator(strokeWidth: 3),
             );
           }
+
+          final rawList = snapshot.data is List ? snapshot.data as List : [];
+          final rows = _mapRows(rawList);
+
+          if (rows.isEmpty) {
+            return const Center(child: Text('Data tidak tersedia.'));
+          }
+
+          final String yearSuffix = _extractYearSuffix(rawList);
+          final String fileName = yearSuffix.isNotEmpty
+              ? 'series_inflasi_$yearSuffix'
+              : 'series_inflasi';
+
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(0, 0, 0, 24),
+            children: [
+              SizedBox(
+                width: screenWidth,
+                height: _tableContainerHeight,
+                child: AdaptiveTableLayout<_SeriesInflasiRowData>(
+                  items: rows,
+                  isLoading:
+                      snapshot.connectionState == ConnectionState.waiting,
+                  layoutMode: TableLayoutMode.table,
+                  fillHeight: true,
+                  showPagination: false,
+                  showSelection: false,
+                  showSearch: false,
+                  showPrint: false,
+                  showExport: true,
+                  density: TableDensity.compact,
+                  exportOptions: TableExportOptions(
+                    fileName: fileName,
+                    includeTotals: false,
+                    onExport: (format, bytes, exportedFileName) async {
+                      await _showExportDestinationSheet(
+                        scaffoldContext,
+                        bytes,
+                        exportedFileName,
+                      );
+                    },
+                  ),
+                  theme:
+                      AdaptiveTableTheme.light(
+                        scaffoldContext,
+                        accentColor: _bluePrimary,
+                      ).copyWith(
+                        cardMargin: EdgeInsets.zero,
+                        headerBackgroundColor: _bluePrimary,
+                        rowBackgroundColor: const Color(0xFFF5FAFF),
+                        alternateRowBackgroundColor: const Color(0xFFE3F2FD),
+                        useAlternateRows: true,
+                      ),
+                  columns: [
+                    _textCol(
+                      'bulan',
+                      'Bulan',
+                      'Bulan',
+                      (r) => r.bulan,
+                      isNumeric: false,
+                      width: _firstColWidth,
+                      pin: ColumnPin.start,
+                    ),
+                    _textCol(
+                      'ihk',
+                      'IHK',
+                      'IHK',
+                      (r) => r.ihk,
+                      isNumeric: true,
+                      width: _numColWidth,
+                    ),
+                    _textCol(
+                      'm_to_m',
+                      'Inflasi\nM to M',
+                      'Inflasi M to M',
+                      (r) => r.mToM,
+                      isNumeric: true,
+                      width: _numColWidth,
+                    ),
+                    _textCol(
+                      'y_to_d',
+                      'Inflasi\nY to D',
+                      'Inflasi Y to D',
+                      (r) => r.yToD,
+                      isNumeric: true,
+                      width: _numColWidth,
+                    ),
+                    _textCol(
+                      'y_on_y',
+                      'Inflasi\nY on Y',
+                      'Inflasi Y on Y',
+                      (r) => r.yOnY,
+                      isNumeric: true,
+                      width: _numColWidth,
+                    ),
+                  ],
+                  valueProviders: {
+                    'bulan': (d) => d.bulan,
+                    'ihk': (d) => d.ihk,
+                    'm_to_m': (d) => d.mToM,
+                    'y_to_d': (d) => d.yToD,
+                    'y_on_y': (d) => d.yOnY,
+                  },
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.only(top: 6, left: 6, right: 6, bottom: 8),
+                child: Text(
+                  'Sumber Data : BPS, diolah dari berbagai sumber.',
+                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.only(left: 6, right: 6, bottom: 72),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Catatan:',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontStyle: FontStyle.normal,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Tahun 2022 dan 2023 menggunakan tahun dasar 2018\n'
+                      'Tahun 2024- saat ini menggunakan tahun dasar 2022',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontStyle: FontStyle.normal,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
         },
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.endDocked,
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: FloatingActionButton(
         onPressed: () {
           Navigator.push(
@@ -716,7 +507,8 @@ class _SeriesInflasiCState extends State<SeriesInflasiC> {
             ),
           );
         },
-        foregroundColor: Colors.orange,
+        backgroundColor: _bluePrimary,
+        foregroundColor: Colors.white,
         mini: true,
         child: const Icon(Icons.line_axis),
       ),

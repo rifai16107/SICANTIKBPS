@@ -168,7 +168,10 @@ class _InflasiBulananAState extends State<InflasiBulananA> {
       ['Makanan, Minuman, Tembakau', 'sembako'],
       ['Pakaian & Alas Kaki', 'sandang'],
       ['Perumahan, Air, Listrik & Bahan Bakar', 'perumahan'],
-      ['Perlengkapan, Peralatan & Pemeliharaan Rutin Rumah Tangga', 'perlengkapan'],
+      [
+        'Perlengkapan, Peralatan & Pemeliharaan Rutin Rumah Tangga',
+        'perlengkapan',
+      ],
       ['Kesehatan', 'kesehatan'],
       ['Transportasi', 'transportasi'],
       ['Informasi, Komunikasi, Keuangan', 'informasi'],
@@ -370,22 +373,22 @@ class _InflasiBulananAState extends State<InflasiBulananA> {
   }
 
   Widget _headerCell(String title) => SizedBox(
-        height: _headerRowHeight,
-        child: Center(
-          child: Text(
-            title,
-            textAlign: TextAlign.center,
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 11.5,
-              height: 1.1,
-              color: Colors.white,
-            ),
-          ),
+    height: _headerRowHeight,
+    child: Center(
+      child: Text(
+        title,
+        textAlign: TextAlign.center,
+        maxLines: 3,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          fontWeight: FontWeight.bold,
+          fontSize: 11.5,
+          height: 1.1,
+          color: Colors.white,
         ),
-      );
+      ),
+    ),
+  );
 
   Widget _dataCell(
     _InflasiRowData row,
@@ -499,7 +502,8 @@ class _InflasiBulananAState extends State<InflasiBulananA> {
                 height: _tableContainerHeight,
                 child: AdaptiveTableLayout<_InflasiRowData>(
                   items: rows,
-                  isLoading: snapshot.connectionState == ConnectionState.waiting,
+                  isLoading:
+                      snapshot.connectionState == ConnectionState.waiting,
                   layoutMode: TableLayoutMode.table,
                   fillHeight: true,
                   showPagination: false,
@@ -519,16 +523,17 @@ class _InflasiBulananAState extends State<InflasiBulananA> {
                       );
                     },
                   ),
-                  theme: AdaptiveTableTheme.light(
-                    scaffoldContext,
-                    accentColor: _bluePrimary,
-                  ).copyWith(
-                    cardMargin: EdgeInsets.zero,
-                    headerBackgroundColor: _bluePrimary,
-                    rowBackgroundColor: const Color(0xFFF5FAFF),
-                    alternateRowBackgroundColor: const Color(0xFFE3F2FD),
-                    useAlternateRows: true,
-                  ),
+                  theme:
+                      AdaptiveTableTheme.light(
+                        scaffoldContext,
+                        accentColor: _bluePrimary,
+                      ).copyWith(
+                        cardMargin: EdgeInsets.zero,
+                        headerBackgroundColor: _bluePrimary,
+                        rowBackgroundColor: const Color(0xFFF5FAFF),
+                        alternateRowBackgroundColor: const Color(0xFFE3F2FD),
+                        useAlternateRows: true,
+                      ),
                   columns: [
                     AdaptiveTableColumn<_InflasiRowData>(
                       id: 'kelompok',
@@ -541,13 +546,7 @@ class _InflasiBulananAState extends State<InflasiBulananA> {
                       cellBuilder: (_, row) =>
                           _dataCell(row, row.kelompok, isNumeric: false),
                     ),
-                    _numCol(
-                      'ihk',
-                      'IHK',
-                      'IHK',
-                      (r) => r.ihk,
-                      decimals: 2,
-                    ),
+                    _numCol('ihk', 'IHK', 'IHK', (r) => r.ihk, decimals: 2),
                     _numCol(
                       'inflasi',
                       'Inflasi',
@@ -572,10 +571,28 @@ class _InflasiBulananAState extends State<InflasiBulananA> {
                 ),
               ),
               const Padding(
-                padding: EdgeInsets.only(top: 6, left: 6, right: 6, bottom: 10),
-                child: Text(
-                  'Sumber Data : BPS, diolah dari berbagai sumber.',
-                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
+                padding: EdgeInsets.only(left: 6, right: 6, bottom: 72),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Catatan:',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontStyle: FontStyle.normal,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Tahun 2022 dan 2023 menggunakan tahun dasar 2018\n'
+                      'Tahun 2024 - saat ini menggunakan tahun dasar 2022',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontStyle: FontStyle.normal,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
