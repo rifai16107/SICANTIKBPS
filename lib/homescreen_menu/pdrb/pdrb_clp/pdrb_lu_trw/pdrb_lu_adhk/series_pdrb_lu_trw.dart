@@ -150,7 +150,7 @@ class _SeriesPdrbLuTrw extends State<SeriesPdrbLuTrw> {
                   style: TextStyle(
                     color: Colors.black,
                     fontWeight: FontWeight.normal,
-                    fontSize: 11,
+                    fontSize: 11, 
                   ),
                 ),
               ],
