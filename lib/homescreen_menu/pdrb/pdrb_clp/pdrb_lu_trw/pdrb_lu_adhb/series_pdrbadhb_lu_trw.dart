@@ -145,7 +145,7 @@ class _SeriesPdrbadhbLuTrw extends State<SeriesPdrbadhbLuTrw> {
                   textAlign: TextAlign.center,
                 ),
                 Text(
-                  'geser kolom berisi data ke kiri untuk melihat isian kolom lainnya',
+                  'geser untuk melihat  baris/kolom/bagian tabel lainnya',
                   style: TextStyle(
                     color: Colors.black,
                     fontWeight: FontWeight.normal,
