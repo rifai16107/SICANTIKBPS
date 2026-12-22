@@ -2,7 +2,7 @@
 
 import 'package:bps_cilacap/Icons/back_icons_icons.dart';
 import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_lu/body_grafik_pdrb_adhb.dart';
-import 'package:bps_cilacap/tabel/tabel_pdrblu_migas.dart';
+import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp_tabel/tabel_pdrblu_migas.dart';
 import 'package:flutter/material.dart';
 
 class PdrbLapUs extends StatefulWidget {
@@ -227,7 +227,7 @@ class _PdrbLapUsState extends State<PdrbLapUs> {
             ),
           ],
         ),
-        floatingActionButtonLocation: FloatingActionButtonLocation.startDocked,
+        floatingActionButtonLocation: FloatingActionButtonLocation.endDocked,
         floatingActionButton: FloatingActionButton(
           onPressed: () {
             Navigator.push(
@@ -238,9 +238,9 @@ class _PdrbLapUsState extends State<PdrbLapUs> {
               ),
             );
           },
-          foregroundColor: Colors.orange,
+          foregroundColor: Colors.blue,
           mini: true,
-          child: const Icon(Icons.line_axis_rounded),
+          child: const Icon(Icons.line_axis_outlined),
         ),
       ),
     );

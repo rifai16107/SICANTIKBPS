@@ -2,7 +2,7 @@
 
 import 'package:bps_cilacap/Icons/back_icons_icons.dart';
 import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_lu/body_grafik_distpdrb_adhb.dart';
-import 'package:bps_cilacap/tabel/tabel_distpdrb_migas.dart';
+import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp_tabel/tabel_distpdrb_migas.dart';
 import 'package:flutter/material.dart';
 
 class DistribusiPdrb extends StatefulWidget {
@@ -211,7 +211,7 @@ class _DistribusiPdrbState extends State<DistribusiPdrb> {
                     horizontal: 2,
                   ),
                   child: const Text(
-                    'Distribusi PDRB ADHB Kabupaten Cilacap\n' 
+                    'Distribusi PDRB ADHB Kabupaten Cilacap\n'
                     'Menurut Lapangan Usaha (Persen)',
                     style: TextStyle(fontWeight: FontWeight.bold),
                     textAlign: TextAlign.center,
@@ -228,7 +228,7 @@ class _DistribusiPdrbState extends State<DistribusiPdrb> {
             ),
           ],
         ),
-        floatingActionButtonLocation: FloatingActionButtonLocation.startDocked,
+        floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
         floatingActionButton: FloatingActionButton(
           onPressed: () {
             Navigator.push(
@@ -239,7 +239,7 @@ class _DistribusiPdrbState extends State<DistribusiPdrb> {
               ),
             );
           },
-          foregroundColor: Colors.orange,
+          foregroundColor: Colors.blue,
           mini: true,
           child: const Icon(Icons.pie_chart),
         ),

@@ -163,7 +163,7 @@ class _pdrblutrwContentState extends State<pdrblutrwContent> {
             Flexible(child: Container(height: 15, color: Colors.transparent)),
             Card(
               elevation: 20,
-              color: const Color.fromRGBO(236, 138, 20, 0.882),
+              color: Colors.blue[900],
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(color: Colors.grey),
@@ -215,7 +215,7 @@ class _pdrblutrwContentState extends State<pdrblutrwContent> {
             ),
             Card(
               elevation: 20,
-              color: const Color.fromRGBO(236, 138, 20, 0.882),
+              color: Colors.blue[900],
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(color: Colors.grey),
@@ -267,7 +267,7 @@ class _pdrblutrwContentState extends State<pdrblutrwContent> {
             ),
             Card(
               elevation: 20,
-              color: const Color.fromRGBO(236, 138, 20, 0.882),
+              color: Colors.blue[900],
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(color: Colors.grey),
@@ -318,7 +318,7 @@ class _pdrblutrwContentState extends State<pdrblutrwContent> {
             ),
             Card(
               elevation: 20,
-              color: const Color.fromRGBO(236, 138, 20, 0.882),
+              color: Colors.blue[900],
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(color: Colors.grey),
@@ -369,7 +369,7 @@ class _pdrblutrwContentState extends State<pdrblutrwContent> {
             ),
             Card(
               elevation: 20,
-              color: const Color.fromRGBO(236, 138, 20, 0.882),
+              color: Colors.blue[900],
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(color: Colors.grey),
@@ -420,7 +420,7 @@ class _pdrblutrwContentState extends State<pdrblutrwContent> {
             ),
             Card(
               elevation: 20,
-              color: const Color.fromRGBO(236, 138, 20, 0.882),
+              color: Colors.blue[900],
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(color: Colors.grey),

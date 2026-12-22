@@ -1,7 +1,7 @@
 // ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables
 
 import 'package:bps_cilacap/Icons/back_icons_icons.dart';
-import 'package:bps_cilacap/tabel/tabel_nilai_pdrb.dart';
+import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp_tabel/tabel_nilai_pdrb.dart';
 import 'package:flutter/material.dart';
 
 class NilaiPdrb extends StatefulWidget {
@@ -204,7 +204,7 @@ class _NilaiPdrbState extends State<NilaiPdrb> {
             Column(
               children: <Widget>[
                 SizedBox(
-                  height: screenHeight*0.9,
+                  height: screenHeight * 0.9,
                   width: screenWidth,
                   child: Column(children: [Flexible(child: TabelNilaiPdrb())]),
                 ),

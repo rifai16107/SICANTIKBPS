@@ -2,7 +2,7 @@
 
 import 'package:bps_cilacap/Icons/back_icons_icons.dart';
 import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_lu/body_grafik_sumber_pertumbadhk.dart';
-import 'package:bps_cilacap/tabel/tabel_sumberpertumb.dart';
+import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp_tabel/tabel_sumberpertumb.dart';
 import 'package:flutter/material.dart';
 
 class SumberPertumbPdrbAdhk extends StatefulWidget {
@@ -226,7 +226,7 @@ class _SumberPertumbPdrbAdhkState extends State<SumberPertumbPdrbAdhk> {
             ),
           ],
         ),
-        floatingActionButtonLocation: FloatingActionButtonLocation.startDocked,
+        floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
         floatingActionButton: FloatingActionButton(
           onPressed: () {
             Navigator.push(
@@ -237,7 +237,7 @@ class _SumberPertumbPdrbAdhkState extends State<SumberPertumbPdrbAdhk> {
               ),
             );
           },
-          foregroundColor: Colors.orange,
+          foregroundColor: Colors.blue,
           mini: true,
           child: const Icon(Icons.bar_chart),
         ),
