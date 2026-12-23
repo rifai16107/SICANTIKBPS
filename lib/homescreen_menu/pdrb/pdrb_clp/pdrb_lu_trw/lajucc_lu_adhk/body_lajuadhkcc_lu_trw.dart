@@ -1,3 +1,5 @@
+// ignore_for_file: non_constant_identifier_names
+
 import 'dart:async';
 import 'dart:convert';
 import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_lu_trw/lajucc_lu_adhk/lajuadhkcc_lu_trw_a.dart';
@@ -9,7 +11,7 @@ import 'package:http/http.dart' as http;
 class RepositoryLajuadhkLuTrw {
   final _baseURL = 'https://bps-3301-asap.my.id/api/pdrb-trw-lapu17-laju';
 
-  Future getData() async {
+  Future<List<ModelLajuadhkLuTrw>?> getData() async {
     try {
       final response = await http.get(Uri.parse(_baseURL));
 
@@ -23,10 +25,10 @@ class RepositoryLajuadhkLuTrw {
       // ignore: avoid_print
       print(isipdrb.toString());
     }
+    return null;
   }
 }
 
-// ignore_for_file: non_constant_identifier_names
 class ModelLajuadhkLuTrw {
   final int id;
   final String sektor;
@@ -40,9 +42,9 @@ class ModelLajuadhkLuTrw {
 
   factory ModelLajuadhkLuTrw.fromJson(Map<String, dynamic> json) {
     return ModelLajuadhkLuTrw(
-      id: json['id'],
-      sektor: json['sektor'],
-      tahun: json['tahun'],
+      id: int.tryParse(json['id'].toString()) ?? 0,
+      sektor: json['sektor']?.toString() ?? '',
+      tahun: json['tahun']?.toString() ?? '',
     );
   }
 }
@@ -55,69 +57,110 @@ class BodyLajuadhkccLuTrw extends StatefulWidget {
 }
 
 class _BodyLajuadhkccLuTrwState extends State<BodyLajuadhkccLuTrw> {
-  RepositoryLajuadhkLuTrw repositoryLajuadhkLuTrw = RepositoryLajuadhkLuTrw();
+  final RepositoryLajuadhkLuTrw repositoryLajuadhkLuTrw =
+      RepositoryLajuadhkLuTrw();
+  late final Future<List<ModelLajuadhkLuTrw>?> _futureData;
+
+  int _selectedIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _futureData = repositoryLajuadhkLuTrw.getData();
+  }
+
+  String _yearMinusTwo(String raw, {String suffix = ''}) {
+    final parsed = int.tryParse(raw.trim());
+    if (parsed == null) return raw;
+    return '${parsed - 2}$suffix';
+  }
+
   @override
   Widget build(BuildContext context) {
-    final screenHeight =
-        MediaQuery.of(context).size.height -
-        MediaQuery.of(context).padding.top -
-        MediaQuery.of(context).padding.bottom;
-    // ignore: unused_local_variable
-    final screenWidth = MediaQuery.of(context).size.width;
-    return FutureBuilder(
-      future: repositoryLajuadhkLuTrw.getData(),
+    return FutureBuilder<List<ModelLajuadhkLuTrw>?>(
+      future: _futureData,
       builder: (context, snapshot) {
-        if (snapshot.hasData) {
-          List isipdrb = snapshot.data as List;
-          return PageView.builder(
-            itemCount: 1,
-            itemBuilder: (context, index) {
-              //tahun 2019-2023
-              int tahun1 = int.parse(isipdrb[index = 0].tahun) - 2;
-              String thn1 = tahun1.toString();
-              int tahun2 = int.parse(isipdrb[index = 18].tahun) - 2;
-              String thn2 = '$tahun2*';
-              int tahun3 = int.parse(isipdrb[index = 36].tahun) - 2;
-              String thn3 = '$tahun3**';
-
-              return DefaultTabController(
-                length: 3,
-                child: Scaffold(
-                  appBar: AppBar(
-                    backgroundColor: Colors.white,
-                    leading: const Text(
-                      " ",
-                      style: TextStyle(color: Colors.black),
-                    ),
-                    toolbarHeight: screenHeight * 0.002,
-                    bottom: TabBar(
-                      labelColor: Colors.black,
-                      unselectedLabelColor: Colors.grey,
-                      indicatorColor: Colors.orange,
-                      tabs: [
-                        Tab(text: thn1),
-                        Tab(text: thn2),
-                        Tab(text: thn3),
-                      ],
-                    ),
-                  ),
-                  body: const TabBarView(
-                    children: [
-                      LajuadhkccLuTrwA(),
-                      LajuadhkccLuTrwB(),
-                      LajuadhkccLuTrwC(),
-                    ],
-                  ),
-                ),
-              );
-            },
-          );
-        }
         if (snapshot.hasError) {
-          return const Text('error');
-        } else {
+          return const Center(child: Text('error'));
+        }
+        if (!snapshot.hasData || snapshot.data == null) {
           return const Center(child: CircularProgressIndicator(strokeWidth: 2));
         }
+
+        final isipdrb = snapshot.data!;
+        if (isipdrb.isEmpty) {
+          return const Center(child: Text('Data kosong'));
+        }
+
+        final thn1 = _yearMinusTwo(isipdrb[0].tahun);
+        final thn2 = isipdrb.length > 18
+            ? _yearMinusTwo(isipdrb[18].tahun, suffix: '*')
+            : thn1;
+        final thn3 = isipdrb.length > 36
+            ? _yearMinusTwo(isipdrb[36].tahun, suffix: '**')
+            : thn2;
+
+        final labels = [thn3, thn2, thn1];
+        final pages = <Widget>[
+          const LajuadhkccLuTrwC(),
+          const LajuadhkccLuTrwB(),
+          const LajuadhkccLuTrwA(),
+        ];
+
+        final safeIndex = _selectedIndex.clamp(0, pages.length - 1);
+
+        return Scaffold(
+          backgroundColor: Colors.white,
+          body: Column(
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  border: Border(bottom: BorderSide(color: Colors.grey.shade300)),
+                ),
+                child: Row(
+                  children: [
+                    const Text(
+                      'Tahun: ',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                        color: Colors.black87,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    DropdownButton<int>(
+                      value: safeIndex,
+                      underline: const SizedBox.shrink(),
+                      items: List.generate(
+                        labels.length,
+                        (i) => DropdownMenuItem<int>(
+                          value: i,
+                          child: Text(
+                            labels[i],
+                            style: const TextStyle(fontSize: 14),
+                          ),
+                        ),
+                      ),
+                      onChanged: (value) {
+                        if (value == null) return;
+                        setState(() => _selectedIndex = value);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: IndexedStack(
+                  index: safeIndex,
+                  children: pages,
+                ),
+              ),
+            ],
+          ),
+        );
       },
     );
   }

@@ -328,57 +328,6 @@ class _pdrblutrwContentState extends State<pdrblutrwContent> {
                   Navigator.push(
                     context,
                     CustomPageRoute(
-                      child: const SeriesLajuadhkLuTrw(),
-                      direction: AxisDirection.left,
-                    ),
-                  );
-                },
-                splashColor: Colors.blueGrey,
-                child: IntrinsicHeight(
-                  child: Padding(
-                    padding: const EdgeInsets.all(2.0),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Image.asset(
-                          'assets/images/daerah/logo_cilacap.png',
-                          fit: BoxFit.cover,
-                          width: screenWidth * 0.12,
-                          height: screenHeight * 0.08,
-                        ),
-                        const SizedBox(width: 2),
-                        Container(
-                          alignment: Alignment.center,
-                          width: screenWidth * 0.80,
-                          height: screenHeight * 0.09,
-                          child: Text(
-                            'Laju Pertumbuhan (q-to-q) PDRB Triwulanan Menurut Lapangan Usaha (Persen)',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.normal,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Card(
-              elevation: 20,
-              color: Colors.blue[900],
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-                side: BorderSide(color: Colors.grey),
-              ),
-              child: InkWell(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    CustomPageRoute(
                       child: const SeriesLajuadhkccLuTrw(),
                       direction: AxisDirection.left,
                     ),
@@ -418,6 +367,58 @@ class _pdrblutrwContentState extends State<pdrblutrwContent> {
                 ),
               ),
             ),
+            Card(
+              elevation: 20,
+              color: Colors.blue[900],
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+                side: BorderSide(color: Colors.grey),
+              ),
+              child: InkWell(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    CustomPageRoute(
+                      child: const SeriesLajuadhkLuTrw(),
+                      direction: AxisDirection.left,
+                    ),
+                  );
+                },
+                splashColor: Colors.blueGrey,
+                child: IntrinsicHeight(
+                  child: Padding(
+                    padding: const EdgeInsets.all(2.0),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Image.asset(
+                          'assets/images/daerah/logo_cilacap.png',
+                          fit: BoxFit.cover,
+                          width: screenWidth * 0.12,
+                          height: screenHeight * 0.08,
+                        ),
+                        const SizedBox(width: 2),
+                        Container(
+                          alignment: Alignment.center,
+                          width: screenWidth * 0.80,
+                          height: screenHeight * 0.09,
+                          child: Text(
+                            'Laju Pertumbuhan (q-to-q) PDRB Triwulanan Menurut Lapangan Usaha (Persen)',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.normal,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            
             Card(
               elevation: 20,
               color: Colors.blue[900],
