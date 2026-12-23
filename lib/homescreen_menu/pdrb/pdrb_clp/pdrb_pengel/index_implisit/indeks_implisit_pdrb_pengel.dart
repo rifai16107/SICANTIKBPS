@@ -17,7 +17,7 @@ import 'package:share_plus/share_plus.dart';
 class _IndeksImplisitRow {
   final String kode;
   final String komponen;
-  final List<double> values;
+  final List<double?> values;
   final bool isSummary;
 
   const _IndeksImplisitRow({
@@ -68,9 +68,9 @@ class _IndeksImplisitPdrbPengelState extends State<IndeksImplisitPdrbPengel> {
         case 'pmtb':
           return (item.pmtb ?? '0').toString().trim();
         case 'inventori':
-          return (item.inventori ?? '0').toString().trim();
+          return (item.inventori ?? '').toString().trim();
         case 'ekspor':
-          return (item.ekspor ?? '0').toString().trim();
+          return (item.ekspor ?? '').toString().trim();
         case 'total':
           return (item.total ?? '0').toString().trim();
       }
@@ -81,6 +81,25 @@ class _IndeksImplisitPdrbPengelState extends State<IndeksImplisitPdrbPengel> {
   double _parseDouble(dynamic raw) {
     final cleaned = (raw ?? '0').toString().replaceAll(',', '').trim();
     return double.tryParse(cleaned) ?? 0.0;
+  }
+
+  double? _parseNullableDouble(dynamic raw) {
+    final str = (raw ?? '').toString().trim();
+    if (str.isEmpty ||
+        str == '-' ||
+        str == '—' ||
+        str.toLowerCase() == 'n/a' ||
+        str.toLowerCase() == 'null') {
+      return null;
+    }
+    final cleaned = str.replaceAll(',', '').trim();
+    return double.tryParse(cleaned);
+  }
+
+  String _formatCellValue(double? value, {required bool naWhenMissing}) {
+    if (value == null) return naWhenMissing ? 'n/a' : '0.00';
+    if (naWhenMissing && value == 0.0) return 'n/a';
+    return Format.convertTo(value, 2);
   }
 
   String _parseYearToken(String rawTahun, String fallback) {
@@ -123,22 +142,27 @@ class _IndeksImplisitPdrbPengelState extends State<IndeksImplisitPdrbPengel> {
 
   List<_IndeksImplisitRow> _buildRows(List<dynamic> ordered) {
     const specs = [
-      ('KONS_RUTA', 'Pengeluaran Konsumsi Rumahtangga', 'kons_ruta'),
-      ('KONS_LNPRT', 'Pengeluaran Konsumsi LNPRT', 'kons_lnprt'),
-      ('KONS_PEM', 'Pengeluaran Konsumsi Pemerintah', 'kons_pem'),
-      ('PMTB', 'Pembentukan Modal Tetap Bruto', 'pmtb'),
-      ('INVENTORI', 'Perubahan Inventori', 'inventori'),
-      ('EKSPOR', 'Net Ekspor', 'ekspor'),
+      ('KONS_RUTA', 'Pengeluaran Konsumsi Rumahtangga', 'kons_ruta', false),
+      ('KONS_LNPRT', 'Pengeluaran Konsumsi LNPRT', 'kons_lnprt', false),
+      ('KONS_PEM', 'Pengeluaran Konsumsi Pemerintah', 'kons_pem', false),
+      ('PMTB', 'Pembentukan Modal Tetap Bruto', 'pmtb', false),
+      ('INVENTORI', 'Perubahan Inventori', 'inventori', true),
+      ('EKSPOR', 'Net Ekspor', 'ekspor', true),
     ];
 
     final rows = specs.map((spec) {
-      final (kode, nama, field) = spec;
+      final (kode, nama, field, naWhenMissing) = spec;
       return _IndeksImplisitRow(
         kode: kode,
         komponen: nama,
-        values: ordered
-            .map((item) => _parseDouble(_readField(item, field)))
-            .toList(),
+        values: ordered.map((item) {
+          final raw = _readField(item, field);
+          if (naWhenMissing) {
+            final parsed = _parseNullableDouble(raw);
+            return (parsed == null || parsed == 0.0) ? null : parsed;
+          }
+          return _parseDouble(raw);
+        }).toList(),
       );
     }).toList();
 
@@ -517,25 +541,35 @@ class _IndeksImplisitPdrbPengelState extends State<IndeksImplisitPdrbPengel> {
                 width: screenWidth * 0.34,
                 alignment: TableColumnAlignment.end,
                 headerBuilder: (_) => _headerCell(years[i]),
-                valueFormatter: (v) =>
-                    Format.convertTo((v as double?) ?? 0.0, 2),
-                cellBuilder: (_, row) => Container(
-                  alignment: Alignment.centerRight,
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: Text(
-                    Format.convertTo(row.values[i], 2),
-                    textAlign: TextAlign.right,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontWeight: row.isSummary
-                          ? FontWeight.bold
-                          : FontWeight.normal,
-                      fontSize: row.isSummary ? 12 : 11.5,
-                      color: const Color.fromARGB(255, 17, 17, 17),
+                valueFormatter: (v) {
+                  if (v == null) return 'n/a';
+                  return Format.convertTo(v as double, 2);
+                },
+                cellBuilder: (_, row) {
+                  final naWhenMissing =
+                      row.kode == 'INVENTORI' || row.kode == 'EKSPOR';
+                  final displayText = _formatCellValue(
+                    row.values[i],
+                    naWhenMissing: naWhenMissing,
+                  );
+                  return Container(
+                    alignment: Alignment.centerRight,
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Text(
+                      displayText,
+                      textAlign: TextAlign.right,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: row.isSummary
+                            ? FontWeight.bold
+                            : FontWeight.normal,
+                        fontSize: row.isSummary ? 12 : 11.5,
+                        color: const Color.fromARGB(255, 17, 17, 17),
+                      ),
                     ),
-                  ),
-                ),
+                  );
+                },
               ),
           ];
 
