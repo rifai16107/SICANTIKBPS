@@ -4,16 +4,16 @@ import 'package:bps_cilacap/restAPI/repository_pdrb_pengeldislain.dart';
 import 'package:flutter/material.dart';
 import 'package:bps_cilacap/format_angka.dart';
 
-class DistPdrbAdhbA extends StatefulWidget {
-  const DistPdrbAdhbA({Key? key}) : super(key: key);
+class LajuPdrbAdhkC extends StatefulWidget {
+  const LajuPdrbAdhkC({Key? key}) : super(key: key);
 
   @override
-  State<DistPdrbAdhbA> createState() => _DistPdrbAdhbAState();
+  State<LajuPdrbAdhkC> createState() => _LajuPdrbAdhkCState();
 }
 
 RepositoryPdrbPengelDislain repositorypdrb = RepositoryPdrbPengelDislain();
 
-class _DistPdrbAdhbAState extends State<DistPdrbAdhbA> {
+class _LajuPdrbAdhkCState extends State<LajuPdrbAdhkC> {
   @override
   Widget build(BuildContext context) {
     final screenHeight =
@@ -31,21 +31,33 @@ class _DistPdrbAdhbAState extends State<DistPdrbAdhbA> {
             return PageView.builder(
               itemCount: 1,
               itemBuilder: (context, index) {
-                //distribusi pdrb komp pengeluaran adhb 2019 (n-4)
-                double kons_ruta_n4 = double.parse(
-                  isipdrb[index = 4].kons_ruta,
+                // laju pdrb komp pengeluaran adhk 2022 (n-1)
+                double kons_ruta_n1 = double.parse(
+                  isipdrb[index = 6].kons_ruta,
                 );
-                double kons_lnprt_n4 = double.parse(
-                  isipdrb[index = 4].kons_lnprt,
+                double kons_lnprt_n1 = double.parse(
+                  isipdrb[index = 6].kons_lnprt,
                 );
-                double kons_pem_n4 = double.parse(isipdrb[index = 4].kons_pem);
-                double pmtb_n4 = double.parse(isipdrb[index = 4].pmtb);
-                double inventori_n4 = double.parse(
-                  isipdrb[index = 4].inventori,
+                double kons_pem_n1 = double.parse(isipdrb[index = 6].kons_pem);
+                double pmtb_n1 = double.parse(isipdrb[index = 6].pmtb);
+                String inventori_n1 = isipdrb[index = 6].inventori;
+                String ekspor_n1 = isipdrb[index = 6].ekspor;
+                double total_n1 = double.parse(isipdrb[index = 6].total);
+                String tahun_n1 = isipdrb[index = 6].tahun;
+
+                //laju pdrb komp pengeluaran adhk 2023 (n)
+                double kons_ruta_n0 = double.parse(
+                  isipdrb[index = 5].kons_ruta,
                 );
-                double ekspor_n4 = double.parse(isipdrb[index = 4].ekspor);
-                double total_n4 = double.parse(isipdrb[index = 4].total);
-                String tahun_n4 = isipdrb[index = 4].tahun;
+                double kons_lnprt_n0 = double.parse(
+                  isipdrb[index = 5].kons_lnprt,
+                );
+                double kons_pem_n0 = double.parse(isipdrb[index = 5].kons_pem);
+                double pmtb_n0 = double.parse(isipdrb[index = 5].pmtb);
+                String inventori_n0 = isipdrb[index = 5].inventori;
+                String ekspor_n0 = isipdrb[index = 5].ekspor;
+                double total_n0 = double.parse(isipdrb[index = 5].total);
+                String tahun_n0 = isipdrb[index = 5].tahun;
 
                 return Scaffold(
                   body: Column(
@@ -81,7 +93,7 @@ class _DistPdrbAdhbAState extends State<DistPdrbAdhbA> {
                             ),
                             Flexible(
                               fit: FlexFit.tight,
-                              flex: 3,
+                              flex: 2,
                               child: Container(
                                 height: screenHeight * 0.065,
                                 padding: const EdgeInsets.symmetric(
@@ -91,7 +103,28 @@ class _DistPdrbAdhbAState extends State<DistPdrbAdhbA> {
                                 color: Colors.orange,
                                 child: Center(
                                   child: Text(
-                                    tahun_n4,
+                                    tahun_n1,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Flexible(
+                              fit: FlexFit.tight,
+                              flex: 2,
+                              child: Container(
+                                height: screenHeight * 0.065,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 2,
+                                  vertical: 2,
+                                ),
+                                color: Colors.orange,
+                                child: Center(
+                                  child: Text(
+                                    tahun_n0,
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontWeight: FontWeight.bold,
@@ -123,7 +156,7 @@ class _DistPdrbAdhbAState extends State<DistPdrbAdhbA> {
                                 child: Row(
                                   children: [
                                     SizedBox(
-                                      width: 0.5 * screenWidth,
+                                      width: 0.44 * screenWidth,
                                       child: Container(
                                         margin: const EdgeInsets.symmetric(
                                           horizontal: 4,
@@ -136,16 +169,35 @@ class _DistPdrbAdhbAState extends State<DistPdrbAdhbA> {
                                       ),
                                     ),
                                     SizedBox(
-                                      width: 0.45 * screenWidth,
+                                      width: 0.26 * screenWidth,
                                       child: Container(
                                         color: Colors.transparent,
                                         padding: const EdgeInsets.only(
-                                          right: 50,
+                                          right: 10,
                                           top: 1,
                                           bottom: 1,
                                         ),
                                         child: Text(
-                                          Format.convertTo(kons_ruta_n4, 2),
+                                          Format.convertTo(kons_ruta_n1, 2),
+                                          textAlign: TextAlign.right,
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.normal,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    SizedBox(
+                                      width: 0.26 * screenWidth,
+                                      child: Container(
+                                        color: Colors.transparent,
+                                        padding: const EdgeInsets.only(
+                                          right: 15,
+                                          top: 1,
+                                          bottom: 1,
+                                        ),
+                                        child: Text(
+                                          Format.convertTo(kons_ruta_n0, 2),
                                           textAlign: TextAlign.right,
                                           style: const TextStyle(
                                             fontSize: 13,
@@ -166,7 +218,7 @@ class _DistPdrbAdhbAState extends State<DistPdrbAdhbA> {
                                 child: Row(
                                   children: [
                                     SizedBox(
-                                      width: 0.50 * screenWidth,
+                                      width: 0.44 * screenWidth,
                                       child: Container(
                                         margin: const EdgeInsets.symmetric(
                                           horizontal: 4,
@@ -179,15 +231,33 @@ class _DistPdrbAdhbAState extends State<DistPdrbAdhbA> {
                                       ),
                                     ),
                                     SizedBox(
-                                      width: 0.45 * screenWidth,
+                                      width: 0.26 * screenWidth,
                                       child: Container(
                                         padding: const EdgeInsets.only(
-                                          right: 50,
+                                          right: 10,
                                           top: 1,
                                           bottom: 1,
                                         ),
                                         child: Text(
-                                          Format.convertTo(kons_lnprt_n4, 2),
+                                          Format.convertTo(kons_lnprt_n1, 2),
+                                          textAlign: TextAlign.right,
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.normal,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    SizedBox(
+                                      width: 0.26 * screenWidth,
+                                      child: Container(
+                                        padding: const EdgeInsets.only(
+                                          right: 15,
+                                          top: 1,
+                                          bottom: 1,
+                                        ),
+                                        child: Text(
+                                          Format.convertTo(kons_lnprt_n0, 2),
                                           textAlign: TextAlign.right,
                                           style: const TextStyle(
                                             fontSize: 13,
@@ -208,7 +278,7 @@ class _DistPdrbAdhbAState extends State<DistPdrbAdhbA> {
                                 child: Row(
                                   children: [
                                     SizedBox(
-                                      width: 0.5 * screenWidth,
+                                      width: 0.44 * screenWidth,
                                       child: Container(
                                         margin: const EdgeInsets.symmetric(
                                           horizontal: 4,
@@ -221,15 +291,33 @@ class _DistPdrbAdhbAState extends State<DistPdrbAdhbA> {
                                       ),
                                     ),
                                     SizedBox(
-                                      width: 0.45 * screenWidth,
+                                      width: 0.26 * screenWidth,
                                       child: Container(
                                         padding: const EdgeInsets.only(
-                                          right: 50,
+                                          right: 10,
                                           top: 1,
                                           bottom: 1,
                                         ),
                                         child: Text(
-                                          Format.convertTo(kons_pem_n4, 2),
+                                          Format.convertTo(kons_pem_n1, 2),
+                                          textAlign: TextAlign.right,
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.normal,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    SizedBox(
+                                      width: 0.26 * screenWidth,
+                                      child: Container(
+                                        padding: const EdgeInsets.only(
+                                          right: 15,
+                                          top: 1,
+                                          bottom: 1,
+                                        ),
+                                        child: Text(
+                                          Format.convertTo(kons_pem_n0, 2),
                                           textAlign: TextAlign.right,
                                           style: const TextStyle(
                                             fontSize: 13,
@@ -250,7 +338,7 @@ class _DistPdrbAdhbAState extends State<DistPdrbAdhbA> {
                                 child: Row(
                                   children: [
                                     SizedBox(
-                                      width: 0.5 * screenWidth,
+                                      width: 0.44 * screenWidth,
                                       child: Container(
                                         margin: const EdgeInsets.symmetric(
                                           horizontal: 4,
@@ -263,15 +351,33 @@ class _DistPdrbAdhbAState extends State<DistPdrbAdhbA> {
                                       ),
                                     ),
                                     SizedBox(
-                                      width: 0.45 * screenWidth,
+                                      width: 0.26 * screenWidth,
                                       child: Container(
                                         padding: const EdgeInsets.only(
-                                          right: 50,
+                                          right: 10,
                                           top: 1,
                                           bottom: 1,
                                         ),
                                         child: Text(
-                                          Format.convertTo(pmtb_n4, 2),
+                                          Format.convertTo(pmtb_n1, 2),
+                                          textAlign: TextAlign.right,
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.normal,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    SizedBox(
+                                      width: 0.26 * screenWidth,
+                                      child: Container(
+                                        padding: const EdgeInsets.only(
+                                          right: 15,
+                                          top: 1,
+                                          bottom: 1,
+                                        ),
+                                        child: Text(
+                                          Format.convertTo(pmtb_n0, 2),
                                           textAlign: TextAlign.right,
                                           style: const TextStyle(
                                             fontSize: 13,
@@ -292,7 +398,7 @@ class _DistPdrbAdhbAState extends State<DistPdrbAdhbA> {
                                 child: Row(
                                   children: [
                                     SizedBox(
-                                      width: 0.50 * screenWidth,
+                                      width: 0.44 * screenWidth,
                                       child: Container(
                                         margin: const EdgeInsets.symmetric(
                                           horizontal: 4,
@@ -305,15 +411,33 @@ class _DistPdrbAdhbAState extends State<DistPdrbAdhbA> {
                                       ),
                                     ),
                                     SizedBox(
-                                      width: 0.45 * screenWidth,
+                                      width: 0.26 * screenWidth,
                                       child: Container(
                                         padding: const EdgeInsets.only(
-                                          right: 50,
+                                          right: 10,
                                           top: 1,
                                           bottom: 1,
                                         ),
                                         child: Text(
-                                          Format.convertTo(inventori_n4, 2),
+                                          inventori_n1,
+                                          textAlign: TextAlign.right,
+                                          style: const TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.normal,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    SizedBox(
+                                      width: 0.26 * screenWidth,
+                                      child: Container(
+                                        padding: const EdgeInsets.only(
+                                          right: 15,
+                                          top: 1,
+                                          bottom: 1,
+                                        ),
+                                        child: Text(
+                                          inventori_n0,
                                           textAlign: TextAlign.right,
                                           style: const TextStyle(
                                             fontSize: 13,
@@ -334,7 +458,7 @@ class _DistPdrbAdhbAState extends State<DistPdrbAdhbA> {
                                 child: Row(
                                   children: [
                                     SizedBox(
-                                      width: 0.5 * screenWidth,
+                                      width: 0.44 * screenWidth,
                                       child: Container(
                                         margin: const EdgeInsets.symmetric(
                                           horizontal: 4,
@@ -347,19 +471,37 @@ class _DistPdrbAdhbAState extends State<DistPdrbAdhbA> {
                                       ),
                                     ),
                                     SizedBox(
-                                      width: 0.45 * screenWidth,
+                                      width: 0.26 * screenWidth,
                                       child: Container(
                                         padding: const EdgeInsets.only(
-                                          right: 50,
+                                          right: 10,
                                           top: 1,
                                           bottom: 1,
                                         ),
                                         child: Text(
-                                          Format.convertTo(ekspor_n4, 2),
+                                          ekspor_n1,
                                           textAlign: TextAlign.right,
                                           style: const TextStyle(
                                             fontSize: 13,
                                             fontWeight: FontWeight.normal,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    SizedBox(
+                                      width: 0.26 * screenWidth,
+                                      child: Container(
+                                        padding: const EdgeInsets.only(
+                                          right: 15,
+                                          top: 1,
+                                          bottom: 1,
+                                        ),
+                                        child: Text(
+                                          ekspor_n0,
+                                          textAlign: TextAlign.right,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.normal,
+                                            fontSize: 13,
                                           ),
                                         ),
                                       ),
@@ -376,7 +518,7 @@ class _DistPdrbAdhbAState extends State<DistPdrbAdhbA> {
                                 child: Row(
                                   children: [
                                     SizedBox(
-                                      width: 0.5 * screenWidth,
+                                      width: 0.44 * screenWidth,
                                       child: Container(
                                         padding: const EdgeInsets.only(
                                           left: 0,
@@ -395,15 +537,34 @@ class _DistPdrbAdhbAState extends State<DistPdrbAdhbA> {
                                       ),
                                     ),
                                     SizedBox(
-                                      width: 0.45 * screenWidth,
+                                      width: 0.26 * screenWidth,
                                       child: Container(
                                         padding: const EdgeInsets.only(
-                                          right: 50,
+                                          right: 10,
                                           top: 3,
                                           bottom: 3,
                                         ),
                                         child: Text(
-                                          Format.convertTo(total_n4, 2),
+                                          Format.convertTo(total_n1, 2),
+                                          textAlign: TextAlign.right,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 13,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    SizedBox(
+                                      width: 0.26 * screenWidth,
+                                      child: Container(
+                                        padding: const EdgeInsets.only(
+                                          right: 15,
+                                          top: 3,
+                                          bottom: 3,
+                                        ),
+                                        child: Text(
+                                          Format.convertTo(total_n0, 2),
                                           textAlign: TextAlign.right,
                                           style: const TextStyle(
                                             fontWeight: FontWeight.bold,
@@ -414,6 +575,103 @@ class _DistPdrbAdhbAState extends State<DistPdrbAdhbA> {
                                       ),
                                     ),
                                   ],
+                                ),
+                              ),
+                              Container(
+                                alignment: Alignment.centerLeft,
+                                padding: const EdgeInsets.only(
+                                  top: 4,
+                                  left: 4,
+                                  bottom: 0,
+                                ),
+                                child: const Text(
+                                  " Catatan:",
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                              Container(
+                                color: Colors.transparent,
+                                width: screenWidth,
+                                //height: screenHeight * 0.055,
+                                child: Row(
+                                  children: [
+                                    Flexible(
+                                      fit: FlexFit.tight,
+                                      flex: 4,
+                                      child: Container(
+                                        margin: const EdgeInsets.symmetric(
+                                          vertical: 2,
+                                        ),
+                                        child: Text(
+                                          " Tahun $tahun_n1 merupakan angka sementara",
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            fontStyle: FontStyle.normal,
+                                          ),
+                                          textAlign: TextAlign.left,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Container(
+                                color: Colors.transparent,
+                                width: screenWidth,
+                                //height: screenHeight * 0.055,
+                                child: Row(
+                                  children: [
+                                    Flexible(
+                                      fit: FlexFit.tight,
+                                      flex: 4,
+                                      child: Container(
+                                        margin: const EdgeInsets.symmetric(
+                                          vertical: 2,
+                                        ),
+                                        child: Text(
+                                          " Tahun $tahun_n0 merupakan angka sangat sementara",
+                                          style: const TextStyle(
+                                            fontSize: 11,
+                                            fontStyle: FontStyle.normal,
+                                          ),
+                                          textAlign: TextAlign.left,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Container(
+                                alignment: Alignment.centerLeft,
+                                padding: const EdgeInsets.only(
+                                  top: 4,
+                                  left: 14,
+                                  bottom: 0,
+                                ),
+                                child: const Text(
+                                  "Laju pertumbuhan PDRB komponen pengeluaran dihitung berdasarkan PDRB ADHK.",
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.normal,
+                                  ),
+                                ),
+                              ),
+                              Container(
+                                alignment: Alignment.centerLeft,
+                                padding: const EdgeInsets.only(
+                                  top: 4,
+                                  left: 4,
+                                  bottom: 60,
+                                ),
+                                child: const Text(
+                                  " Sumber Data : BPS Kabupaten Cilacap, BPS Provinsi Jawa Tengah",
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
                             ],
@@ -435,6 +693,8 @@ class _DistPdrbAdhbAState extends State<DistPdrbAdhbA> {
           }
         },
       ),
+    
     );
   }
 }
+

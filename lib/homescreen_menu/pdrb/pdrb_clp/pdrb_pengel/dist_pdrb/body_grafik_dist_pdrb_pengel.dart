@@ -1,17 +1,17 @@
 // ignore_for_file: prefer_const_constructors, prefer_const_literals_to_create_immutables
 
 import 'package:bps_cilacap/Icons/back_icons_icons.dart';
-import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_pengel/grafik_pdrb/grafik_laju_pdrb_pengel.dart';
+import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_pengel/dist_pdrb/grafik_dist_pdrb_pengel.dart';
 import 'package:flutter/material.dart';
 
-class BodyGrafikLajuPdrbpengel extends StatefulWidget {
-  const BodyGrafikLajuPdrbpengel({super.key});
+class BodyGrafikDistpdrbpengel extends StatefulWidget {
+  const BodyGrafikDistpdrbpengel({super.key});
 
   @override
-  State<BodyGrafikLajuPdrbpengel> createState() => _BodyGrafikLajuPdrbpengel();
+  State<BodyGrafikDistpdrbpengel> createState() => _BodyGrafikDistpdrbpengel();
 }
 
-class _BodyGrafikLajuPdrbpengel extends State<BodyGrafikLajuPdrbpengel> {
+class _BodyGrafikDistpdrbpengel extends State<BodyGrafikDistpdrbpengel> {
   @override
   Widget build(BuildContext context) {
     var screenHeight =
@@ -23,7 +23,7 @@ class _BodyGrafikLajuPdrbpengel extends State<BodyGrafikLajuPdrbpengel> {
       child: Scaffold(
         appBar: AppBar(
           title: const Text(
-            'Laju Pertumbuhan Komponen PDRB Pengeluaran',
+            'Distribusi Komponen Pengeluaran PDRB',
             style: TextStyle(
               fontWeight: FontWeight.normal,
               fontSize: 16,
@@ -45,9 +45,9 @@ class _BodyGrafikLajuPdrbpengel extends State<BodyGrafikLajuPdrbpengel> {
             children: [
               Flexible(
                 child: SizedBox(
-                  height: screenHeight * 1.35,
+                  height: screenHeight * 0.90,
                   width: screenWidth * 0.95,
-                  child: const GrafikLajuPdrbpengel(),
+                  child: const GrafikDistPdrbpengel(),
                 ),
               ),
               SizedBox(

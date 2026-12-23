@@ -1,6 +1,6 @@
-import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_pengel/series_nilai_pdrbdislain/laju_pdrb_adhk_a.dart';
-import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_pengel/series_nilai_pdrbdislain/laju_pdrb_adhk_b.dart';
-import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_pengel/series_nilai_pdrbdislain/laju_pdrb_adhk_c.dart';
+import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_pengel/laju_pdrb_adhk/laju_pdrb_adhk_a.dart';
+import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_pengel/laju_pdrb_adhk/laju_pdrb_adhk_b.dart';
+import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_pengel/laju_pdrb_adhk/laju_pdrb_adhk_c.dart';
 import 'package:bps_cilacap/restAPI/repository_pdrb_pengeldislain.dart';
 import 'package:flutter/material.dart';
 

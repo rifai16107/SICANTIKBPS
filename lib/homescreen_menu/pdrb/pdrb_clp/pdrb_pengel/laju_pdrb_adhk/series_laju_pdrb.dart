@@ -1,15 +1,15 @@
 import 'package:bps_cilacap/Icons/back_icons_icons.dart';
-import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_pengel/body_series_nilai_pdrb_adhk.dart';
+import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_clp/pdrb_pengel/laju_pdrb_adhk/body_series_laju_pdrb.dart';
 import 'package:flutter/material.dart';
 
-class SeriesPdrbAdhk extends StatefulWidget {
-  const SeriesPdrbAdhk({super.key});
+class SeriesLajuPdrb extends StatefulWidget {
+  const SeriesLajuPdrb({super.key});
 
   @override
-  State<SeriesPdrbAdhk> createState() => _SeriesPdrbAdhk();
+  State<SeriesLajuPdrb> createState() => _SeriesLajuPdrb();
 }
 
-class _SeriesPdrbAdhk extends State<SeriesPdrbAdhk> {
+class _SeriesLajuPdrb extends State<SeriesLajuPdrb> {
   @override
   Widget build(BuildContext context) {
     final screenHeight =
@@ -19,7 +19,7 @@ class _SeriesPdrbAdhk extends State<SeriesPdrbAdhk> {
     return Scaffold(
       appBar: AppBar(
         title: const Text(
-          "PDRB PENGELUARAN (ADHK)",
+          "LAJU PDRB ADHK",
           style: TextStyle(
             fontWeight: FontWeight.normal,
             fontSize: 16,
@@ -46,7 +46,7 @@ class _SeriesPdrbAdhk extends State<SeriesPdrbAdhk> {
                 child: Padding(
                   padding: EdgeInsets.symmetric(vertical: 0, horizontal: 2),
                   child: Text(
-                    "PDRB Kabupaten Cilacap Atas Dasar Harga Konstan (2010) Menurut Komponen Pengeluaran (Milyar Rupiah)",
+                    "Laju Pertumbuhan PDRB Kabupaten Cilacap Atas Dasar Harga Konstan (2010) Menurut Komponen Pengeluaran (persen)",
                     style: TextStyle(color: Colors.white, fontSize: 14),
                     textAlign: TextAlign.center,
                   ),
@@ -56,7 +56,7 @@ class _SeriesPdrbAdhk extends State<SeriesPdrbAdhk> {
             Flexible(
               child: SizedBox(
                 height: screenHeight * 0.95,
-                child: const BodySeriesPdrbPengelAdhk(),
+                child: const BodySeriesLajuPdrb(),
               ),
             ),
           ],
