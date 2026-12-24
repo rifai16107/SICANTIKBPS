@@ -1,8 +1,8 @@
 // ignore_for_file: camel_case_types, prefer_interpolation_to_compose_strings, prefer_const_literals_to_create_immutables
 
 import 'package:bps_cilacap/Icons/back_icons_icons.dart';
-import 'package:bps_cilacap/ketenagakerjaan/tenaga_kerja.dart';
-import 'package:bps_cilacap/ketenagakerjaan/tenaga_kerja_kabkot.dart';
+import 'package:bps_cilacap/homescreen_menu/ketenagakerjaan/tenaga_kerja.dart';
+import 'package:bps_cilacap/homescreen_menu/ketenagakerjaan/tenaga_kerja_kabkot.dart';
 
 import 'package:flutter/material.dart';
 
