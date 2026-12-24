@@ -41,38 +41,39 @@ class _SeriesTrwadhkKabkot extends State<SeriesTrwadhkKabkot> {
         padding: const EdgeInsets.all(2),
         children: [
           Container(
-            height: 65,
-            color: Colors.black,
+            height: 70,
+            color: Colors.white,
             child: Column(
               children: const [
                 Text(
-                  ' PDRB Triwulanan Atas Dasar Harga Konstan Menurut Kabupaten/Kota di Jawa Tengah (Milyar Rupiah)',
+                  ' PDRB Triwulanan ADHK Menurut\n Kabupaten/Kota di Jawa Tengah (Milyar Rupiah)',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: Colors.black,
                     fontWeight: FontWeight.bold,
                     fontSize: 14,
                   ),
                   textAlign: TextAlign.center,
                 ),
                 Text(
-                    'geser kolom berisi data ke kiri untuk melihat isian kolom lainnya',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.normal,
-                      fontSize: 12,
-                    )),
+                  'geser untuk melihat baris/kolom/bagian tabel lainnya',
+                  style: TextStyle(
+                    color: Colors.black,
+                    fontWeight: FontWeight.normal,
+                    fontSize: 11,
+                  ),
+                ),
               ],
             ),
           ),
           Container(
             color: Colors.transparent,
-            height: screenHeight * 0.87,
+            height: screenHeight * 0.83,
             width: screenWidth * 1,
             child: Column(
               children: const [
                 Flexible(
                   fit: FlexFit.tight,
-                  flex: 24,
+                  flex: 12,
                   child: BodyTrwadhkKabkot(),
                 ),
               ],

@@ -36,7 +36,7 @@ class _SeriesTrwdistKabkot extends State<SeriesTrwdistKabkot> {
         padding: const EdgeInsets.all(2),
         children: [
           Container(
-            height: 65,
+            height: 70,
             color: Colors.black,
             child: Column(
               children: const [
@@ -63,14 +63,14 @@ class _SeriesTrwdistKabkot extends State<SeriesTrwdistKabkot> {
           ),
           Container(
             color: Colors.transparent,
-            height: screenHeight * 0.87,
+            height: screenHeight * 0.85,
             width: screenWidth * 1,
             child: Column(
               children: const [
                 Flexible(
                   fit: FlexFit.tight,
                   flex: 24,
-                  child: BodyTrwdistKabkot(),
+                  child: BodyTrwDisKabkot(),
                 ),
               ],
             ),
