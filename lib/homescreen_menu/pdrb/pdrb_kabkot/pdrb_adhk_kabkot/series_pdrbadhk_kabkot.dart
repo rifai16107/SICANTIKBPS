@@ -1,5 +1,5 @@
 import 'package:bps_cilacap/Icons/back_icons_icons.dart';
-import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_kabkot/pdrb_adhk_kabkot/body_series_pdrbadhkkabkot.dart';
+import 'package:bps_cilacap/homescreen_menu/pdrb/pdrb_kabkot/pdrb_adhk_kabkot/pdrbadhk_kabkot.dart';
 import 'package:flutter/material.dart';
 
 class SeriesPdrbadhkKabkot extends StatefulWidget {
@@ -16,6 +16,9 @@ class _SeriesPdrbadhkKabkot extends State<SeriesPdrbadhkKabkot> {
         MediaQuery.of(context).size.height -
         MediaQuery.of(context).padding.top -
         MediaQuery.of(context).padding.bottom;
+    final screenWidth = MediaQuery.of(context).size.width -
+        MediaQuery.of(context).padding.left -
+        MediaQuery.of(context).padding.right;     
     return Scaffold(
       appBar: AppBar(
         title: const Text(
@@ -31,32 +34,49 @@ class _SeriesPdrbadhkKabkot extends State<SeriesPdrbadhkKabkot> {
           icon: const Center(child: Icon(BackIcons.circle_arrow, size: 40)),
         ),
       ),
-      body: Container(
+      body: ListView(
         padding: const EdgeInsets.all(2),
-        child: Column(
-          children: [
-            Container(
-              height: screenHeight * 0.11,
-              color: Colors.black,
-              child: const Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 0, horizontal: 2),
-                  child: Text(
-                    "PDRB Atas Dasar Harga Konstan (Tahun 2010=100) Menurut Kabupaten/Kota Di Jawa Tengah (Milyar Rupiah)",
-                    style: TextStyle(color: Colors.white, fontSize: 15),
-                    textAlign: TextAlign.center,
+        children: [
+          Container(
+            height: 70,
+            color: Colors.white,
+            child: Column(
+              children: const [
+                Text(
+                  'PDRB ADHK (Tahun 2010=100) Menurut\n Kabupaten/Kota Di Jawa Tengah (Milyar Rupiah)',
+                  style: TextStyle(
+                    color: Colors.black,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                Text(
+                  'geser untuk melihat baris/kolom/bagian tabel lainnya',
+                  style: TextStyle(
+                    color: Colors.black,
+                    fontWeight: FontWeight.normal,
+                    fontSize: 11,
                   ),
                 ),
-              ),
+              ],
             ),
-            Flexible(
-              child: SizedBox(
-                height: screenHeight * 0.95,
-                child: const BodySeriesPdrbadhkKabkot(),
-              ),
+          ),
+          Container(
+            color: Colors.transparent,
+            height: screenHeight * 0.83,
+            width: screenWidth * 1,
+            child: Column(
+              children: const [
+                Flexible(
+                  fit: FlexFit.tight,
+                  flex: 12,
+                  child: PdrbAdhkKabkot(),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

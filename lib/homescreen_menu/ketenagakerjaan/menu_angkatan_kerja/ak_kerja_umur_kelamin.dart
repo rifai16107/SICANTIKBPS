@@ -1,7 +1,7 @@
 import 'package:bps_cilacap/Icons/back_icons_icons.dart';
-import 'package:bps_cilacap/ketenagakerjaan/isi_ak_umur/isi_ak_umur_A.dart';
-import 'package:bps_cilacap/ketenagakerjaan/isi_ak_umur/isi_ak_umur_B.dart';
-import 'package:bps_cilacap/ketenagakerjaan/isi_ak_umur/isi_ak_umur_C.dart';
+import 'package:bps_cilacap/homescreen_menu/ketenagakerjaan/isi_ak_umur/isi_ak_umur_a.dart';
+import 'package:bps_cilacap/homescreen_menu/ketenagakerjaan/isi_ak_umur/isi_ak_umur_b.dart';
+import 'package:bps_cilacap/homescreen_menu/ketenagakerjaan/isi_ak_umur/isi_ak_umur_c.dart';
 import 'package:bps_cilacap/homescreen_menu/ketenagakerjaan/isi_ak_umur/isi_ak_umur_d.dart';
 import 'package:bps_cilacap/homescreen_menu/ketenagakerjaan/isi_ak_umur/isi_ak_umur_e.dart';
 import 'package:bps_cilacap/restAPI/repository_penduduk_umur.dart';
