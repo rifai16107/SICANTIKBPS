@@ -16,10 +16,10 @@ import 'package:share_plus/share_plus.dart';
 
 // PDRB ADHK Pengeluaran Triwulanan (A)
 
-class RepositoryPdrbadhkPengelTrwA {
+class RepositoryPdrbadhkPengelTrw {
   static const _url = 'https://bps-3301-asap.my.id/api/pdrb-trw-pengel';
 
-  Future<List<ModelPdrbadhkPengelTrwA>> getData() async {
+  Future<List<ModelPdrbadhkPengelTrw>> getData() async {
     final res = await http.get(Uri.parse(_url));
     if (res.statusCode != 200) {
       throw Exception('Gagal memuat data PDRB (${res.statusCode}).');
@@ -27,12 +27,12 @@ class RepositoryPdrbadhkPengelTrwA {
     final decoded = jsonDecode(res.body) as Map<String, dynamic>;
     final list = decoded['data'] as List? ?? const [];
     return list
-        .map((e) => ModelPdrbadhkPengelTrwA.fromJson(e as Map<String, dynamic>))
+        .map((e) => ModelPdrbadhkPengelTrw.fromJson(e as Map<String, dynamic>))
         .toList();
   }
 }
 
-class ModelPdrbadhkPengelTrwA {
+class ModelPdrbadhkPengelTrw {
   final int id;
   final String komponen;
   final String trw1;
@@ -42,7 +42,7 @@ class ModelPdrbadhkPengelTrwA {
   final String total;
   final String tahun;
 
-  ModelPdrbadhkPengelTrwA({
+  ModelPdrbadhkPengelTrw({
     required this.id,
     required this.komponen,
     required this.trw1,
@@ -53,9 +53,9 @@ class ModelPdrbadhkPengelTrwA {
     required this.tahun,
   });
 
-  factory ModelPdrbadhkPengelTrwA.fromJson(Map<String, dynamic> json) {
+  factory ModelPdrbadhkPengelTrw.fromJson(Map<String, dynamic> json) {
     String s(String k) => json[k]?.toString() ?? '';
-    return ModelPdrbadhkPengelTrwA(
+    return ModelPdrbadhkPengelTrw(
       id: int.tryParse(s('id')) ?? 0,
       komponen: s('komponen'),
       trw1: s('trw1'),
@@ -92,9 +92,9 @@ class PdrbadhkPengelTrwA extends StatefulWidget {
 class _PdrbadhkPengelTrwAState extends State<PdrbadhkPengelTrwA> {
   static const Color _bluePrimary = Color(0xFF0D47A1);
 
-  final RepositoryPdrbadhkPengelTrwA _repository =
-      RepositoryPdrbadhkPengelTrwA();
-  late final Future<List<ModelPdrbadhkPengelTrwA>> _futureData;
+  final RepositoryPdrbadhkPengelTrw _repository =
+      RepositoryPdrbadhkPengelTrw();
+  late final Future<List<ModelPdrbadhkPengelTrw>> _futureData;
 
   @override
   void initState() {
@@ -146,11 +146,11 @@ class _PdrbadhkPengelTrwAState extends State<PdrbadhkPengelTrwA> {
     return value.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '').trim();
   }
 
-  List<ModelPdrbadhkPengelTrwA> _sliceIndices5To9(
-    List<ModelPdrbadhkPengelTrwA> items,
+  List<ModelPdrbadhkPengelTrw> _sliceIndices5To9(
+    List<ModelPdrbadhkPengelTrw> items,
   ) {
     if (items.isEmpty) return const [];
-    final out = <ModelPdrbadhkPengelTrwA>[];
+    final out = <ModelPdrbadhkPengelTrw>[];
     for (int i = 5; i <= 9; i++) {
       if (i < items.length) {
         out.add(items[i]);
@@ -161,7 +161,7 @@ class _PdrbadhkPengelTrwAState extends State<PdrbadhkPengelTrwA> {
     return out;
   }
 
-  String _resolveYear(List<ModelPdrbadhkPengelTrwA> allItems) {
+  String _resolveYear(List<ModelPdrbadhkPengelTrw> allItems) {
     if (allItems.length > 5) {
       final raw = allItems[5].tahun;
       final token = _sanitizeFileToken(_parseYearToken(raw, ''));
@@ -174,7 +174,7 @@ class _PdrbadhkPengelTrwAState extends State<PdrbadhkPengelTrwA> {
     return '2024';
   }
 
-  List<_PdrbTrwRow> _buildRows(List<ModelPdrbadhkPengelTrwA> slice) {
+  List<_PdrbTrwRow> _buildRows(List<ModelPdrbadhkPengelTrw> slice) {
     const fallbackLabels = [
       'Konsumsi Akhir Rumah Tangga',
       'Konsumsi Akhir Pemerintah',
@@ -515,7 +515,7 @@ class _PdrbadhkPengelTrwAState extends State<PdrbadhkPengelTrwA> {
     final dataColWidth = (screenWidth * 0.28).clamp(120.0, 200.0);
 
     return Scaffold(
-      body: FutureBuilder<List<ModelPdrbadhkPengelTrwA>>(
+      body: FutureBuilder<List<ModelPdrbadhkPengelTrw>>(
         future: _futureData,
         builder: (scaffoldContext, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting &&
@@ -529,7 +529,7 @@ class _PdrbadhkPengelTrwAState extends State<PdrbadhkPengelTrwA> {
             return const Center(child: Text('Database Error'));
           }
 
-          final allItems = snapshot.data ?? const <ModelPdrbadhkPengelTrwA>[];
+          final allItems = snapshot.data ?? const <ModelPdrbadhkPengelTrw>[];
           if (allItems.isEmpty) {
             return const Center(child: Text('Data tidak tersedia.'));
           }

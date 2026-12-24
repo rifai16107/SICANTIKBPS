@@ -1,49 +1,38 @@
-// ignore_for_file: camel_case_types, prefer_doubleerpolation_to_compose_strings, non_constant_identifier_names, prefer_interpolation_to_compose_strings
+// ignore_for_file: camel_case_types, non_constant_identifier_names, prefer_interpolation_to_compose_strings
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:archive/archive.dart';
+import 'package:bps_cilacap/format_angka.dart';
 import 'package:flutter/material.dart';
-//import 'package:bps_cilacap/format_angka.dart';
+import 'package:flutter_table_layout/flutter_table_layout.dart';
 import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:share_plus/share_plus.dart';
 
-//PDRB ADHK 2026-
+// DIST PDRB ADHB Pengeluaran Triwulanan
 
-void main() => runApp(const DistadhbPengelTrwA());
+class RepositoryDistadhbPengelTrw {
+  static const _url = 'https://bps-3301-asap.my.id/api/pdrb-trw-pengel';
 
-class DistadhbPengelTrwA extends StatelessWidget {
-  const DistadhbPengelTrwA({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    //double screenHeight = MediaQuery.of(context).size.height;
-    //double screenWidth = MediaQuery.of(context).size.width;
-    return Scaffold(
-      body: ListView(
-        children: [
-          SingleChildScrollView(
-            child: Row(
-              children: const [FixedColumnWidget(), ScrollableColumnWidget()],
-            ),
-          ),
-          const CatatanWidget(),
-        ],
-      ),
-    );
+  Future<List<ModelDistadhbPengelTrw>> getData() async {
+    final res = await http.get(Uri.parse(_url));
+    if (res.statusCode != 200) {
+      throw Exception('Gagal memuat data PDRB (${res.statusCode}).');
+    }
+    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+    final list = decoded['data'] as List? ?? const [];
+    return list
+        .map((e) => ModelDistadhbPengelTrw.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 }
 
-Future<List<Data>> fetchData() async {
-  var url = Uri.parse('https://bps-3301-asap.my.id/api/pdrb-trw-pengel');
-  final response = await http.get(url);
-  if (response.statusCode == 200) {
-    var cokk = jsonDecode(response.body);
-    return (cokk['data'] as List).map((data) => Data.fromJson(data)).toList();
-  } else {
-    throw Exception('Unexpected error occured!');
-  }
-}
-
-class Data {
+class ModelDistadhbPengelTrw {
   final int id;
   final String komponen;
   final String dis_trw1;
@@ -53,7 +42,7 @@ class Data {
   final String dis_total;
   final String tahun;
 
-  Data({
+  ModelDistadhbPengelTrw({
     required this.id,
     required this.komponen,
     required this.dis_trw1,
@@ -64,435 +53,626 @@ class Data {
     required this.tahun,
   });
 
-  factory Data.fromJson(Map<String, dynamic> json) {
-    return Data(
-      id: json['id'],
-      komponen: json['komponen'],
-      dis_trw1: json['dis_trw1'],
-      dis_trw2: json['dis_trw2'],
-      dis_trw3: json['dis_trw3'],
-      dis_trw4: json['dis_trw4'],
-      dis_total: json['dis_total'],
-      tahun: json['tahun'],
+  factory ModelDistadhbPengelTrw.fromJson(Map<String, dynamic> json) {
+    String s(String k) => json[k]?.toString() ?? '';
+    return ModelDistadhbPengelTrw(
+      id: int.tryParse(s('id')) ?? 0,
+      komponen: s('komponen'),
+      dis_trw1: s('dis_trw1'),
+      dis_trw2: s('dis_trw2'),
+      dis_trw3: s('dis_trw3'),
+      dis_trw4: s('dis_trw4'),
+      dis_total: s('dis_total'),
+      tahun: s('tahun'),
     );
   }
 }
 
-class FixedColumnWidget extends StatelessWidget {
-  const FixedColumnWidget({super.key});
-  @override
-  Widget build(BuildContext context) {
-    double screenWidth = MediaQuery.of(context).size.width;
-    double screenHeight = MediaQuery.of(context).size.height;
-    return DataTable(
-      columnSpacing: 10,
-      dataRowMinHeight: screenHeight * 0.040,
-      dataRowMaxHeight: screenHeight * 0.060,
-      headingRowColor: WidgetStateProperty.all(
-        const Color.fromARGB(255, 255, 165, 0),
-      ),
-      decoration: const BoxDecoration(
-        border: Border(right: BorderSide(color: Colors.grey, width: 1)),
-      ),
-      columns: [
-        DataColumn(
-          label: SizedBox(
-            width: screenWidth * 0.20,
-            child: const Text(
-              textAlign: TextAlign.center,
-              'Komponen',
-              //maxLines: 2,
-              //overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-            ),
-          ),
-        ),
-      ],
-      rows: const [
-        DataRow(
-          cells: [
-            DataCell(
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Konsumsi Akhir\n'
-                  'Rumah Tangga',
-                  style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-                ),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          color: WidgetStatePropertyAll(Color.fromRGBO(34, 150, 243, 0.2)),
-          cells: [
-            DataCell(
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Konsumsi Akhir\n'
-                  'Pemerintah',
-                  style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-                ),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          cells: [
-            DataCell(
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'PMTB',
-                  style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-                ),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          color: WidgetStatePropertyAll(Color.fromRGBO(34, 150, 243, 0.2)),
-          cells: [
-            DataCell(
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Lainnya',
-                  style: TextStyle(fontWeight: FontWeight.normal, fontSize: 13),
-                ),
-              ),
-            ),
-          ],
-        ),
-        DataRow(
-          cells: [
-            DataCell(
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'PDRB',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
-      showBottomBorder: true,
-    );
-  }
+class _PdrbTrwRow {
+  final String id;
+  final String komponen;
+  final List<double> values;
+  final bool isSummary;
+
+  const _PdrbTrwRow({
+    required this.id,
+    required this.komponen,
+    required this.values,
+    this.isSummary = false,
+  });
 }
 
-class ScrollableColumnWidget extends StatelessWidget {
-  const ScrollableColumnWidget({super.key});
+class DistadhbPengelTrwA extends StatefulWidget {
+  const DistadhbPengelTrwA({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    // ignore: unused_local_variable
-    double screenWidth = MediaQuery.of(context).size.width;
-    double screenHeight = MediaQuery.of(context).size.height;
-    return Expanded(
-      child: FutureBuilder<List<Data>>(
-        future: fetchData(),
-        builder: (context, snapshot) {
-          if (snapshot.hasData) {
-            return SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: SingleChildScrollView(
-                child: DataTable(
-                  sortColumnIndex: 0,
-                  sortAscending: true,
-                  border: const TableBorder(
-                    horizontalInside: BorderSide(
-                      width: 0,
-                      color: Color.fromARGB(255, 224, 230, 235),
-                      style: BorderStyle.solid,
-                    ),
-                  ),
-                  columnSpacing: 5,
-                  dataRowMinHeight: screenHeight * 0.040,
-                  dataRowMaxHeight: screenHeight * 0.060,
-                  headingTextStyle: const TextStyle(
-                    //fontStyle: FontStyle.italic,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13.0,
-                    letterSpacing: 0.0,
-                    color: Colors.white,
-                  ),
-                  headingRowColor: WidgetStateColor.resolveWith(
-                    (states) => const Color.fromARGB(255, 255, 165, 0),
-                  ),
-                  columns: [
-                    DataColumn(
-                      label: SizedBox(
-                        width: screenWidth * 0.12,
-                        //width: screenWidth * 0.225,
-                        child: const Text(
-                          'Trw 1',
-                          //maxLines: 2,
-                          //overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                          ),
-                          //style: TextStyle(
-                          //fontStyle: FontStyle.italic,
-                          //fontWeight: FontWeight.bold,
-                          //fontSize: 15),
-                        ),
-                      ),
-                      numeric: true,
-                    ),
-                    DataColumn(
-                      label: SizedBox(
-                        width: screenWidth * 0.12,
-                        //width: screenWidth * 0.225,
-                        child: const Text(
-                          'Trw 2',
-                          //maxLines: 2,
-                          //overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                          ),
-                          //style: TextStyle(
-                          //fontStyle: FontStyle.italic,
-                          //fontWeight: FontWeight.bold,
-                          //fontSize: 15),
-                        ),
-                      ),
-                      numeric: true,
-                    ),
-                    DataColumn(
-                      label: SizedBox(
-                        width: screenWidth * 0.12,
-                        //width: screenWidth * 0.225,
-                        child: const Text(
-                          'Trw 3',
-                          //maxLines: 2,
-                          //overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                          ),
-                          //style: TextStyle(
-                          //fontStyle: FontStyle.italic,
-                          //fontWeight: FontWeight.bold,
-                          //fontSize: 15),
-                        ),
-                      ),
-                      numeric: true,
-                    ),
-                    DataColumn(
-                      label: SizedBox(
-                        width: screenWidth * 0.12,
-                        //width: screenWidth * 0.225,
-                        child: const Text(
-                          'Trw 4',
-                          //maxLines: 2,
-                          //overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                          ),
-                          //style: TextStyle(
-                          //fontStyle: FontStyle.italic,
-                          //fontWeight: FontWeight.bold,
-                          //fontSize: 15),
-                        ),
-                      ),
-                      numeric: true,
-                    ),
-                    DataColumn(
-                      label: SizedBox(
-                        width: screenWidth * 0.12,
-                        child: const Text(
-                          'Total',
-                          //maxLines: 2,
-                          //overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                          ),
-                          //style: TextStyle(
-                          //fontStyle: FontStyle.italic,
-                          //fontWeight: FontWeight.bold,
-                          //fontSize: 15),
-                        ),
-                      ),
-                      numeric: true,
-                    ),
-                  ],
-                  rows: List<DataRow>.generate(
-                    snapshot.data!.sublist(1, 6).length,
-                    (index) {
-                      var data = snapshot.data![index + 20]; //next tahun 6
-                      return DataRow(
-                        color: WidgetStateColor.resolveWith(
-                          (states) => index % 2 == 1
-                              ? const Color.fromRGBO(34, 150, 243, 0.2)
-                              : const Color.fromARGB(0, 140, 233, 148),
-                        ),
-                        cells: [
-                          DataCell(
-                            Text(
-                              data.dis_trw1,
-                              style: const TextStyle(
-                                color: Color.fromARGB(255, 17, 17, 17),
-                                fontWeight: FontWeight.normal,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ),
-                          DataCell(
-                            Text(
-                              data.dis_trw2,
-                              style: const TextStyle(
-                                color: Color.fromARGB(255, 17, 17, 17),
-                                fontWeight: FontWeight.normal,
-                                fontSize: 12,
-                              ),
-                            ),
-                            //textAlign: TextAlign.right,
-                          ),
-                          DataCell(
-                            Text(
-                              data.dis_trw3,
-                              style: const TextStyle(
-                                color: Color.fromARGB(255, 17, 17, 17),
-                                fontWeight: FontWeight.normal,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ),
-                          DataCell(
-                            Text(
-                              data.dis_trw4,
-                              style: const TextStyle(
-                                color: Color.fromARGB(255, 17, 17, 17),
-                                fontWeight: FontWeight.normal,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ),
-                          DataCell(
-                            Text(
-                              data.dis_total,
-                              style: const TextStyle(
-                                color: Color.fromARGB(255, 17, 17, 17),
-                                fontWeight: FontWeight.normal,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  ).toList(),
-                  showBottomBorder: true,
-                ),
-              ),
-            );
-          } else if (snapshot.hasError) {
-            return Text(snapshot.error.toString());
-          }
-          // By default show a loading spinner.
-          return const Center(child: CircularProgressIndicator());
-        },
-      ),
-    );
-  }
+  State<DistadhbPengelTrwA> createState() => _DistadhbPengelTrwAState();
 }
 
-class CatatanWidget extends StatelessWidget {
-  const CatatanWidget({super.key});
+class _DistadhbPengelTrwAState extends State<DistadhbPengelTrwA> {
+  static const Color _bluePrimary = Color(0xFF0D47A1);
+
+  final RepositoryDistadhbPengelTrw _repository = RepositoryDistadhbPengelTrw();
+  late final Future<List<ModelDistadhbPengelTrw>> _futureData;
+
   @override
-  Widget build(BuildContext context) {
-    double screenWidth = MediaQuery.of(context).size.width;
-    double screenHeight = MediaQuery.of(context).size.height;
-    return SizedBox(
-      width: screenWidth,
-      height: 0.28 * screenHeight,
-      child: Column(
-        children: [
-          Column(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(3),
-                alignment: Alignment.centerLeft,
-                child: const Text(
-                  "Keterangan:",
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Colors.blue,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.all(1),
-                alignment: Alignment.centerLeft,
-                child: RichText(
-                  textAlign: TextAlign.left,
-                  text: const TextSpan(
-                    text: '*     :',
-                    style: TextStyle(
-                      color: Colors.black,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                    ),
-                    children: <TextSpan>[
-                      TextSpan(
-                        text: ' Angka Sementara.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontFamily: 'Roboto',
-                          color: Colors.black,
-                          fontWeight: FontWeight.normal,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.all(1),
-                alignment: Alignment.centerLeft,
-                child: RichText(
-                  textAlign: TextAlign.left,
-                  text: const TextSpan(
-                    text: '**   :',
-                    style: TextStyle(
-                      color: Colors.black,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                    ),
-                    children: <TextSpan>[
-                      TextSpan(
-                        text: ' Angka Sangat Sementara.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontFamily: 'Roboto',
-                          color: Colors.black,
-                          fontWeight: FontWeight.normal,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
+  void initState() {
+    super.initState();
+    _futureData = _repository.getData();
+  }
+
+  double _parseDouble(String raw) {
+    var s = raw.replaceAll('\u00A0', ' ').replaceAll(RegExp(r'\s+'), '').trim();
+    if (s.isEmpty) return 0.0;
+
+    final hasDot = s.contains('.');
+    final hasComma = s.contains(',');
+
+    if (hasDot && hasComma) {
+      final lastDot = s.lastIndexOf('.');
+      final lastComma = s.lastIndexOf(',');
+      if (lastComma > lastDot) {
+        s = s.replaceAll('.', '').replaceAll(',', '.');
+      } else {
+        s = s.replaceAll(',', '');
+      }
+    } else if (hasComma) {
+      final parts = s.split(',');
+      if (parts.length == 2 && parts[1].length <= 3) {
+        s = '${parts[0]}.${parts[1]}';
+      } else {
+        s = s.replaceAll(',', '');
+      }
+    } else if (hasDot) {
+      final parts = s.split('.');
+      if (parts.length > 2 || (parts.length == 2 && parts[1].length == 3)) {
+        s = s.replaceAll('.', '');
+      }
+    }
+
+    s = s.replaceAll(RegExp(r'[^0-9.-]'), '');
+    return double.tryParse(s) ?? 0.0;
+  }
+
+  String _parseYearToken(String rawTahun, String fallback) {
+    final match = RegExp(r'\b(?:19|20)\d{2}\b').firstMatch(rawTahun.trim());
+    if (match != null) return match.group(0)!;
+    final trimmed = rawTahun.trim();
+    return trimmed.isNotEmpty ? trimmed : fallback;
+  }
+
+  String _sanitizeFileToken(String value) {
+    return value.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '').trim();
+  }
+
+  List<ModelDistadhbPengelTrw> _sliceIndices20To24(
+    List<ModelDistadhbPengelTrw> items,
+  ) {
+    if (items.isEmpty) return const [];
+    final out = <ModelDistadhbPengelTrw>[];
+    for (int i = 20; i <= 24; i++) {
+      if (i < items.length) {
+        out.add(items[i]);
+      } else {
+        out.add(items.last);
+      }
+    }
+    return out;
+  }
+
+  String _resolveYear(List<ModelDistadhbPengelTrw> allItems) {
+    if (allItems.length > 20) {
+      final raw = allItems[20].tahun;
+      final token = _sanitizeFileToken(_parseYearToken(raw, ''));
+      if (token.isNotEmpty) return token;
+    }
+    if (allItems.isNotEmpty) {
+      final token = _sanitizeFileToken(_parseYearToken(allItems.first.tahun, ''));
+      if (token.isNotEmpty) return token;
+    }
+    return '2024';
+  }
+
+  List<_PdrbTrwRow> _buildRows(List<ModelDistadhbPengelTrw> slice) {
+    const fallbackLabels = [
+      'Konsumsi Akhir Rumah Tangga',
+      'Konsumsi Akhir Pemerintah',
+      'PMTB',
+      'Lainnya',
+      'PDRB',
+    ];
+
+    return List.generate(slice.length, (i) {
+      final item = slice[i];
+      final label = item.komponen.trim().isNotEmpty
+          ? item.komponen.trim()
+          : (i < fallbackLabels.length ? fallbackLabels[i] : 'Komponen ${i + 1}');
+      final isSummary =
+          i == slice.length - 1 ||
+          label.toLowerCase().contains('total') ||
+          label.toLowerCase().contains('pdrb');
+      return _PdrbTrwRow(
+        id: 'row_$i',
+        komponen: label,
+        isSummary: isSummary,
+        values: [
+          _parseDouble(item.dis_trw1),
+          _parseDouble(item.dis_trw2),
+          _parseDouble(item.dis_trw3),
+          _parseDouble(item.dis_trw4),
+          _parseDouble(item.dis_total),
         ],
+      );
+    });
+  }
+
+  Uint8List _normalizeExportBytes(
+    dynamic format,
+    Uint8List bytes,
+    String exportedFileName,
+  ) {
+    final name = exportedFileName.toLowerCase();
+    final fmtStr = format.toString().toLowerCase();
+
+    final isWord =
+        name.endsWith('.doc') ||
+        name.endsWith('.docx') ||
+        fmtStr.contains('word') ||
+        fmtStr.contains('doc');
+    final isPdf = name.endsWith('.pdf') || fmtStr.contains('pdf');
+    if (isWord || isPdf) return bytes;
+
+    final isCsv = name.endsWith('.csv') || fmtStr.contains('csv');
+    if (isCsv) {
+      final rawText = utf8.decode(bytes, allowMalformed: true);
+      final numPattern = RegExp(r'(?<![A-Za-z0-9_])-?\d+(?:\.\d+)?');
+      final lines = rawText.split('\n');
+      final cleanedLines = lines.map((line) {
+        if (line.trim().isEmpty) return line;
+        final sep = line.contains(';') && !line.contains(',') ? ';' : ',';
+        final cols = line.split(sep);
+        for (int i = 1; i < cols.length; i++) {
+          cols[i] = cols[i].replaceAllMapped(numPattern, (m) {
+            final parsed = double.tryParse(m.group(0)!);
+            return parsed == null ? m.group(0)! : parsed.toStringAsFixed(2);
+          });
+        }
+        return cols.join(sep);
+      });
+      return Uint8List.fromList(utf8.encode(cleanedLines.join('\n')));
+    }
+
+    final isXlsx = name.endsWith('.xlsx') || fmtStr.contains('xlsx');
+    if (isXlsx) {
+      try {
+        return _forceTwoDecimalsInXlsx(bytes);
+      } catch (_) {
+        return bytes;
+      }
+    }
+
+    return bytes;
+  }
+
+  Uint8List _forceTwoDecimalsInXlsx(Uint8List bytes) {
+    final archive = ZipDecoder().decodeBytes(bytes, verify: false);
+    final output = Archive();
+
+    final decimalFormatCodeRegex = RegExp(r'0\.0+');
+    final numFmtIdAttrRegex = RegExp(r'numFmtId="(0|2|4)"');
+    final cellTagRegex = RegExp(r'<c\b([^>]*)>([\s\S]*?)</c>');
+    final vTagRegex = RegExp(r'(<v[^>]*>)([^<]+)(</v>)');
+    final numberRegex = RegExp(r'^-?\d+(?:\.\d+)?$');
+    final firstColRegex = RegExp(r'\br="A\d+"');
+
+    for (final file in archive) {
+      if (!file.isFile) {
+        output.addFile(file);
+        continue;
+      }
+
+      final data = file.content as List<int>;
+      final path = file.name;
+
+      if (path == 'xl/styles.xml') {
+        var xml = utf8.decode(data, allowMalformed: true);
+        xml = xml.replaceAllMapped(RegExp(r'formatCode="([^"]*)"'), (m) {
+          final cleaned = m
+              .group(1)!
+              .replaceAll(decimalFormatCodeRegex, '0.00');
+          return 'formatCode="$cleaned"';
+        });
+        xml = xml.replaceAllMapped(numFmtIdAttrRegex, (_) => 'numFmtId="2"');
+        final encoded = utf8.encode(xml);
+        output.addFile(ArchiveFile(path, encoded.length, encoded));
+        continue;
+      }
+
+      if (path.startsWith('xl/worksheets/sheet') && path.endsWith('.xml')) {
+        var xml = utf8.decode(data, allowMalformed: true);
+        xml = xml.replaceAllMapped(cellTagRegex, (match) {
+          final attrs = match.group(1)!;
+          final inner = match.group(2)!;
+          if (firstColRegex.hasMatch(attrs) ||
+              attrs.contains('t="s"') ||
+              attrs.contains('t="str"') ||
+              attrs.contains('t="inlineStr"')) {
+            return match.group(0)!;
+          }
+
+          final updatedInner = inner.replaceAllMapped(vTagRegex, (vMatch) {
+            final raw = vMatch.group(2)!.trim();
+            if (!numberRegex.hasMatch(raw)) return vMatch.group(0)!;
+            final parsed = double.tryParse(raw);
+            if (parsed == null) return vMatch.group(0)!;
+            return '${vMatch.group(1)}${parsed.toStringAsFixed(2)}${vMatch.group(3)}';
+          });
+
+          return '<c$attrs>$updatedInner</c>';
+        });
+        final encoded = utf8.encode(xml);
+        output.addFile(ArchiveFile(path, encoded.length, encoded));
+        continue;
+      }
+
+      output.addFile(ArchiveFile(path, data.length, data));
+    }
+
+    final zipped = ZipEncoder().encode(output);
+    return zipped == null ? bytes : Uint8List.fromList(zipped);
+  }
+
+  Future<void> _showExportDestinationSheet(
+    BuildContext context,
+    Uint8List bytes,
+    String fileName,
+  ) async {
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade400,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 2,
+                  ),
+                  child: Text(
+                    'Ekspor: $fileName',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                const Divider(),
+                ListTile(
+                  dense: true,
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFE3F2FD),
+                    child: Icon(Icons.download_rounded, color: _bluePrimary),
+                  ),
+                  title: const Text(
+                    'Simpan ke Penyimpanan HP',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text('Simpan langsung ke folder Download'),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _saveToInternalStorage(context, bytes, fileName);
+                  },
+                ),
+                ListTile(
+                  dense: true,
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFE3F2FD),
+                    child: Icon(Icons.share_rounded, color: _bluePrimary),
+                  ),
+                  title: const Text(
+                    'Kirim ke Google Drive, Email, dll.',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text('Bagikan file melalui aplikasi lain'),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _shareToOtherApps(context, bytes, fileName);
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _saveToInternalStorage(
+    BuildContext context,
+    Uint8List bytes,
+    String fileName,
+  ) async {
+    try {
+      Directory? targetDir;
+
+      if (Platform.isAndroid) {
+        final status = await Permission.storage.status;
+        if (!status.isGranted && !status.isPermanentlyDenied) {
+          await Permission.storage.request();
+        }
+
+        final downloadDir = Directory('/storage/emulated/0/Download');
+        if (await downloadDir.exists()) {
+          targetDir = downloadDir;
+        } else {
+          targetDir = await getExternalStorageDirectory();
+        }
+      } else if (Platform.isIOS) {
+        targetDir = await getApplicationDocumentsDirectory();
+      } else {
+        targetDir = await getDownloadsDirectory();
+      }
+
+      if (targetDir == null) {
+        throw Exception('Direktori penyimpanan tidak ditemukan.');
+      }
+
+      final filePath = '${targetDir.path}/$fileName';
+      await File(filePath).writeAsBytes(bytes, flush: true);
+
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('File tersimpan di:\n$filePath'),
+          backgroundColor: _bluePrimary,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal menyimpan file: $e'),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+    }
+  }
+
+  Future<void> _shareToOtherApps(
+    BuildContext context,
+    Uint8List bytes,
+    String fileName,
+  ) async {
+    try {
+      final tempDir = await getTemporaryDirectory();
+      final tempFile = File('${tempDir.path}/$fileName');
+      await tempFile.writeAsBytes(bytes, flush: true);
+
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(tempFile.path)],
+          subject: fileName,
+          text: 'Data $fileName',
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal membagikan file: $e'),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+    }
+  }
+
+  Widget _headerCell(String title) {
+    return Container(
+      height: 36,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Text(
+        title,
+        textAlign: TextAlign.center,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          fontWeight: FontWeight.bold,
+          fontSize: 12.5,
+          color: Colors.white,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final komponenWidth = (screenWidth * 0.42).clamp(180.0, 300.0);
+    final dataColWidth = (screenWidth * 0.28).clamp(120.0, 200.0);
+
+    return Scaffold(
+      body: FutureBuilder<List<ModelDistadhbPengelTrw>>(
+        future: _futureData,
+        builder: (scaffoldContext, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting &&
+              !snapshot.hasData) {
+            return const Center(
+              child: CircularProgressIndicator(strokeWidth: 3),
+            );
+          }
+
+          if (snapshot.hasError) {
+            return const Center(child: Text('Database Error'));
+          }
+
+          final allItems = snapshot.data ?? const <ModelDistadhbPengelTrw>[];
+          if (allItems.isEmpty) {
+            return const Center(child: Text('Data tidak tersedia.'));
+          }
+
+          final year = _resolveYear(allItems);
+          final exportFileName = 'dist_pdrbPengel_triwulan_$year';
+          final slice = _sliceIndices20To24(allItems);
+          final rows = _buildRows(slice);
+
+          const periodLabels = ['Trw 1', 'Trw 2', 'Trw 3', 'Trw 4', 'Total'];
+
+          final columns = <AdaptiveTableColumn<_PdrbTrwRow>>[
+            AdaptiveTableColumn<_PdrbTrwRow>(
+              id: 'komponen',
+              title: 'Komponen',
+              width: komponenWidth,
+              pin: ColumnPin.start,
+              alignment: TableColumnAlignment.center,
+              headerBuilder: (_) => _headerCell('Komponen'),
+              cellBuilder: (_, row) => Container(
+                alignment: Alignment.centerLeft,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Text(
+                  row.komponen,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: row.isSummary
+                        ? FontWeight.bold
+                        : FontWeight.normal,
+                    fontSize: row.isSummary ? 12.5 : 12,
+                    color: const Color.fromARGB(255, 17, 17, 17),
+                  ),
+                ),
+              ),
+            ),
+            for (int i = 0; i < periodLabels.length; i++)
+              AdaptiveTableColumn<_PdrbTrwRow>(
+                id: 'col_$i',
+                title: periodLabels[i],
+                width: dataColWidth,
+                alignment: TableColumnAlignment.end,
+                headerBuilder: (_) => _headerCell(periodLabels[i]),
+                valueFormatter: (v) =>
+                    Format.convertTo((v as double?) ?? 0.0, 2),
+                cellBuilder: (_, row) => Container(
+                  alignment: Alignment.centerRight,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Text(
+                    Format.convertTo(row.values[i], 2),
+                    textAlign: TextAlign.right,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: row.isSummary
+                          ? FontWeight.bold
+                          : FontWeight.normal,
+                      fontSize: row.isSummary ? 12 : 11.5,
+                      color: const Color.fromARGB(255, 17, 17, 17),
+                    ),
+                  ),
+                ),
+              ),
+          ];
+
+          final valueProviders = <String, Object? Function(_PdrbTrwRow)>{
+            'komponen': (r) => r.komponen,
+            for (int i = 0; i < periodLabels.length; i++)
+              'col_$i': (r) => r.values[i],
+          };
+
+          const double tableHeaderHeight = 45;
+          const double tableRowHeight = 45;
+          const double toolbarAndPadding = 80;
+          final double tableHeight =
+              tableHeaderHeight + (rows.length * tableRowHeight) + toolbarAndPadding;
+
+          return SingleChildScrollView(
+            padding: const EdgeInsets.only(bottom: 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  height: tableHeight,
+                  child: PopupMenuTheme(
+                    data: const PopupMenuThemeData(menuPadding: EdgeInsets.zero),
+                    child: AdaptiveTableLayout<_PdrbTrwRow>(
+                      key: ValueKey('pdrb_trw_pengel_$year'),
+                      items: rows,
+                      rowKey: (row) => row.id,
+                      layoutMode: TableLayoutMode.table,
+                      fillHeight: false,
+                      showPagination: false,
+                      showSelection: false,
+                      showSearch: false,
+                      showPrint: false,
+                      showExport: true,
+                      density: TableDensity.compact,
+                      exportOptions: TableExportOptions(
+                        fileName: exportFileName,
+                        includeTotals: false,
+                        onExport: (format, bytes, exportedFileName) async {
+                          final normalizedBytes = _normalizeExportBytes(
+                            format,
+                            bytes,
+                            exportedFileName,
+                          );
+                          await _showExportDestinationSheet(
+                            scaffoldContext,
+                            normalizedBytes,
+                            exportedFileName,
+                          );
+                        },
+                      ),
+                      theme:
+                          AdaptiveTableTheme.light(
+                            scaffoldContext,
+                            accentColor: _bluePrimary,
+                          ).copyWith(
+                            cardMargin: EdgeInsets.zero,
+                            headerBackgroundColor: _bluePrimary,
+                            headerTextStyle: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                              color: Colors.white,
+                            ),
+                            rowBackgroundColor: const Color(0xFFF5FAFF),
+                            alternateRowBackgroundColor: const Color(0xFFE3F2FD),
+                            useAlternateRows: true,
+                          ),
+                      columns: columns,
+                      valueProviders: valueProviders,
+                    ),
+                  ),
+                ),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(12, 4, 12, 12),
+                  child: Text(
+                    'Keterangan:\n* : Angka Sementara.\n** : Angka Sangat Sementara.',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
