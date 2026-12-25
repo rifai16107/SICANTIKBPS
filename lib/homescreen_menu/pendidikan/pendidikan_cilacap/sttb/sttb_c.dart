@@ -93,7 +93,7 @@ class _SttbCState extends State<SttbC> {
 
   Map<String, Map<_Col, double?>> _group(List items) {
     final map = <String, Map<_Col, double?>>{};
-    // Row 1..6 from API = index 0..5
+    // Row 13..18 from API = index 12..17
     for (var i = 12; i < 18 && i < items.length; i++) {
       final it = items[i];
       final name = it.nama?.toString().trim() ?? '';
@@ -588,8 +588,8 @@ class _SttbCState extends State<SttbC> {
 
           Widget firstHdr() => _cell('Jenjang Pendidikan', jw, 70, _blueP, align: Alignment.center, fg: Colors.white, bold: true, fs: 12.5, bw: .5, bc: Colors.white24);
           Widget firstBody() => Column(children: [
-                for (var i = 0; i < entries.length; i++) _cell(entries[i].key, jw, 44, i.isEven ? _even : _odd, align: Alignment.centerLeft),
-                _cell('Total', jw, 44, const Color(0xFFBBDEFB), align: Alignment.centerLeft, bold: true),
+                for (var i = 0; i < entries.length; i++) _cell(entries[i].key, jw, 40, i.isEven ? _even : _odd, align: Alignment.centerLeft),
+                _cell('Total', jw, 40, const Color(0xFFBBDEFB), align: Alignment.centerLeft, bold: true),
               ]);
 
           return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -636,12 +636,12 @@ class _SttbCState extends State<SttbC> {
                         child: Column(children: [
                           for (var i = 0; i < entries.length; i++)
                             Row(children: [
-                              if (!_showFirst) _cell(entries[i].key, jw, 44, i.isEven ? _even : _odd, align: Alignment.centerLeft),
-                              for (final c in cols) _cell(entries[i].value[c] == null ? '-' : Format.convertTo(entries[i].value[c]!, 2), dw, 44, i.isEven ? _even : _odd),
+                              if (!_showFirst) _cell(entries[i].key, jw, 40, i.isEven ? _even : _odd, align: Alignment.centerLeft),
+                              for (final c in cols) _cell(entries[i].value[c] == null ? '-' : Format.convertTo(entries[i].value[c]!, 2), dw, 40, i.isEven ? _even : _odd),
                             ]),
                           Row(children: [
-                            if (!_showFirst) _cell('Total', jw, 44, const Color(0xFFBBDEFB), align: Alignment.centerLeft, bold: true),
-                            for (final c in cols) _cell(Format.convertTo(totalRow[c]!, 2), dw, 44, const Color(0xFFBBDEFB), bold: true),
+                            if (!_showFirst) _cell('Total', jw, 40, const Color(0xFFBBDEFB), align: Alignment.centerLeft, bold: true),
+                            for (final c in cols) _cell(Format.convertTo(totalRow[c]!, 2), dw, 40, const Color(0xFFBBDEFB), bold: true),
                           ]),
                         ]),
                       ),
