@@ -95,6 +95,7 @@ class _PendidikanKabkotApsekBState extends State<PendidikanKabkotApsekB> {
 
   final ScrollController _headerHScroll = ScrollController();
   final ScrollController _bodyHScroll = ScrollController();
+  final ScrollController _bodyVScroll = ScrollController();
   bool _syncingFromHeader = false;
   bool _syncingFromBody = false;
 
@@ -174,6 +175,7 @@ class _PendidikanKabkotApsekBState extends State<PendidikanKabkotApsekB> {
   void dispose() {
     _headerHScroll.dispose();
     _bodyHScroll.dispose();
+    _bodyVScroll.dispose();
     super.dispose();
   }
 
@@ -233,34 +235,141 @@ class _PendidikanKabkotApsekBState extends State<PendidikanKabkotApsekB> {
     return Uint8List.fromList(utf8.encode(buffer.toString()));
   }
 
+  /// Builds a styled landscape Word (.docx) table matching the on-screen
+  /// grouped APS header, cell borders, alternating fills, and alignment.
   Uint8List _buildDocxBytes(
     List<ModelPendidikanKabkotApsek> items,
     List<_ColMeta> cols,
     String title,
   ) {
-    final headers = <String>[
-      if (_visibleCols['wilayah'] ?? true) 'Kabupaten/Kota',
-      ...cols.map((c) => c.label),
+    final showWilayah = _visibleCols['wilayah'] ?? true;
+    final apsCols = cols.where((c) => c.group == _groupTitleAps).toList();
+    final orderedCols = <_ColMeta>[...apsCols];
+
+    const totalTwips = 15120;
+    final firstTwips = showWilayah ? 4200 : 0;
+    final metricCount = orderedCols.isEmpty ? 1 : orderedCols.length;
+    final metricTwips = orderedCols.isEmpty
+        ? 0
+        : ((totalTwips - firstTwips) / metricCount).floor();
+    final colWidthsTwips = <int>[
+      if (showWilayah) firstTwips,
+      ...orderedCols.map((_) => metricTwips),
     ];
 
-    final rowsXml = StringBuffer();
-    rowsXml.write('<w:tr>');
-    for (final h in headers) {
-      rowsXml.write(
-        '<w:tc><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>${_escapeXml(h)}</w:t></w:r></w:p></w:tc>',
+    final gridXml = StringBuffer();
+    for (final w in colWidthsTwips) {
+      gridXml.write('<w:gridCol w:w="$w"/>');
+    }
+
+    String groupHeaderXml(String groupTitle, List<_ColMeta> groupCols) {
+      if (groupCols.isEmpty) return '';
+      final span = groupCols.length;
+      final width = metricTwips * span;
+      final mergeTag = span > 1 ? '<w:gridSpan w:val="$span"/>' : '';
+      return '<w:tc>'
+          '<w:tcPr>'
+          '<w:tcW w:w="$width" w:type="dxa"/>'
+          '$mergeTag'
+          '<w:shd w:val="clear" w:color="auto" w:fill="0D47A1"/>'
+          '<w:vAlign w:val="center"/>'
+          '</w:tcPr>'
+          '<w:p>'
+          '<w:pPr><w:jc w:val="center"/><w:spacing w:before="35" w:after="35"/></w:pPr>'
+          '<w:r><w:rPr><w:b/><w:color w:val="FFFFFF"/><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr>'
+          '<w:t>${_escapeXml(groupTitle)}</w:t></w:r>'
+          '</w:p>'
+          '</w:tc>';
+    }
+
+    final headerRow1 = StringBuffer()
+      ..write('<w:tr><w:tblHeader/><w:cantSplit/>');
+    if (showWilayah) {
+      headerRow1.write(
+        '<w:tc>'
+        '<w:tcPr>'
+        '<w:tcW w:w="$firstTwips" w:type="dxa"/>'
+        '<w:vMerge w:val="restart"/>'
+        '<w:shd w:val="clear" w:color="auto" w:fill="0D47A1"/>'
+        '<w:vAlign w:val="center"/>'
+        '</w:tcPr>'
+        '<w:p>'
+        '<w:pPr><w:jc w:val="center"/><w:spacing w:before="40" w:after="40"/></w:pPr>'
+        '<w:r><w:rPr><w:b/><w:color w:val="FFFFFF"/><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr>'
+        '<w:t>Kabupaten/Kota</w:t></w:r>'
+        '</w:p>'
+        '</w:tc>',
       );
     }
-    rowsXml.write('</w:tr>');
+    headerRow1.write(groupHeaderXml(_groupTitleAps, apsCols));
+    headerRow1.write('</w:tr>');
 
-    for (final row in items) {
+    final headerRow2 = StringBuffer()
+      ..write('<w:tr><w:tblHeader/><w:cantSplit/>');
+    if (showWilayah) {
+      headerRow2.write(
+        '<w:tc>'
+        '<w:tcPr>'
+        '<w:tcW w:w="$firstTwips" w:type="dxa"/>'
+        '<w:vMerge/>'
+        '<w:shd w:val="clear" w:color="auto" w:fill="0D47A1"/>'
+        '<w:vAlign w:val="center"/>'
+        '</w:tcPr>'
+        '<w:p/>'
+        '</w:tc>',
+      );
+    }
+    for (final c in orderedCols) {
+      headerRow2.write(
+        '<w:tc>'
+        '<w:tcPr>'
+        '<w:tcW w:w="$metricTwips" w:type="dxa"/>'
+        '<w:shd w:val="clear" w:color="auto" w:fill="0D47A1"/>'
+        '<w:vAlign w:val="center"/>'
+        '</w:tcPr>'
+        '<w:p>'
+        '<w:pPr><w:jc w:val="center"/><w:spacing w:before="35" w:after="35"/></w:pPr>'
+        '<w:r><w:rPr><w:b/><w:color w:val="FFFFFF"/><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr>'
+        '<w:t>${_escapeXml(c.subLabel)}</w:t></w:r>'
+        '</w:p>'
+        '</w:tc>',
+      );
+    }
+    headerRow2.write('</w:tr>');
+
+    final rowsXml = StringBuffer()
+      ..write(headerRow1.toString())
+      ..write(headerRow2.toString());
+
+    for (var r = 0; r < items.length; r++) {
+      final row = items[r];
+      final isProv = row.wilayah.toLowerCase().contains('jawa tengah');
+      final fillHex = r.isEven ? 'F5FAFF' : 'E3F2FD';
+      final boldTag = isProv ? '<w:b/>' : '';
+
       final vals = <String>[
-        if (_visibleCols['wilayah'] ?? true) row.wilayah,
-        ...cols.map((c) => _num(c.rawGetter(row)).toStringAsFixed(2)),
+        if (showWilayah) row.wilayah,
+        ...orderedCols.map((c) => _fmt(_num(c.rawGetter(row)))),
       ];
-      rowsXml.write('<w:tr>');
-      for (final v in vals) {
+
+      rowsXml.write('<w:tr><w:cantSplit/>');
+      for (var i = 0; i < vals.length; i++) {
+        final w = colWidthsTwips[i];
+        final isNumericCol = !showWilayah || i > 0;
+        final align = isNumericCol ? 'right' : 'left';
         rowsXml.write(
-          '<w:tc><w:p><w:r><w:t>${_escapeXml(v)}</w:t></w:r></w:p></w:tc>',
+          '<w:tc>'
+          '<w:tcPr>'
+          '<w:tcW w:w="$w" w:type="dxa"/>'
+          '<w:shd w:val="clear" w:color="auto" w:fill="$fillHex"/>'
+          '<w:vAlign w:val="center"/>'
+          '</w:tcPr>'
+          '<w:p>'
+          '<w:pPr><w:jc w:val="$align"/><w:spacing w:before="30" w:after="30"/></w:pPr>'
+          '<w:r><w:rPr>$boldTag<w:color w:val="111111"/><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr>'
+          '<w:t>${_escapeXml(vals[i])}</w:t></w:r>'
+          '</w:p>'
+          '</w:tc>',
         );
       }
       rowsXml.write('</w:tr>');
@@ -269,8 +378,42 @@ class _PendidikanKabkotApsekBState extends State<PendidikanKabkotApsekB> {
     final documentXml = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
   <w:body>
-    <w:p><w:r><w:rPr><w:b/></w:rPr><w:t>${_escapeXml(title)}</w:t></w:r></w:p>
-    <w:tbl>$rowsXml</w:tbl>
+    <w:p>
+      <w:pPr><w:spacing w:before="0" w:after="120"/></w:pPr>
+      <w:r><w:rPr><w:b/><w:color w:val="0D47A1"/><w:sz w:val="26"/><w:szCs w:val="26"/></w:rPr>
+      <w:t>${_escapeXml(title.replaceAll('_', ' ').toUpperCase())}</w:t></w:r>
+    </w:p>
+    <w:tbl>
+      <w:tblPr>
+        <w:tblW w:w="$totalTwips" w:type="dxa"/>
+        <w:tblLayout w:type="fixed"/>
+        <w:tblBorders>
+          <w:top w:val="single" w:sz="6" w:space="0" w:color="42A5F5"/>
+          <w:bottom w:val="single" w:sz="6" w:space="0" w:color="42A5F5"/>
+          <w:left w:val="single" w:sz="6" w:space="0" w:color="42A5F5"/>
+          <w:right w:val="single" w:sz="6" w:space="0" w:color="42A5F5"/>
+          <w:insideH w:val="single" w:sz="4" w:space="0" w:color="BBDEFB"/>
+          <w:insideV w:val="single" w:sz="4" w:space="0" w:color="BBDEFB"/>
+        </w:tblBorders>
+        <w:tblCellMar>
+          <w:top w:w="50" w:type="dxa"/>
+          <w:bottom w:w="50" w:type="dxa"/>
+          <w:left w:w="90" w:type="dxa"/>
+          <w:right w:w="90" w:type="dxa"/>
+        </w:tblCellMar>
+      </w:tblPr>
+      <w:tblGrid>$gridXml</w:tblGrid>
+      $rowsXml
+    </w:tbl>
+    <w:p>
+      <w:pPr><w:spacing w:before="120" w:after="0"/></w:pPr>
+      <w:r><w:rPr><w:b/><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr>
+      <w:t>Sumber: Survei Sosial Ekonomi Nasional (Susenas)</w:t></w:r>
+    </w:p>
+    <w:sectPr>
+      <w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>
+      <w:pgMar w:top="540" w:right="540" w:bottom="540" w:left="540"/>
+    </w:sectPr>
   </w:body>
 </w:document>''';
 
@@ -421,44 +564,251 @@ class _PendidikanKabkotApsekBState extends State<PendidikanKabkotApsekB> {
         .replaceAll(')', '\\)');
   }
 
+  String _pdfRgb(Color c) {
+    final argb = c.toARGB32();
+    final r = ((argb >> 16) & 0xFF) / 255.0;
+    final g = ((argb >> 8) & 0xFF) / 255.0;
+    final b = (argb & 0xFF) / 255.0;
+    return '${r.toStringAsFixed(3)} ${g.toStringAsFixed(3)} ${b.toStringAsFixed(3)}';
+  }
+
+  /// Builds a landscape vector-grid PDF matching the on-screen APS
+  /// two-tier header, borders, alternating rows, and pagination.
   Uint8List _buildPdfBytes(
     List<ModelPendidikanKabkotApsek> items,
     List<_ColMeta> cols,
     String title,
   ) {
-    final headers = <String>[
-      if (_visibleCols['wilayah'] ?? true) 'Kabupaten/Kota',
-      ...cols.map((c) => c.label),
+    const pageW = 842.0;
+    const pageH = 595.0;
+    const marginX = 24.0;
+    const topY = pageH - 28.0;
+    const bottomY = 34.0;
+    const groupH = 18.0;
+    const subH = 18.0;
+    const rowH = 14.5;
+
+    final showWilayah = _visibleCols['wilayah'] ?? true;
+    final apsCols = cols.where((c) => c.group == _groupTitleAps).toList();
+    final orderedCols = <_ColMeta>[...apsCols];
+
+    final usableW = pageW - marginX * 2;
+    final firstW = showWilayah ? 245.0 : 0.0;
+    final numCount = orderedCols.isEmpty ? 1 : orderedCols.length;
+    final colW = orderedCols.isEmpty ? 0.0 : (usableW - firstW) / numCount;
+
+    final colWidths = <double>[
+      if (showWilayah) firstW,
+      ...orderedCols.map((_) => colW),
     ];
 
-    final lines = <String>[title, headers.join(' | ')];
-    for (final row in items.take(40)) {
-      final vals = <String>[
-        if (_visibleCols['wilayah'] ?? true) row.wilayah,
-        ...cols.map((c) => _num(c.rawGetter(row)).toStringAsFixed(2)),
-      ];
-      lines.add(vals.join(' | '));
+    void drawCellBox(
+      StringBuffer buf,
+      double x,
+      double yTop,
+      double w,
+      double h,
+      String text, {
+      required Color fill,
+      required Color fg,
+      required Color border,
+      required String font,
+      required double fontSize,
+      required bool alignRight,
+      required bool center,
+    }) {
+      final yBottom = yTop - h;
+      buf.writeln('${_pdfRgb(fill)} rg');
+      buf.writeln('$x $yBottom $w $h re f');
+      buf.writeln('${_pdfRgb(border)} RG');
+      buf.writeln('0.6 w');
+      buf.writeln('$x $yBottom $w $h re S');
+
+      final maxChars = ((w - 8) / (fontSize * 0.48)).floor().clamp(3, 60);
+      final display = text.length > maxChars
+          ? '${text.substring(0, maxChars - 1)}~'
+          : text;
+      final estW = display.length * fontSize * 0.45;
+      double tx;
+      if (center) {
+        tx = x + ((w - estW) / 2).clamp(3.0, w - 3.0);
+      } else if (alignRight) {
+        tx = (x + w - 5 - estW).clamp(x + 3.0, x + w - 3.0);
+      } else {
+        tx = x + 5;
+      }
+      final ty = yBottom + (h - fontSize) * 0.5 + 1.0;
+
+      buf.writeln('BT');
+      buf.writeln('/$font $fontSize Tf');
+      buf.writeln('${_pdfRgb(fg)} rg');
+      buf.writeln('1 0 0 1 ${tx.toStringAsFixed(2)} ${ty.toStringAsFixed(2)} Tm');
+      buf.writeln('(${_pdfEscape(display)}) Tj');
+      buf.writeln('ET');
     }
 
-    final content = StringBuffer()
-      ..writeln('BT')
-      ..writeln('/F1 9 Tf');
-    var posY = 760;
-    for (final line in lines) {
-      if (posY < 40) break;
-      content.writeln('1 0 0 1 36 $posY Tm (${_pdfEscape(line)}) Tj');
-      posY -= 15;
-    }
-    content.writeln('ET');
+    final pages = <String>[];
+    var rowIdx = 0;
 
-    final streamBytes = latin1.encode(content.toString());
-    final objects = <String>[
-      '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n',
-      '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n',
-      '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj\n',
-      '4 0 obj << /Length ${streamBytes.length} >> stream\n${latin1.decode(streamBytes)}endstream endobj\n',
-      '5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n',
-    ];
+    while (rowIdx < items.length || pages.isEmpty) {
+      final buf = StringBuffer();
+      var y = topY;
+
+      buf.writeln('BT');
+      buf.writeln('/F2 12 Tf');
+      buf.writeln('${_pdfRgb(_bluePrimary)} rg');
+      buf.writeln('1 0 0 1 $marginX $y Tm');
+      buf.writeln(
+        '(${_pdfEscape(title.replaceAll('_', ' ').toUpperCase())}) Tj',
+      );
+      buf.writeln('ET');
+      y -= 18;
+
+      var cx = marginX;
+      if (showWilayah) {
+        drawCellBox(
+          buf,
+          cx,
+          y,
+          firstW,
+          groupH + subH,
+          'Kabupaten/Kota',
+          fill: _bluePrimary,
+          fg: Colors.white,
+          border: _headerDivider,
+          font: 'F2',
+          fontSize: 8.5,
+          alignRight: false,
+          center: true,
+        );
+        cx += firstW;
+      }
+
+      void drawGroupHeader(String label, List<_ColMeta> groupCols) {
+        if (groupCols.isEmpty) return;
+        final gw = colW * groupCols.length;
+        drawCellBox(
+          buf,
+          cx,
+          y,
+          gw,
+          groupH,
+          label,
+          fill: _bluePrimary,
+          fg: Colors.white,
+          border: _headerDivider,
+          font: 'F2',
+          fontSize: 8.5,
+          alignRight: false,
+          center: true,
+        );
+        var sx = cx;
+        for (final c in groupCols) {
+          drawCellBox(
+            buf,
+            sx,
+            y - groupH,
+            colW,
+            subH,
+            c.subLabel,
+            fill: _bluePrimary,
+            fg: Colors.white,
+            border: _headerDivider,
+            font: 'F2',
+            fontSize: 8.0,
+            alignRight: false,
+            center: true,
+          );
+          sx += colW;
+        }
+        cx += gw;
+      }
+
+      drawGroupHeader(_groupTitleAps, apsCols);
+      y -= (groupH + subH);
+
+      while (rowIdx < items.length && (y - rowH) >= bottomY) {
+        final item = items[rowIdx];
+        final isProv = item.wilayah.toLowerCase().contains('jawa tengah');
+        final fill = rowIdx.isEven ? _rowLight : _rowAlt;
+        final vals = <String>[
+          if (showWilayah) item.wilayah,
+          ...orderedCols.map((c) => _fmt(_num(c.rawGetter(item)))),
+        ];
+
+        cx = marginX;
+        for (var i = 0; i < colWidths.length; i++) {
+          final isNumeric = !showWilayah || i > 0;
+          drawCellBox(
+            buf,
+            cx,
+            y,
+            colWidths[i],
+            rowH,
+            vals[i],
+            fill: fill,
+            fg: const Color(0xFF111111),
+            border: _gridBorder,
+            font: isProv ? 'F2' : 'F1',
+            fontSize: 8.0,
+            alignRight: isNumeric,
+            center: false,
+          );
+          cx += colWidths[i];
+        }
+        y -= rowH;
+        rowIdx++;
+      }
+
+      buf.writeln('BT');
+      buf.writeln('/F1 8 Tf');
+      buf.writeln('0.25 0.25 0.25 rg');
+      buf.writeln('1 0 0 1 $marginX 16 Tm');
+      buf.writeln('(Sumber: Survei Sosial Ekonomi Nasional (Susenas)) Tj');
+      buf.writeln('ET');
+
+      pages.add(buf.toString());
+      if (items.isEmpty) break;
+    }
+
+    final objects = <String>[];
+    final pageObjIds = <int>[];
+    var nextId = 3;
+
+    final pageSpecs = <({int pageId, int contentId, List<int> bytes})>[];
+    for (final p in pages) {
+      final contentBytes = latin1.encode(p);
+      pageSpecs.add((
+        pageId: nextId,
+        contentId: nextId + 1,
+        bytes: contentBytes,
+      ));
+      pageObjIds.add(nextId);
+      nextId += 2;
+    }
+    final fontRegularId = nextId++;
+    final fontBoldId = nextId++;
+
+    objects.add('1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n');
+    objects.add(
+      '2 0 obj << /Type /Pages /Kids [${pageObjIds.map((id) => '$id 0 R').join(' ')}] /Count ${pageObjIds.length} >> endobj\n',
+    );
+
+    for (final spec in pageSpecs) {
+      objects.add(
+        '${spec.pageId} 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 $pageW $pageH] /Contents ${spec.contentId} 0 R /Resources << /Font << /F1 $fontRegularId 0 R /F2 $fontBoldId 0 R >> >> >> endobj\n',
+      );
+      objects.add(
+        '${spec.contentId} 0 obj << /Length ${spec.bytes.length} >> stream\n${latin1.decode(spec.bytes)}endstream endobj\n',
+      );
+    }
+
+    objects.add(
+      '$fontRegularId 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n',
+    );
+    objects.add(
+      '$fontBoldId 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj\n',
+    );
 
     final pdf = StringBuffer()..write('%PDF-1.4\n');
     final offsets = <int>[0];
@@ -965,6 +1315,7 @@ class _PendidikanKabkotApsekBState extends State<PendidikanKabkotApsekB> {
   @override
   Widget build(BuildContext context) {
     final screenHeight = MediaQuery.of(context).size.height;
+    final bottomInset = MediaQuery.of(context).viewPadding.bottom;
     final colChooserKey = GlobalKey();
     final exportKey = GlobalKey();
 
@@ -1004,12 +1355,13 @@ class _PendidikanKabkotApsekBState extends State<PendidikanKabkotApsekB> {
               .where((c) => c.group == _groupTitleAps)
               .toList();
 
-          final double tableHeight = (screenHeight * 0.68).clamp(380.0, 580.0);
+          // Reduced height so the last row can be scrolled into view cleanly.
+          final double tableHeight = (screenHeight * 0.56).clamp(300.0, 440.0);
 
           return SafeArea(
             top: false,
             child: ListView(
-              padding: const EdgeInsets.only(bottom: 24),
+              padding: EdgeInsets.only(bottom: 48 + bottomInset),
               children: [
                 // Toolbar: Column Chooser + Export menu
                 Padding(
@@ -1052,6 +1404,7 @@ class _PendidikanKabkotApsekBState extends State<PendidikanKabkotApsekB> {
                   padding: const EdgeInsets.symmetric(horizontal: 2),
                   child: Container(
                     height: tableHeight,
+                    clipBehavior: Clip.hardEdge,
                     decoration: BoxDecoration(
                       border: Border.all(color: _headerDivider, width: 1.0),
                     ),
@@ -1084,6 +1437,7 @@ class _PendidikanKabkotApsekBState extends State<PendidikanKabkotApsekB> {
                               child: SingleChildScrollView(
                                 controller: _headerHScroll,
                                 scrollDirection: Axis.horizontal,
+                                physics: const ClampingScrollPhysics(),
                                 child: Row(
                                   children: [
                                     _buildGroupHeaderBlock(
@@ -1099,82 +1453,92 @@ class _PendidikanKabkotApsekBState extends State<PendidikanKabkotApsekB> {
 
                         // BODY ROWS
                         Expanded(
-                          child: SingleChildScrollView(
-                            scrollDirection: Axis.vertical,
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (showWilayah)
-                                  SizedBox(
-                                    width: _firstColWidth,
-                                    child: Column(
-                                      children: List.generate(items.length, (i) {
-                                        final row = items[i];
-                                        final isProv = row.wilayah
-                                            .toLowerCase()
-                                            .contains('jawa tengah');
-                                        return Container(
-                                          width: _firstColWidth,
-                                          height: _rowHeight,
-                                          alignment: Alignment.centerLeft,
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 8,
-                                          ),
-                                          decoration: BoxDecoration(
+                          child: ClipRect(
+                            child: SingleChildScrollView(
+                              controller: _bodyVScroll,
+                              scrollDirection: Axis.vertical,
+                              physics: const ClampingScrollPhysics(),
+                              padding: const EdgeInsets.only(bottom: 16),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (showWilayah)
+                                    SizedBox(
+                                      width: _firstColWidth,
+                                      child: Column(
+                                        children: List.generate(items.length, (i) {
+                                          final row = items[i];
+                                          final isProv = row.wilayah
+                                              .toLowerCase()
+                                              .contains('jawa tengah');
+                                          return Container(
+                                            width: _firstColWidth,
+                                            height: _rowHeight,
+                                            alignment: Alignment.centerLeft,
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: i.isEven
+                                                  ? _rowLight
+                                                  : _rowAlt,
+                                              border: const Border(
+                                                bottom: BorderSide(
+                                                  color: _gridBorder,
+                                                  width: 0.7,
+                                                ),
+                                              ),
+                                            ),
+                                            child: Text(
+                                              row.wilayah,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                color: const Color(0xFF111111),
+                                                fontWeight: isProv
+                                                    ? FontWeight.bold
+                                                    : FontWeight.normal,
+                                              ),
+                                            ),
+                                          );
+                                        }),
+                                      ),
+                                    ),
+                                  Expanded(
+                                    child: SingleChildScrollView(
+                                      controller: _bodyHScroll,
+                                      scrollDirection: Axis.horizontal,
+                                      physics: const ClampingScrollPhysics(),
+                                      child: Column(
+                                        children: List.generate(items.length, (i) {
+                                          final row = items[i];
+                                          final isProv = row.wilayah
+                                              .toLowerCase()
+                                              .contains('jawa tengah');
+                                          return Container(
                                             color: i.isEven
                                                 ? _rowLight
                                                 : _rowAlt,
-                                            border: const Border(
-                                              bottom: BorderSide(
-                                                color: _gridBorder,
-                                                width: 0.7,
-                                              ),
+                                            child: Row(
+                                              children: visibleMetrics
+                                                  .map(
+                                                    (c) => _buildValueCell(
+                                                      _fmt(
+                                                        _num(c.rawGetter(row)),
+                                                      ),
+                                                      isBold: isProv,
+                                                    ),
+                                                  )
+                                                  .toList(),
                                             ),
-                                          ),
-                                          child: Text(
-                                            row.wilayah,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              color: const Color(0xFF111111),
-                                              fontWeight: isProv
-                                                  ? FontWeight.bold
-                                                  : FontWeight.normal,
-                                            ),
-                                          ),
-                                        );
-                                      }),
+                                          );
+                                        }),
+                                      ),
                                     ),
                                   ),
-                                Expanded(
-                                  child: SingleChildScrollView(
-                                    controller: _bodyHScroll,
-                                    scrollDirection: Axis.horizontal,
-                                    child: Column(
-                                      children: List.generate(items.length, (i) {
-                                        final row = items[i];
-                                        final isProv = row.wilayah
-                                            .toLowerCase()
-                                            .contains('jawa tengah');
-                                        return Container(
-                                          color: i.isEven ? _rowLight : _rowAlt,
-                                          child: Row(
-                                            children: visibleMetrics
-                                                .map(
-                                                  (c) => _buildValueCell(
-                                                    _fmt(_num(c.rawGetter(row))),
-                                                    isBold: isProv,
-                                                  ),
-                                                )
-                                                .toList(),
-                                          ),
-                                        );
-                                      }),
-                                    ),
-                                  ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),

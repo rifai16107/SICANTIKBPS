@@ -69,7 +69,7 @@ class _SeriesApmApkKabkot extends State<SeriesApmApkKabkot> {
           ),
           Container(
             color: Colors.transparent,
-            height: screenHeight * 0.85,
+            height: screenHeight * 0.82,
             width: screenWidth * 1,
             child: Column(
               children: const [
