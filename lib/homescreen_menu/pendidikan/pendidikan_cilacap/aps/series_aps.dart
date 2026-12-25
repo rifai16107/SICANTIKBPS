@@ -1,15 +1,15 @@
 import 'package:bps_cilacap/Icons/back_icons_icons.dart';
-import 'package:bps_cilacap/homescreen_menu/pendidikan/pendidikan_cilacap/body_apm_apk.dart';
+import 'package:bps_cilacap/homescreen_menu/pendidikan/pendidikan_cilacap/aps/body_aps.dart';
 import 'package:flutter/material.dart';
 
-class SeriesApmApk extends StatefulWidget {
-  const SeriesApmApk({super.key});
+class SeriesAps extends StatefulWidget {
+  const SeriesAps({super.key});
 
   @override
-  State<SeriesApmApk> createState() => _SeriesApmApk();
+  State<SeriesAps> createState() => _SeriesAps();
 }
 
-class _SeriesApmApk extends State<SeriesApmApk> {
+class _SeriesAps extends State<SeriesAps> {
   @override
   Widget build(BuildContext context) {
     final screenHeight =
@@ -46,7 +46,7 @@ class _SeriesApmApk extends State<SeriesApmApk> {
                 child: Padding(
                   padding: EdgeInsets.symmetric(vertical: 0, horizontal: 2),
                   child: Text(
-                    "Angka Partisipasi Murni dan Angka Partisipasi Kasar di Kabupaten Cilacap",
+                    "Angka Partisipasi Sekolah Menurut Kelompok Usia Sekolah di Kabupaten Cilacap",
                     style: TextStyle(color: Colors.white, fontSize: 15),
                     textAlign: TextAlign.center,
                   ),
@@ -56,7 +56,7 @@ class _SeriesApmApk extends State<SeriesApmApk> {
             Flexible(
               child: SizedBox(
                 height: screenHeight,
-                child: const BodySeriesApmApk(),
+                child: const BodySeriesAps(),
               ),
             ),
           ],

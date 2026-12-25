@@ -65,9 +65,9 @@ class _BodySkdKabkotTrwState extends State<BodySkdKabkotTrw> {
   int _selectedIndex = 0;
 
   final List<Widget> _pages = const [
-    SkdkabkotTrwA(),
-    SkdkabkotTrwB(),
     SkdkabkotTrwC(),
+    SkdkabkotTrwB(),
+    SkdkabkotTrwA(),
   ];
 
   @override
@@ -77,14 +77,17 @@ class _BodySkdKabkotTrwState extends State<BodySkdKabkotTrw> {
   }
 
   List<String> _extractYears(String rawTahun) {
+    if (rawTahun.length >= 14) {
+      return [
+        rawTahun.substring(10, 14),
+        rawTahun.substring(5, 9),
+        rawTahun.substring(0, 4),
+      ];
+    }
     final parts = rawTahun
         .split(RegExp(r'[^0-9]+'))
-        .where((e) => e.length >= 4)
-        .map((e) => e.substring(0, 4))
+        .where((e) => e.isNotEmpty)
         .toList();
-    if (parts.length >= 3) {
-      return [parts[0], parts[1], parts[2]];
-    }
     return List.generate(
       3,
       (i) => i < parts.length ? parts[i] : 'Tahun ${i + 1}',
@@ -109,7 +112,8 @@ class _BodySkdKabkotTrwState extends State<BodySkdKabkotTrw> {
           return const Center(child: Text('Data tidak tersedia'));
         }
 
-        final years = _extractYears(isiskdtrw.first.tahun);
+        final String rawTahun = isiskdtrw.first.tahun;
+        final years = _extractYears(rawTahun);
         final int safeIndex = _selectedIndex.clamp(0, _pages.length - 1);
 
         return Scaffold(

@@ -37,13 +37,13 @@ class _SeriesTrwdistKabkot extends State<SeriesTrwdistKabkot> {
         children: [
           Container(
             height: 70,
-            color: Colors.black,
+            color: Colors.white,
             child: Column(
               children: const [
                 Text(
                   ' Distribusi PDRB Triwulanan Menurut Kabupaten/Kota di Jawa Tengah (Persen)',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: Colors.black,
                     fontWeight: FontWeight.bold,
                     fontSize: 14,
                   ),
@@ -51,9 +51,9 @@ class _SeriesTrwdistKabkot extends State<SeriesTrwdistKabkot> {
                 ),
 
                 Text(
-                  'geser kolom berisi data ke kiri untuk melihat isian kolom lainnya',
+                  'geser untuk melihat baris/kolom/bagian tabel lainnya',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: Colors.black,
                     fontWeight: FontWeight.normal,
                     fontSize: 12,
                   ),

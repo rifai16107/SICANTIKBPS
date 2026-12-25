@@ -1,8 +1,8 @@
 // ignore_for_file: camel_case_types, prefer_interpolation_to_compose_strings, prefer_const_literals_to_create_immutables
 
 import 'package:bps_cilacap/Icons/back_icons_icons.dart';
-import 'package:bps_cilacap/homescreen_menu/pendidikan/pendidikan_cilacap/series_apm_apk.dart';
-import 'package:bps_cilacap/homescreen_menu/pendidikan/pendidikan_cilacap/series_aps.dart';
+import 'package:bps_cilacap/homescreen_menu/pendidikan/pendidikan_cilacap/apm_apk/series_apm_apk.dart';
+import 'package:bps_cilacap/homescreen_menu/pendidikan/pendidikan_cilacap/aps/series_aps.dart';
 import 'package:bps_cilacap/homescreen_menu/pendidikan/pendidikan_cilacap/series_sttb.dart';
 import 'package:bps_cilacap/restAPI/repository_pendidikan_apm_apk.dart';
 import 'package:bps_cilacap/homescreen_menu/pendidikan/pendidikan_cilacap/series_amh.dart';
@@ -394,7 +394,7 @@ class _pendidikanCilacapState extends State<pendidikanCilacap> {
             const Divider(height: 20, color: Colors.transparent),
             Card(
               elevation: 20,
-              color: const Color.fromRGBO(236, 138, 20, 0.882),
+              color: Colors.blue[900],
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(color: Colors.grey),
@@ -445,7 +445,7 @@ class _pendidikanCilacapState extends State<pendidikanCilacap> {
             ),
             Card(
               elevation: 20,
-              color: const Color.fromRGBO(236, 138, 20, 0.882),
+              color: Colors.blue[900],
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(color: Colors.grey),

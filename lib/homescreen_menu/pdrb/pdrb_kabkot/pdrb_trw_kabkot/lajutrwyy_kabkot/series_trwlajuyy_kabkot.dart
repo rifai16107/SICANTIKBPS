@@ -36,14 +36,14 @@ class _SeriesTrwlajuyyKabkot extends State<SeriesTrwlajuyyKabkot> {
         padding: const EdgeInsets.all(2),
         children: [
           Container(
-            height: 65,
-            color: Colors.black,
+            height: 70,
+            color: Colors.white,
             child: Column(
               children: const [
                 Text(
                   ' Laju Pertumbuhan (y-on-y) PDRB Triwulanan Menurut Kabupaten/Kota di Provinsi Jawa Tengah (Persen)',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: Colors.black,
                     fontWeight: FontWeight.bold,
                     fontSize: 14,
                   ),
@@ -51,9 +51,9 @@ class _SeriesTrwlajuyyKabkot extends State<SeriesTrwlajuyyKabkot> {
                 ),
 
                 Text(
-                  'geser kolom berisi data ke kiri untuk melihat isian kolom lainnya',
+                  'geser untuk melihat baris/kolom/bagian tabel lainnya',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: Colors.black,
                     fontWeight: FontWeight.normal,
                     fontSize: 12,
                   ),

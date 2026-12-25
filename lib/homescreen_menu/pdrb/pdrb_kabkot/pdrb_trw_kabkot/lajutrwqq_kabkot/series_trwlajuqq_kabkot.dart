@@ -36,8 +36,8 @@ class _SeriesTrwlajuqqKabkot extends State<SeriesTrwlajuqqKabkot> {
         padding: const EdgeInsets.all(2),
         children: [
           Container(
-            height: 65,
-            color: Colors.black,
+            height: 70,
+            color: Colors.white,
             child: Column(
               children: const [
                 Text(
@@ -51,7 +51,7 @@ class _SeriesTrwlajuqqKabkot extends State<SeriesTrwlajuqqKabkot> {
                 ),
 
                 Text(
-                  'geser kolom berisi data ke kiri untuk melihat isian kolom lainnya',
+                  'geser untuk melihat baris/kolom/bagian tabel lainnya',
                   style: TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.normal,
@@ -63,7 +63,7 @@ class _SeriesTrwlajuqqKabkot extends State<SeriesTrwlajuqqKabkot> {
           ),
           Container(
             color: Colors.transparent,
-            height: screenHeight * 0.87,
+            height: screenHeight * 0.85,
             width: screenWidth * 1,
             child: Column(
               children: const [
