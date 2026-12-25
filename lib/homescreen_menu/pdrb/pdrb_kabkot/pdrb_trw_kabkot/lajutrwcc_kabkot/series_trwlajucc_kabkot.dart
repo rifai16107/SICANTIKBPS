@@ -63,7 +63,7 @@ class _SeriesTrwlajuccKabkot extends State<SeriesTrwlajuccKabkot> {
           ),
           Container(
             color: Colors.transparent,
-            height: screenHeight * 0.87,
+            height: screenHeight * 0.85,
             width: screenWidth * 1,
             child: Column(
               children: const [
