@@ -83,31 +83,28 @@ class _perumahanContentState extends State<perumahanContent> {
           children: [
             Flexible(
               child: Container(
-                      height: 0.12 * screenHeight,
-                      color: Colors.black,
-                      child: const Center(
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            vertical: 2,
-                            horizontal: 5,
-                          ),
-                          child: Text(
-                            "Indikator Perumahan Kabupaten Cilacap dan Kabupaten/Kota Lainnya di Jawa Tengah",
-                            style: TextStyle(color: Colors.white, fontSize: 15),
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      ),
+                height: 0.12 * screenHeight,
+                color: Colors.black,
+                child: const Center(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 2, horizontal: 5),
+                    child: Text(
+                      "Indikator Perumahan Kabupaten Cilacap dan Kabupaten/Kota Lainnya di Jawa Tengah",
+                      style: TextStyle(color: Colors.white, fontSize: 15),
+                      textAlign: TextAlign.center,
                     ),
                   ),
-                  Flexible(
-                    fit: FlexFit.tight,
-                    flex: 1,
-                    child: Container(height: 20, color: Colors.transparent),
-                  ),
+                ),
+              ),
+            ),
+            Flexible(
+              fit: FlexFit.tight,
+              flex: 1,
+              child: Container(height: 20, color: Colors.transparent),
+            ),
             Card(
               elevation: 20,
-              color: const Color.fromRGBO(236, 138, 20, 0.882),
+              color: Colors.blue[900],
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(color: Colors.grey),
@@ -159,7 +156,7 @@ class _perumahanContentState extends State<perumahanContent> {
             const Divider(height: 3, color: Colors.transparent),
             Card(
               elevation: 20,
-              color: const Color.fromRGBO(236, 138, 20, 0.882),
+              color: Colors.blue[900],
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(color: Colors.grey),

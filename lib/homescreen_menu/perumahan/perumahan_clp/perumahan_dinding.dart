@@ -448,7 +448,7 @@ class _PerumahanDindingState extends State<PerumahanDinding> {
               ? 'perumahan_dinding_${th1}_$th3'
               : 'perumahan_dinding';
 
-          final double firstColWidth = (screenWidth * 0.40).clamp(130.0, 220.0);
+          final double firstColWidth = (screenWidth * 0.45).clamp(130.0, 220.0);
           final double colYearWidth = (screenWidth * 0.24).clamp(72.0, 120.0);
           final double tableHeight = (screenHeight * 0.65).clamp(360.0, 520.0);
 
@@ -543,7 +543,7 @@ class _PerumahanDindingState extends State<PerumahanDinding> {
                             alignment: Alignment.centerLeft,
                             child: Text(
                               row.rincian,
-                              maxLines: 2,
+                              maxLines: 3,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 12.5,
