@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:bps_cilacap/homescreen_menu/perumahan/perumahan_kabkot/kabkot_rumahatap/atap_kabkot_a.dart';
 import 'package:bps_cilacap/homescreen_menu/perumahan/perumahan_kabkot/kabkot_rumahatap/atap_kabkot_b.dart';
 import 'package:bps_cilacap/homescreen_menu/perumahan/perumahan_kabkot/kabkot_rumahatap/atap_kabkot_c.dart';
@@ -7,7 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 class RepositoryRumahkabkotAtap {
-  final _baseURL = 'https://bps-3301-asap.my.id/api/rumahkabkot-atap';
+   final _baseURL = 'https://bps-3301-asap.my.id/api/rumahkabkot-atap';
 
   Future getData() async {
     try {
@@ -32,8 +33,11 @@ class ModelRumahkabkotAtap {
   final String wilayah;
   final String tahun;
 
-  ModelRumahkabkotAtap(
-      {required this.id, required this.wilayah, required this.tahun});
+  ModelRumahkabkotAtap({
+    required this.id,
+    required this.wilayah,
+    required this.tahun,
+  });
 
   factory ModelRumahkabkotAtap.fromJson(Map<String, dynamic> json) {
     return ModelRumahkabkotAtap(
@@ -48,77 +52,141 @@ class BodyRumahkabkotAtap extends StatefulWidget {
   const BodyRumahkabkotAtap({super.key});
 
   @override
-  State<BodyRumahkabkotAtap> createState() => _BodyRumahkabkotAtapState();
+  State<BodyRumahkabkotAtap> createState() =>
+      _BodyRumahkabkotAtapState();
 }
 
 class _BodyRumahkabkotAtapState extends State<BodyRumahkabkotAtap> {
-  RepositoryRumahkabkotAtap repositoryrumahkabkot = RepositoryRumahkabkotAtap();
+  final RepositoryRumahkabkotAtap _repositoryrumahkabkot =
+      RepositoryRumahkabkotAtap();
+  late final Future<dynamic> _future = _repositoryrumahkabkot.getData();
+
+  int _selectedIndex = 0;
+
+  String _safeSub(String raw, int start, int end, String fallback) {
+    if (raw.length >= end) return raw.substring(start, end);
+    if (raw.length > start) return raw.substring(start);
+    return fallback;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final screenHeight = MediaQuery.of(context).size.height -
-        MediaQuery.of(context).padding.top -
-        MediaQuery.of(context).padding.bottom;
-    // ignore: unused_local_variable
-    final screenWidth = MediaQuery.of(context).size.width;
     return FutureBuilder(
-      future: repositoryrumahkabkot.getData(),
+      future: _future,
       builder: (context, snapshot) {
-        if (snapshot.hasData) {
-          List isirumah = snapshot.data as List;
-          return PageView.builder(
-            itemCount: 1,
-            itemBuilder: (context, index) {
-              //tahun 2019-2023
-              String thn1 = isirumah[index = 0].tahun.substring(0, 4);
-              String thn2 = isirumah[index = 0].tahun.substring(5, 9);
-              String thn3 = isirumah[index = 0].tahun.substring(10, 14);
-
-              return DefaultTabController(
-                length: 3,
-                child: Scaffold(
-                  appBar: AppBar(
-                    backgroundColor: Colors.black,
-                    leading: const Text(
-                      " ",
-                      style: TextStyle(color: Colors.black),
-                    ),
-                    toolbarHeight: screenHeight * 0.002,
-                    bottom: TabBar(
-                      labelColor: Colors.orange,
-                      unselectedLabelColor: Colors.grey,
-                      indicatorColor: Colors.white,
-                      tabs: [
-                        Tab(
-                          text: thn1,
-                        ),
-                        Tab(
-                          text: thn2,
-                        ),
-                        Tab(
-                          text: thn3,
-                        ),
-                      ],
-                    ),
-                  ),
-                  body: const TabBarView(children: [
-                    RumahkabkotAtapA(),
-                    RumahkabkotAtapB(),
-                    RumahkabkotAtapC(),
-                  ]),
-                ),
-              );
-            },
-          );
-        }
         if (snapshot.hasError) {
-          return const Text('error');
-        } else {
-          return const Center(
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-            ),
-          );
+          return const Center(child: Text('error'));
         }
+        if (!snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+        }
+
+        final List isirumah = snapshot.data as List;
+        final String rawTahun = isirumah.isNotEmpty
+            ? isirumah[0].tahun.toString()
+            : '';
+
+        // Ordered newest-to-oldest to match the reference dropdown behavior
+        final years = [
+          _safeSub(rawTahun, 10, 14, 'Tahun 3'),
+          _safeSub(rawTahun, 5, 9, 'Tahun 2'),
+          _safeSub(rawTahun, 0, 4, 'Tahun 1'),
+        ];
+
+        final pages = <Widget>[
+          const RumahkabkotAtapC(),
+          const RumahkabkotAtapB(),
+          const RumahkabkotAtapA(),
+        ];
+
+        return Scaffold(
+          backgroundColor: Colors.white,
+          body: Column(
+            children: [
+              Container(
+                width: double.infinity,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  border: Border(bottom: BorderSide(color: Color(0xFFE0E0E0))),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                child: Row(
+                  children: [
+                    const Text(
+                      'Tahun',
+                      style: TextStyle(
+                        color: Color(0xFF212121),
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    DropdownButtonHideUnderline(
+                      child: DropdownButton<int>(
+                        value: _selectedIndex,
+                        dropdownColor: const Color(0xFFF9F4FA),
+                        elevation: 4,
+                        borderRadius: BorderRadius.circular(4),
+                        iconEnabledColor: const Color(0xFF424242),
+                        style: const TextStyle(
+                          color: Color(0xFF212121),
+                          fontWeight: FontWeight.w400,
+                          fontSize: 13.5,
+                        ),
+                        selectedItemBuilder: (context) => List.generate(
+                          years.length,
+                          (i) => Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              years[i],
+                              style: const TextStyle(
+                                color: Color(0xFF212121),
+                                fontSize: 13.5,
+                              ),
+                            ),
+                          ),
+                        ),
+                        items: List.generate(years.length, (i) {
+                          final isSelected = i == _selectedIndex;
+                          return DropdownMenuItem<int>(
+                            value: i,
+                            child: Container(
+                              width: 130,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 10,
+                              ),
+                              color: isSelected
+                                  ? const Color(0xFFDCD6DE)
+                                  : Colors.transparent,
+                              child: Text(
+                                years[i],
+                                style: const TextStyle(
+                                  color: Color(0xFF212121),
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
+                        onChanged: (val) {
+                          if (val == null) return;
+                          setState(() => _selectedIndex = val);
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: IndexedStack(
+                  index: _selectedIndex,
+                  children: pages,
+                ),
+              ),
+            ],
+          ),
+        );
       },
     );
   }
