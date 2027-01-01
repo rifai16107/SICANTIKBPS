@@ -529,13 +529,25 @@ class _RumahkabkotAirminumAState extends State<RumahkabkotAirminumA> {
           ];
 
           final colWidths = [
-            (screenWidth * 0.30).clamp(120.0, 170.0), // Air Kemasan Bermerk, Air Isi Ulang
-            (screenWidth * 0.25).clamp(88.0, 155.0),  // Ledeng
+            (screenWidth * 0.30).clamp(
+              120.0,
+              170.0,
+            ), // Air Kemasan Bermerk, Air Isi Ulang
+            (screenWidth * 0.25).clamp(88.0, 155.0), // Ledeng
             (screenWidth * 0.27).clamp(108.0, 155.0), // Sumur Bor/Pompa
-            (screenWidth * 0.36).clamp(140.0, 195.0), // Sumur Terlindung, Sumur Tak Terlindung
-            (screenWidth * 0.40).clamp(145.0, 200.0), // Mata Air Terlindung, Mata Air Tak Terlindung
-            (screenWidth * 0.32).clamp(128.0, 180.0), // Air Permukaan, Air Hujan Lainnya
-            (screenWidth * 0.25).clamp(88.0, 155.0),  // Jumlah
+            (screenWidth * 0.36).clamp(
+              140.0,
+              195.0,
+            ), // Sumur Terlindung, Sumur Tak Terlindung
+            (screenWidth * 0.40).clamp(
+              145.0,
+              200.0,
+            ), // Mata Air Terlindung, Mata Air Tak Terlindung
+            (screenWidth * 0.32).clamp(
+              128.0,
+              180.0,
+            ), // Air Permukaan, Air Hujan Lainnya
+            (screenWidth * 0.25).clamp(88.0, 155.0), // Jumlah
           ];
 
           final columns = <AdaptiveTableColumn<_AirMinumRow>>[
@@ -608,7 +620,9 @@ class _RumahkabkotAirminumAState extends State<RumahkabkotAirminumA> {
                 SizedBox(
                   height: tableHeight,
                   child: PopupMenuTheme(
-                    data: const PopupMenuThemeData(menuPadding: EdgeInsets.zero),
+                    data: const PopupMenuThemeData(
+                      menuPadding: EdgeInsets.zero,
+                    ),
                     child: Theme(
                       data: Theme.of(scaffoldContext).copyWith(
                         cardTheme: const CardThemeData(
@@ -688,7 +702,7 @@ class CatatanWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(10, 6, 10, 32),
+      padding: const EdgeInsets.fromLTRB(10, 6, 10, 52),
       decoration: const BoxDecoration(
         color: Color(0xFFF5FAFF),
         border: Border(top: BorderSide(color: Color(0xFF90CAF9), width: 1)),
