@@ -538,7 +538,7 @@ class _RumahkabkotAtapCState extends State<RumahkabkotAtapC> {
             (screenWidth * 0.22).clamp(80.0, 130.0), // Seng
             (screenWidth * 0.22).clamp(80.0, 130.0), // Asbes
             (screenWidth * 0.28).clamp(105.0, 155.0), // Bambu/Kayu/Sirap
-            (screenWidth * 0.30).clamp(115.0, 165.0), // Jerami/Ijuk/Daun/Rumbia
+            (screenWidth * 0.33).clamp(85.0, 205.0), // Jerami/Ijuk/Daun/Rumbia
             (screenWidth * 0.22).clamp(80.0, 130.0), // Lainnya
             (screenWidth * 0.25).clamp(88.0, 155.0), // Jumlah
           ];
