@@ -40,7 +40,7 @@ class _SeriesRumahlantaiKabkot extends State<SeriesRumahlantaiKabkot> {
         padding: const EdgeInsets.all(2),
         children: [
           Container(
-            height: 80,
+            height: 70,
             color: Colors.white,
             child: Column(
               children: const [

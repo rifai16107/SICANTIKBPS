@@ -41,32 +41,34 @@ class _SeriesRumahpeneranganKabkot extends State<SeriesRumahpeneranganKabkot> {
         padding: const EdgeInsets.all(2),
         children: [
           Container(
-            height: 0.12*screenHeight,
-            color: Colors.black,
+            height: 70,
+            color: Colors.white,
             child: Column(
               children: const [
                 Text(
-                  ' Persentase Rumah Tangga menurut Kabupaten/Kota dan Sumber Penerangan Utama ',
+                  'Persentase Rumah Tangga Menurut Sumber Penerangan Utama di Provinsi Jawa Tengah',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: Colors.black,
                     fontWeight: FontWeight.bold,
                     fontSize: 14,
                   ),
                   textAlign: TextAlign.center,
                 ),
+
                 Text(
-                    'geser kolom berisi data ke kiri untuk melihat isian kolom lainnya',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.normal,
-                      fontSize: 12,
-                    )),
+                  'geser untuk melihat baris/kolom/bagian tabel lainnya',
+                  style: TextStyle(
+                    color: Colors.black,
+                    fontWeight: FontWeight.normal,
+                    fontSize: 12,
+                  ),
+                ),
               ],
             ),
           ),
           Container(
             color: Colors.transparent,
-            height: screenHeight * 0.87,
+            height: screenHeight * 0.82,
             width: screenWidth * 1,
             child: Column(
               children: const [

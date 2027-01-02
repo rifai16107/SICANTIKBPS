@@ -41,12 +41,12 @@ class _SeriesRumahairminumKabkot extends State<SeriesRumahairminumKabkot> {
         padding: const EdgeInsets.all(2),
         children: [
           Container(
-            height: 80,
+            height: 70,
             color: Colors.white,
             child: Column(
               children: const [
                 Text(
-                  'Persentase Rumah Tangga menurut Sumber Air Utama yang Digunakan Rumah Tangga untuk Minum',
+                  'Persentase Rumah Tangga Menurut Sumber Air Utama yang Digunakan Untuk Minum di Jawa Tengah',
                   style: TextStyle(
                     color: Colors.black,
                     fontWeight: FontWeight.bold,
