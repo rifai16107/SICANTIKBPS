@@ -16,6 +16,7 @@ class _SeriesPangan extends State<SeriesPangan> {
         MediaQuery.of(context).size.height -
         MediaQuery.of(context).padding.top -
         MediaQuery.of(context).padding.bottom;
+    final screenWidth = MediaQuery.of(context).size.width;    
     return Scaffold(
       appBar: AppBar(
         title: const Text(
@@ -31,33 +32,51 @@ class _SeriesPangan extends State<SeriesPangan> {
           icon: const Center(child: Icon(BackIcons.circle_arrow, size: 40)),
         ),
       ),
-      body: Container(
+      body: ListView(
         padding: const EdgeInsets.all(2),
-        child: Column(
-          children: [
-            Container(
-              height: screenHeight * 0.065,
-              color: Colors.black,
-              child: const Center(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 0, horizontal: 2),
-                  child: Text(
-                    "Luas Panen, Produktivitas dan Produksi Tanaman Padi, Palawija di Kabupaten Cilacap",
-                    style: TextStyle(color: Colors.white, fontSize: 15),
-                    textAlign: TextAlign.center,
+        children: [
+          Container(
+            height: 70,
+            color: Colors.white,
+            child: Column(
+              children: const [
+                Text(
+                  'Luas Panen, Produktivitas dan Produksi Tanaman Padi, Palawija di Kabupaten Cilacap',
+                  style: TextStyle(
+                    color: Colors.black,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+
+                Text(
+                  'geser untuk melihat baris/kolom/bagian tabel lainnya',
+                  style: TextStyle(
+                    color: Colors.black,
+                    fontWeight: FontWeight.normal,
+                    fontSize: 12,
                   ),
                 ),
-              ),
+              ],
             ),
-            Flexible(
-              child: SizedBox(
-                height: screenHeight * 0.95,
-                child: const BodySeriesPertanianPangan(),
-              ),
+          ),
+          Container(
+            color: Colors.transparent,
+            height: screenHeight * 0.90,
+            width: screenWidth * 1,
+            child: Column(
+              children: const [
+                Flexible(
+                  fit: FlexFit.tight,
+                  flex: 24,
+                  child: BodySeriesPertanianPangan(),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
-    );
+    );   
   }
 }

@@ -11,67 +11,124 @@ class BodySeriesHortiSemusim extends StatefulWidget {
 }
 
 class _BodySeriesHortiSemusimState extends State<BodySeriesHortiSemusim> {
-  RepositoryPertanianHortiSemusim repositorypertanian =
+  final RepositoryPertanianHortiSemusim _repositoryPertanian =
       RepositoryPertanianHortiSemusim();
+  late final Future<dynamic> _future = _repositoryPertanian.getData();
+
+  int _selectedIndex = 0;
 
   @override
   Widget build(BuildContext context) {
-    final screenHeight =
-        MediaQuery.of(context).size.height -
-        MediaQuery.of(context).padding.top -
-        MediaQuery.of(context).padding.bottom;
-    // ignore: unused_local_variable
-    final screenWidth = MediaQuery.of(context).size.width;
     return FutureBuilder(
-      future: repositorypertanian.getData(),
+      future: _future,
       builder: (context, snapshot) {
-        if (snapshot.hasData) {
-          //List isipertanian = snapshot.data as List;
-          return PageView.builder(
-            itemCount: 1,
-            itemBuilder: (context, index) {
-              //Luas Panen
-              String luaspanen = "Luas Panen";
-              //Produksi
-              String produksi = "Produksi";
-
-              return DefaultTabController(
-                length: 2,
-                child: Scaffold(
-                  appBar: AppBar(
-                    backgroundColor: Colors.black,
-                    leading: const Text(
-                      " ",
-                      style: TextStyle(color: Colors.transparent),
-                    ),
-                    toolbarHeight: screenHeight * 0.001,
-                    bottom: TabBar(
-                      labelColor: Colors.orange,
-                      unselectedLabelColor: Colors.grey,
-                      indicatorColor: Colors.white,
-                      //isScrollable: true,
-                      tabs: [
-                        Tab(text: luaspanen),
-                        Tab(text: produksi),
-                      ],
-                    ),
-                  ),
-                  body: const TabBarView(
-                    children: [
-                      PertanianHortiSemusimA(),
-                      PertanianHortiSemusimB(),
-                    ],
-                  ),
-                ),
-              );
-            },
-          );
-        }
         if (snapshot.hasError) {
-          return const Text('error');
-        } else {
+          return const Center(child: Text('error'));
+        }
+        if (!snapshot.hasData) {
           return const Center(child: CircularProgressIndicator(strokeWidth: 2));
         }
+
+        const labels = <String>[
+          'Luas Panen',
+          'Produksi',
+        ];
+
+        const pages = <Widget>[
+          PertanianHortiSemusimA(),
+          PertanianHortiSemusimB(),
+        ];
+
+        final int safeIndex = _selectedIndex.clamp(0, labels.length - 1);
+
+        return Scaffold(
+          backgroundColor: Colors.white,
+          body: Column(
+            children: [
+              Container(
+                width: double.infinity,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  border: Border(bottom: BorderSide(color: Color(0xFFE0E0E0))),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                child: Row(
+                  children: [
+                    const Text(
+                      'Indikator',
+                      style: TextStyle(
+                        color: Color(0xFF212121),
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    DropdownButtonHideUnderline(
+                      child: DropdownButton<int>(
+                        value: safeIndex,
+                        dropdownColor: const Color(0xFFF9F4FA),
+                        elevation: 4,
+                        borderRadius: BorderRadius.circular(4),
+                        iconEnabledColor: const Color(0xFF424242),
+                        style: const TextStyle(
+                          color: Color(0xFF212121),
+                          fontWeight: FontWeight.w400,
+                          fontSize: 13.5,
+                        ),
+                        selectedItemBuilder: (context) => List.generate(
+                          labels.length,
+                          (i) => Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              labels[i],
+                              style: const TextStyle(
+                                color: Color(0xFF212121),
+                                fontSize: 13.5,
+                              ),
+                            ),
+                          ),
+                        ),
+                        items: List.generate(labels.length, (i) {
+                          final isSelected = i == safeIndex;
+                          return DropdownMenuItem<int>(
+                            value: i,
+                            child: Container(
+                              width: 140,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 10,
+                              ),
+                              color: isSelected
+                                  ? const Color(0xFFDCD6DE)
+                                  : Colors.transparent,
+                              child: Text(
+                                labels[i],
+                                style: const TextStyle(
+                                  color: Color(0xFF212121),
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
+                        onChanged: (val) {
+                          if (val == null) return;
+                          setState(() => _selectedIndex = val);
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: IndexedStack(
+                  index: safeIndex,
+                  children: pages,
+                ),
+              ),
+            ],
+          ),
+        );
       },
     );
   }

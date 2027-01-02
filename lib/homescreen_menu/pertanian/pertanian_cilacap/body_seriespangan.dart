@@ -13,70 +13,132 @@ class BodySeriesPertanianPangan extends StatefulWidget {
 }
 
 class _BodySeriesPertanianPanganState extends State<BodySeriesPertanianPangan> {
-  RepositoryPertanianPangan repositorypertanian = RepositoryPertanianPangan();
+  final RepositoryPertanianPangan _repositoryPertanian =
+      RepositoryPertanianPangan();
+  late final Future<dynamic> _future = _repositoryPertanian.getData();
+
+  int _selectedIndex = 0;
 
   @override
   Widget build(BuildContext context) {
-    final screenHeight =
-        MediaQuery.of(context).size.height -
-        MediaQuery.of(context).padding.top -
-        MediaQuery.of(context).padding.bottom;
-    // ignore: unused_local_variable
-    final screenWidth = MediaQuery.of(context).size.width;
     return FutureBuilder(
-      future: repositorypertanian.getData(),
+      future: _future,
       builder: (context, snapshot) {
-        if (snapshot.hasData) {
-          List isipertanian = snapshot.data as List;
-          return PageView.builder(
-            itemCount: 1,
-            itemBuilder: (context, index) {
-              //tahun n-2
-              String tahun1 = isipertanian[index = 0].tahun;
-              //tahun n-1
-              String tahun2 = isipertanian[index = 8].tahun;
-              //tahun n
-              String tahun3 = isipertanian[index = 16].tahun;
-
-              return DefaultTabController(
-                length: 3,
-                child: Scaffold(
-                  appBar: AppBar(
-                    backgroundColor: Colors.black,
-                    leading: const Text(
-                      " ",
-                      style: TextStyle(color: Colors.transparent),
-                    ),
-                    toolbarHeight: screenHeight * 0.001,
-                    bottom: TabBar(
-                      labelColor: Colors.orange,
-                      unselectedLabelColor: Colors.grey,
-                      indicatorColor: Colors.white,
-                      //isScrollable: true,
-                      tabs: [
-                        Tab(text: tahun1),
-                        Tab(text: tahun2),
-                        Tab(text: tahun3),
-                      ],
-                    ),
-                  ),
-                  body: const TabBarView(
-                    children: [
-                      PertanianPanganA(),
-                      PertanianPanganB(),
-                      PertanianPanganC(),
-                    ],
-                  ),
-                ),
-              );
-            },
-          );
-        }
         if (snapshot.hasError) {
-          return const Text('error');
-        } else {
+          return const Center(child: Text('error'));
+        }
+        if (!snapshot.hasData) {
           return const Center(child: CircularProgressIndicator(strokeWidth: 2));
         }
+
+        final List isipertanian = snapshot.data as List;
+        if (isipertanian.length <= 16) {
+          return const Center(child: Text('Data tahun tidak lengkap'));
+        }
+
+        // Ordered newest-to-oldest to match the reference dropdown behavior
+        final years = <String>[
+          isipertanian[16].tahun.toString(), // tahun n
+          isipertanian[8].tahun.toString(),  // tahun n-1
+          isipertanian[0].tahun.toString(),  // tahun n-2
+        ];
+
+        final pages = <Widget>[
+          const PertanianPanganC(),
+          const PertanianPanganB(),
+          const PertanianPanganA(),
+        ];
+
+        final int safeIndex = _selectedIndex.clamp(0, years.length - 1);
+
+        return Scaffold(
+          backgroundColor: Colors.white,
+          body: Column(
+            children: [
+              Container(
+                width: double.infinity,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  border: Border(bottom: BorderSide(color: Color(0xFFE0E0E0))),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                child: Row(
+                  children: [
+                    const Text(
+                      'Tahun',
+                      style: TextStyle(
+                        color: Color(0xFF212121),
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    DropdownButtonHideUnderline(
+                      child: DropdownButton<int>(
+                        value: safeIndex,
+                        dropdownColor: const Color(0xFFF9F4FA),
+                        elevation: 4,
+                        borderRadius: BorderRadius.circular(4),
+                        iconEnabledColor: const Color(0xFF424242),
+                        style: const TextStyle(
+                          color: Color(0xFF212121),
+                          fontWeight: FontWeight.w400,
+                          fontSize: 13.5,
+                        ),
+                        selectedItemBuilder: (context) => List.generate(
+                          years.length,
+                          (i) => Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              years[i],
+                              style: const TextStyle(
+                                color: Color(0xFF212121),
+                                fontSize: 13.5,
+                              ),
+                            ),
+                          ),
+                        ),
+                        items: List.generate(years.length, (i) {
+                          final isSelected = i == safeIndex;
+                          return DropdownMenuItem<int>(
+                            value: i,
+                            child: Container(
+                              width: 130,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 10,
+                              ),
+                              color: isSelected
+                                  ? const Color(0xFFDCD6DE)
+                                  : Colors.transparent,
+                              child: Text(
+                                years[i],
+                                style: const TextStyle(
+                                  color: Color(0xFF212121),
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
+                        onChanged: (val) {
+                          if (val == null) return;
+                          setState(() => _selectedIndex = val);
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: IndexedStack(
+                  index: safeIndex,
+                  children: pages,
+                ),
+              ),
+            ],
+          ),
+        );
       },
     );
   }

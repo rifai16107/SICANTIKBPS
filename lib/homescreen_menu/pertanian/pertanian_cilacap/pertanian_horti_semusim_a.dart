@@ -1,1939 +1,613 @@
-//ignore_for_file: camel_case_types, prefer_interpolation_to_compose_strings, non_constant_identifier_names
+// ignore_for_file: camel_case_types, non_constant_identifier_names, prefer_interpolation_to_compose_strings
 
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:archive/archive.dart';
+import 'package:bps_cilacap/format_angka.dart';
 import 'package:bps_cilacap/restAPI/repository_pertanian_horti_semusim.dart';
 import 'package:flutter/material.dart';
-import 'package:bps_cilacap/format_angka.dart';
+import 'package:flutter_table_layout/flutter_table_layout.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:share_plus/share_plus.dart';
+
+class _HortiSemusimRow {
+  final String id;
+  final String jenisTanaman;
+  final String satuan;
+  final List<double> values;
+
+  const _HortiSemusimRow({
+    required this.id,
+    required this.jenisTanaman,
+    required this.satuan,
+    required this.values,
+  });
+}
 
 class PertanianHortiSemusimA extends StatefulWidget {
-  const PertanianHortiSemusimA({Key? key}) : super(key: key);
+  const PertanianHortiSemusimA({super.key});
 
   @override
   State<PertanianHortiSemusimA> createState() => _PertanianHortiSemusimAState();
 }
 
-RepositoryPertanianHortiSemusim repositorypertanian =
-    RepositoryPertanianHortiSemusim();
-
 class _PertanianHortiSemusimAState extends State<PertanianHortiSemusimA> {
+  static const Color _bluePrimary = Color(0xFF0D47A1);
+
+  final RepositoryPertanianHortiSemusim _repository =
+      RepositoryPertanianHortiSemusim();
+  late final Future<dynamic> _futureData;
+
+  @override
+  void initState() {
+    super.initState();
+    _futureData = _repository.getData();
+  }
+
+  double _parseDouble(dynamic raw) {
+    final str = (raw ?? '').toString();
+    var s = str.replaceAll('\u00A0', ' ').replaceAll(RegExp(r'\s+'), '').trim();
+    if (s.isEmpty) return 0.0;
+
+    final hasDot = s.contains('.');
+    final hasComma = s.contains(',');
+
+    if (hasDot && hasComma) {
+      final lastDot = s.lastIndexOf('.');
+      final lastComma = s.lastIndexOf(',');
+      if (lastComma > lastDot) {
+        s = s.replaceAll('.', '').replaceAll(',', '.');
+      } else {
+        s = s.replaceAll(',', '');
+      }
+    } else if (hasComma) {
+      final parts = s.split(',');
+      if (parts.length == 2 && parts[1].length <= 3) {
+        s = '${parts[0]}.${parts[1]}';
+      } else {
+        s = s.replaceAll(',', '');
+      }
+    } else if (hasDot) {
+      final parts = s.split('.');
+      if (parts.length > 2 || (parts.length == 2 && parts[1].length == 3)) {
+        s = s.replaceAll('.', '');
+      }
+    }
+
+    s = s.replaceAll(RegExp(r'[^0-9.-]'), '');
+    return double.tryParse(s) ?? 0.0;
+  }
+
+  String _safeSub(String raw, int start, int end, String fallback) {
+    if (raw.length >= end) return raw.substring(start, end);
+    if (raw.length > start) return raw.substring(start);
+    return fallback;
+  }
+
+  // Rows 1–26 (index 0–25)
+  List<_HortiSemusimRow> _buildRows(List items) {
+    if (items.isEmpty) return const [];
+    final slice = items.sublist(0, items.length.clamp(0, 26));
+
+    return List.generate(slice.length, (i) {
+      final item = slice[i];
+      return _HortiSemusimRow(
+        id: 'row_$i',
+        jenisTanaman: '  ${i + 1}. ${item.jenis_tanaman}',
+        satuan: (item.luas_satuan ?? '').toString().trim(),
+        values: [
+          _parseDouble(item.luas_thn1),
+          _parseDouble(item.luas_thn2),
+          _parseDouble(item.luas_thn3),
+        ],
+      );
+    });
+  }
+
+  Uint8List _normalizeExportBytes(
+    dynamic format,
+    Uint8List bytes,
+    String exportedFileName,
+  ) {
+    final name = exportedFileName.toLowerCase();
+    final fmtStr = format.toString().toLowerCase();
+
+    final isWord =
+        name.endsWith('.doc') ||
+        name.endsWith('.docx') ||
+        fmtStr.contains('word') ||
+        fmtStr.contains('doc');
+    final isPdf = name.endsWith('.pdf') || fmtStr.contains('pdf');
+    if (isWord || isPdf) return bytes;
+
+    final isCsv = name.endsWith('.csv') || fmtStr.contains('csv');
+    if (isCsv) {
+      final rawText = utf8.decode(bytes, allowMalformed: true);
+      final numPattern = RegExp(r'(?<![A-Za-z0-9_])-?\d+(?:\.\d+)?');
+      final lines = rawText.split('\n');
+      final cleanedLines = lines.map((line) {
+        if (line.trim().isEmpty) return line;
+        final sep = line.contains(';') && !line.contains(',') ? ';' : ',';
+        final cols = line.split(sep);
+        for (int i = 2; i < cols.length; i++) {
+          cols[i] = cols[i].replaceAllMapped(numPattern, (m) {
+            final parsed = double.tryParse(m.group(0)!);
+            return parsed == null ? m.group(0)! : parsed.toStringAsFixed(2);
+          });
+        }
+        return cols.join(sep);
+      });
+      return Uint8List.fromList(utf8.encode(cleanedLines.join('\n')));
+    }
+
+    final isXlsx = name.endsWith('.xlsx') || fmtStr.contains('xlsx');
+    if (isXlsx) {
+      try {
+        return _forceTwoDecimalsInXlsx(bytes);
+      } catch (_) {
+        return bytes;
+      }
+    }
+
+    return bytes;
+  }
+
+  Uint8List _forceTwoDecimalsInXlsx(Uint8List bytes) {
+    final archive = ZipDecoder().decodeBytes(bytes, verify: false);
+    final output = Archive();
+
+    final decimalFormatCodeRegex = RegExp(r'0\.0+');
+    final numFmtIdAttrRegex = RegExp(r'numFmtId="(0|2|4)"');
+    final cellTagRegex = RegExp(r'<c\b([^>]*)>([\s\S]*?)</c>');
+    final vTagRegex = RegExp(r'(<v[^>]*>)([^<]+)(</v>)');
+    final numberRegex = RegExp(r'^-?\d+(?:\.\d+)?$');
+    final firstTwoColsRegex = RegExp(r'\br="[AB]\d+"');
+
+    for (final file in archive) {
+      if (!file.isFile) {
+        output.addFile(file);
+        continue;
+      }
+
+      final data = file.content as List<int>;
+      final path = file.name;
+
+      if (path == 'xl/styles.xml') {
+        var xml = utf8.decode(data, allowMalformed: true);
+        xml = xml.replaceAllMapped(RegExp(r'formatCode="([^"]*)"'), (m) {
+          final cleaned = m
+              .group(1)!
+              .replaceAll(decimalFormatCodeRegex, '0.00');
+          return 'formatCode="$cleaned"';
+        });
+        xml = xml.replaceAllMapped(numFmtIdAttrRegex, (_) => 'numFmtId="2"');
+        final encoded = utf8.encode(xml);
+        output.addFile(ArchiveFile(path, encoded.length, encoded));
+        continue;
+      }
+
+      if (path.startsWith('xl/worksheets/sheet') && path.endsWith('.xml')) {
+        var xml = utf8.decode(data, allowMalformed: true);
+        xml = xml.replaceAllMapped(cellTagRegex, (match) {
+          final attrs = match.group(1)!;
+          final inner = match.group(2)!;
+          if (firstTwoColsRegex.hasMatch(attrs) ||
+              attrs.contains('t="s"') ||
+              attrs.contains('t="str"') ||
+              attrs.contains('t="inlineStr"')) {
+            return match.group(0)!;
+          }
+
+          final updatedInner = inner.replaceAllMapped(vTagRegex, (vMatch) {
+            final raw = vMatch.group(2)!.trim();
+            if (!numberRegex.hasMatch(raw)) return vMatch.group(0)!;
+            final parsed = double.tryParse(raw);
+            if (parsed == null) return vMatch.group(0)!;
+            return '${vMatch.group(1)}${parsed.toStringAsFixed(2)}${vMatch.group(3)}';
+          });
+
+          return '<c$attrs>$updatedInner</c>';
+        });
+        final encoded = utf8.encode(xml);
+        output.addFile(ArchiveFile(path, encoded.length, encoded));
+        continue;
+      }
+
+      output.addFile(ArchiveFile(path, data.length, data));
+    }
+
+    final zipped = ZipEncoder().encode(output);
+    return zipped == null ? bytes : Uint8List.fromList(zipped);
+  }
+
+  Future<void> _showExportDestinationSheet(
+    BuildContext context,
+    Uint8List bytes,
+    String fileName,
+  ) async {
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade400,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 2,
+                  ),
+                  child: Text(
+                    'Ekspor: $fileName',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                const Divider(),
+                ListTile(
+                  dense: true,
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFE3F2FD),
+                    child: Icon(Icons.download_rounded, color: _bluePrimary),
+                  ),
+                  title: const Text(
+                    'Simpan ke Penyimpanan HP',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text('Simpan langsung ke folder Download'),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _saveToInternalStorage(context, bytes, fileName);
+                  },
+                ),
+                ListTile(
+                  dense: true,
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFE3F2FD),
+                    child: Icon(Icons.share_rounded, color: _bluePrimary),
+                  ),
+                  title: const Text(
+                    'Kirim ke Google Drive, Email, dll.',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text('Bagikan file melalui aplikasi lain'),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _shareToOtherApps(context, bytes, fileName);
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _saveToInternalStorage(
+    BuildContext context,
+    Uint8List bytes,
+    String fileName,
+  ) async {
+    try {
+      Directory? targetDir;
+
+      if (Platform.isAndroid) {
+        final status = await Permission.storage.status;
+        if (!status.isGranted && !status.isPermanentlyDenied) {
+          await Permission.storage.request();
+        }
+
+        final downloadDir = Directory('/storage/emulated/0/Download');
+        if (await downloadDir.exists()) {
+          targetDir = downloadDir;
+        } else {
+          targetDir = await getExternalStorageDirectory();
+        }
+      } else if (Platform.isIOS) {
+        targetDir = await getApplicationDocumentsDirectory();
+      } else {
+        targetDir = await getDownloadsDirectory();
+      }
+
+      if (targetDir == null) {
+        throw Exception('Direktori penyimpanan tidak ditemukan.');
+      }
+
+      final filePath = '${targetDir.path}/$fileName';
+      await File(filePath).writeAsBytes(bytes, flush: true);
+
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('File tersimpan di:\n$filePath'),
+          backgroundColor: _bluePrimary,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal menyimpan file: $e'),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+    }
+  }
+
+  Future<void> _shareToOtherApps(
+    BuildContext context,
+    Uint8List bytes,
+    String fileName,
+  ) async {
+    try {
+      final tempDir = await getTemporaryDirectory();
+      final tempFile = File('${tempDir.path}/$fileName');
+      await tempFile.writeAsBytes(bytes, flush: true);
+
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(tempFile.path)],
+          subject: fileName,
+          text: 'Data $fileName',
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal membagikan file: $e'),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+    }
+  }
+
+  Widget _headerCell(String title) {
+    return Container(
+      height: 44,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Text(
+        title,
+        textAlign: TextAlign.center,
+        maxLines: 3,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          fontWeight: FontWeight.bold,
+          fontSize: 12,
+          color: Colors.white,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final screenHeight =
-        MediaQuery.of(context).size.height -
-        MediaQuery.of(context).padding.top -
-        MediaQuery.of(context).padding.bottom;
-    // ignore: unused_local_variable
     final screenWidth = MediaQuery.of(context).size.width;
+    final tanamanWidth = (screenWidth * 0.48).clamp(180.0, 290.0);
+    final satuanWidth = (screenWidth * 0.28).clamp(100.0, 170.0);
+
     return Scaffold(
       body: FutureBuilder(
-        future: repositorypertanian.getData(),
-        builder: (context, snapshot) {
-          if (snapshot.hasData) {
-            List isipertanian = snapshot.data as List;
-            return ListView.builder(
-              itemCount: 1,
-              itemBuilder: (context, index) {
-                String thn1 = isipertanian[index = 0].tahun.substring(0, 4);
-                String thn2 = isipertanian[index = 0].tahun.substring(5, 9);
-                String thn3 = isipertanian[index = 0].tahun.substring(10, 14);
-
-                String tanaman1 =
-                    "  1. " + isipertanian[index = 0].jenis_tanaman;
-                String tanaman2 =
-                    "  2. " + isipertanian[index = 1].jenis_tanaman;
-                String tanaman3 =
-                    "  3. " + isipertanian[index = 2].jenis_tanaman;
-                String tanaman4 =
-                    "  4. " + isipertanian[index = 3].jenis_tanaman;
-                String tanaman5 =
-                    "  5. " + isipertanian[index = 4].jenis_tanaman;
-                String tanaman6 =
-                    "  6. " + isipertanian[index = 5].jenis_tanaman;
-                String tanaman7 =
-                    "  7. " + isipertanian[index = 6].jenis_tanaman;
-                String tanaman8 =
-                    "  8. " + isipertanian[index = 7].jenis_tanaman;
-                String tanaman9 =
-                    "  9. " + isipertanian[index = 8].jenis_tanaman;
-                String tanaman10 =
-                    "  10. " + isipertanian[index = 9].jenis_tanaman;
-                String tanaman11 =
-                    "  11. " + isipertanian[index = 10].jenis_tanaman;
-                String tanaman12 =
-                    "  12. " + isipertanian[index = 11].jenis_tanaman;
-                String tanaman13 =
-                    "  13. " + isipertanian[index = 12].jenis_tanaman;
-                String tanaman14 =
-                    "  14. " + isipertanian[index = 13].jenis_tanaman;
-                String tanaman15 =
-                    "  15. " + isipertanian[index = 14].jenis_tanaman;
-                String tanaman16 =
-                    "  16. " + isipertanian[index = 15].jenis_tanaman;
-                String tanaman17 =
-                    "  17. " + isipertanian[index = 16].jenis_tanaman;
-                String tanaman18 =
-                    "  18. " + isipertanian[index = 17].jenis_tanaman;
-                String tanaman19 =
-                    "  19. " + isipertanian[index = 18].jenis_tanaman;
-                String tanaman20 =
-                    "  20. " + isipertanian[index = 19].jenis_tanaman;
-                String tanaman21 =
-                    "  21. " + isipertanian[index = 20].jenis_tanaman;
-                String tanaman22 =
-                    "  22. " + isipertanian[index = 21].jenis_tanaman;
-                String tanaman23 =
-                    "  23. " + isipertanian[index = 22].jenis_tanaman;
-                String tanaman24 =
-                    "  24. " + isipertanian[index = 23].jenis_tanaman;
-                String tanaman25 =
-                    "  25. " + isipertanian[index = 24].jenis_tanaman;
-                String tanaman26 =
-                    "  26. " + isipertanian[index = 25].jenis_tanaman;
-
-                String luas_satuan1 = isipertanian[index = 0].luas_satuan;
-                String luas_satuan2 = isipertanian[index = 1].luas_satuan;
-                String luas_satuan3 = isipertanian[index = 2].luas_satuan;
-                String luas_satuan4 = isipertanian[index = 3].luas_satuan;
-                String luas_satuan5 = isipertanian[index = 4].luas_satuan;
-                String luas_satuan6 = isipertanian[index = 5].luas_satuan;
-                String luas_satuan7 = isipertanian[index = 6].luas_satuan;
-                String luas_satuan8 = isipertanian[index = 7].luas_satuan;
-                String luas_satuan9 = isipertanian[index = 8].luas_satuan;
-                String luas_satuan10 = isipertanian[index = 9].luas_satuan;
-                String luas_satuan11 = isipertanian[index = 10].luas_satuan;
-                String luas_satuan12 = isipertanian[index = 11].luas_satuan;
-                String luas_satuan13 = isipertanian[index = 12].luas_satuan;
-                String luas_satuan14 = isipertanian[index = 13].luas_satuan;
-                String luas_satuan15 = isipertanian[index = 14].luas_satuan;
-                String luas_satuan16 = isipertanian[index = 15].luas_satuan;
-                String luas_satuan17 = isipertanian[index = 16].luas_satuan;
-                String luas_satuan18 = isipertanian[index = 17].luas_satuan;
-                String luas_satuan19 = isipertanian[index = 18].luas_satuan;
-                String luas_satuan20 = isipertanian[index = 19].luas_satuan;
-                String luas_satuan21 = isipertanian[index = 20].luas_satuan;
-                String luas_satuan22 = isipertanian[index = 21].luas_satuan;
-                String luas_satuan23 = isipertanian[index = 22].luas_satuan;
-                String luas_satuan24 = isipertanian[index = 23].luas_satuan;
-                String luas_satuan25 = isipertanian[index = 24].luas_satuan;
-                String luas_satuan26 = isipertanian[index = 25].luas_satuan;
-
-                double luas_thn1_1 = double.parse(
-                  isipertanian[index = 0].luas_thn1,
-                );
-                double luas_thn1_2 = double.parse(
-                  isipertanian[index = 1].luas_thn1,
-                );
-                double luas_thn1_3 = double.parse(
-                  isipertanian[index = 2].luas_thn1,
-                );
-                double luas_thn1_4 = double.parse(
-                  isipertanian[index = 3].luas_thn1,
-                );
-                double luas_thn1_5 = double.parse(
-                  isipertanian[index = 4].luas_thn1,
-                );
-                double luas_thn1_6 = double.parse(
-                  isipertanian[index = 5].luas_thn1,
-                );
-                double luas_thn1_7 = double.parse(
-                  isipertanian[index = 6].luas_thn1,
-                );
-                double luas_thn1_8 = double.parse(
-                  isipertanian[index = 7].luas_thn1,
-                );
-                double luas_thn1_9 = double.parse(
-                  isipertanian[index = 8].luas_thn1,
-                );
-                double luas_thn1_10 = double.parse(
-                  isipertanian[index = 9].luas_thn1,
-                );
-                double luas_thn1_11 = double.parse(
-                  isipertanian[index = 10].luas_thn1,
-                );
-                double luas_thn1_12 = double.parse(
-                  isipertanian[index = 11].luas_thn1,
-                );
-                double luas_thn1_13 = double.parse(
-                  isipertanian[index = 12].luas_thn1,
-                );
-                double luas_thn1_14 = double.parse(
-                  isipertanian[index = 13].luas_thn1,
-                );
-                double luas_thn1_15 = double.parse(
-                  isipertanian[index = 14].luas_thn1,
-                );
-                double luas_thn1_16 = double.parse(
-                  isipertanian[index = 15].luas_thn1,
-                );
-                double luas_thn1_17 = double.parse(
-                  isipertanian[index = 16].luas_thn1,
-                );
-                double luas_thn1_18 = double.parse(
-                  isipertanian[index = 17].luas_thn1,
-                );
-                double luas_thn1_19 = double.parse(
-                  isipertanian[index = 18].luas_thn1,
-                );
-                double luas_thn1_20 = double.parse(
-                  isipertanian[index = 19].luas_thn1,
-                );
-                double luas_thn1_21 = double.parse(
-                  isipertanian[index = 20].luas_thn1,
-                );
-                double luas_thn1_22 = double.parse(
-                  isipertanian[index = 21].luas_thn1,
-                );
-                double luas_thn1_23 = double.parse(
-                  isipertanian[index = 22].luas_thn1,
-                );
-                double luas_thn1_24 = double.parse(
-                  isipertanian[index = 23].luas_thn1,
-                );
-                double luas_thn1_25 = double.parse(
-                  isipertanian[index = 24].luas_thn1,
-                );
-                double luas_thn1_26 = double.parse(
-                  isipertanian[index = 25].luas_thn1,
-                );
-
-                double luas_thn2_1 = double.parse(
-                  isipertanian[index = 0].luas_thn2,
-                );
-                double luas_thn2_2 = double.parse(
-                  isipertanian[index = 1].luas_thn2,
-                );
-                double luas_thn2_3 = double.parse(
-                  isipertanian[index = 2].luas_thn2,
-                );
-                double luas_thn2_4 = double.parse(
-                  isipertanian[index = 3].luas_thn2,
-                );
-                double luas_thn2_5 = double.parse(
-                  isipertanian[index = 4].luas_thn2,
-                );
-                double luas_thn2_6 = double.parse(
-                  isipertanian[index = 5].luas_thn2,
-                );
-                double luas_thn2_7 = double.parse(
-                  isipertanian[index = 6].luas_thn2,
-                );
-                double luas_thn2_8 = double.parse(
-                  isipertanian[index = 7].luas_thn2,
-                );
-                double luas_thn2_9 = double.parse(
-                  isipertanian[index = 8].luas_thn2,
-                );
-                double luas_thn2_10 = double.parse(
-                  isipertanian[index = 9].luas_thn2,
-                );
-                double luas_thn2_11 = double.parse(
-                  isipertanian[index = 10].luas_thn2,
-                );
-                double luas_thn2_12 = double.parse(
-                  isipertanian[index = 11].luas_thn2,
-                );
-                double luas_thn2_13 = double.parse(
-                  isipertanian[index = 12].luas_thn2,
-                );
-                double luas_thn2_14 = double.parse(
-                  isipertanian[index = 13].luas_thn2,
-                );
-                double luas_thn2_15 = double.parse(
-                  isipertanian[index = 14].luas_thn2,
-                );
-                double luas_thn2_16 = double.parse(
-                  isipertanian[index = 15].luas_thn2,
-                );
-                double luas_thn2_17 = double.parse(
-                  isipertanian[index = 16].luas_thn2,
-                );
-                double luas_thn2_18 = double.parse(
-                  isipertanian[index = 17].luas_thn2,
-                );
-                double luas_thn2_19 = double.parse(
-                  isipertanian[index = 18].luas_thn2,
-                );
-                double luas_thn2_20 = double.parse(
-                  isipertanian[index = 19].luas_thn2,
-                );
-                double luas_thn2_21 = double.parse(
-                  isipertanian[index = 20].luas_thn2,
-                );
-                double luas_thn2_22 = double.parse(
-                  isipertanian[index = 21].luas_thn2,
-                );
-                double luas_thn2_23 = double.parse(
-                  isipertanian[index = 22].luas_thn2,
-                );
-                double luas_thn2_24 = double.parse(
-                  isipertanian[index = 23].luas_thn2,
-                );
-                double luas_thn2_25 = double.parse(
-                  isipertanian[index = 24].luas_thn2,
-                );
-                double luas_thn2_26 = double.parse(
-                  isipertanian[index = 25].luas_thn2,
-                );
-
-                double luas_thn3_1 = double.parse(
-                  isipertanian[index = 0].luas_thn3,
-                );
-                double luas_thn3_2 = double.parse(
-                  isipertanian[index = 1].luas_thn3,
-                );
-                double luas_thn3_3 = double.parse(
-                  isipertanian[index = 2].luas_thn3,
-                );
-                double luas_thn3_4 = double.parse(
-                  isipertanian[index = 3].luas_thn3,
-                );
-                double luas_thn3_5 = double.parse(
-                  isipertanian[index = 4].luas_thn3,
-                );
-                double luas_thn3_6 = double.parse(
-                  isipertanian[index = 5].luas_thn3,
-                );
-                double luas_thn3_7 = double.parse(
-                  isipertanian[index = 6].luas_thn3,
-                );
-                double luas_thn3_8 = double.parse(
-                  isipertanian[index = 7].luas_thn3,
-                );
-                double luas_thn3_9 = double.parse(
-                  isipertanian[index = 8].luas_thn3,
-                );
-                double luas_thn3_10 = double.parse(
-                  isipertanian[index = 9].luas_thn3,
-                );
-                double luas_thn3_11 = double.parse(
-                  isipertanian[index = 10].luas_thn3,
-                );
-                double luas_thn3_12 = double.parse(
-                  isipertanian[index = 11].luas_thn3,
-                );
-                double luas_thn3_13 = double.parse(
-                  isipertanian[index = 12].luas_thn3,
-                );
-                double luas_thn3_14 = double.parse(
-                  isipertanian[index = 13].luas_thn3,
-                );
-                double luas_thn3_15 = double.parse(
-                  isipertanian[index = 14].luas_thn3,
-                );
-                double luas_thn3_16 = double.parse(
-                  isipertanian[index = 15].luas_thn3,
-                );
-                double luas_thn3_17 = double.parse(
-                  isipertanian[index = 16].luas_thn3,
-                );
-                double luas_thn3_18 = double.parse(
-                  isipertanian[index = 17].luas_thn3,
-                );
-                double luas_thn3_19 = double.parse(
-                  isipertanian[index = 18].luas_thn3,
-                );
-                double luas_thn3_20 = double.parse(
-                  isipertanian[index = 19].luas_thn3,
-                );
-                double luas_thn3_21 = double.parse(
-                  isipertanian[index = 20].luas_thn3,
-                );
-                double luas_thn3_22 = double.parse(
-                  isipertanian[index = 21].luas_thn3,
-                );
-                double luas_thn3_23 = double.parse(
-                  isipertanian[index = 22].luas_thn3,
-                );
-                double luas_thn3_24 = double.parse(
-                  isipertanian[index = 23].luas_thn3,
-                );
-                double luas_thn3_25 = double.parse(
-                  isipertanian[index = 24].luas_thn3,
-                );
-                double luas_thn3_26 = double.parse(
-                  isipertanian[index = 25].luas_thn3,
-                );
-
-                return Container(
-                  padding: const EdgeInsets.all(2),
-                  child: Column(
-                    children: [
-                      SizedBox(
-                        child: Column(
-                          children: [
-                            Row(
-                              children: [
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 4,
-                                  child: Container(
-                                    height: screenHeight * 0.065,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 2,
-                                      vertical: 5,
-                                    ),
-                                    color: Colors.orange,
-                                    child: const Center(
-                                      child: Text(
-                                        "Jenis Tanaman",
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    height: screenHeight * 0.065,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 2,
-                                      vertical: 5,
-                                    ),
-                                    color: Colors.orange,
-                                    child: const Center(
-                                      child: Text(
-                                        "Satuan",
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    height: screenHeight * 0.065,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 2,
-                                      vertical: 5,
-                                    ),
-                                    color: Colors.orange,
-                                    child: Center(
-                                      child: Text(
-                                        thn1,
-                                        textAlign: TextAlign.center,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    height: screenHeight * 0.065,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 2,
-                                      vertical: 5,
-                                    ),
-                                    color: Colors.orange,
-                                    child: Center(
-                                      child: Text(
-                                        thn2,
-                                        textAlign: TextAlign.center,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Flexible(
-                                  fit: FlexFit.tight,
-                                  flex: 2,
-                                  child: Container(
-                                    height: screenHeight * 0.065,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 2,
-                                      vertical: 5,
-                                    ),
-                                    color: Colors.orange,
-                                    child: Center(
-                                      child: Text(
-                                        thn3,
-                                        textAlign: TextAlign.center,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-
-                            // Bawang daun
-                            Container(
-                              height: screenHeight * 0.035,
-                              color: Colors.transparent,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 3,
-                                      ),
-                                      child: Text(
-                                        tanaman1,
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 1,
-                                    child: Text(
-                                      luas_satuan1,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn1_1, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn2_1, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn3_1, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //bawang merah
-                            Container(
-                              height: screenHeight * 0.035,
-                              color: const Color.fromARGB(255, 238, 221, 189),
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 3,
-                                      ),
-                                      child: Text(
-                                        tanaman2,
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 1,
-                                    child: Text(
-                                      luas_satuan2,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn1_2, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn2_2, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn3_2, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //bawang putih
-                            Container(
-                              height: screenHeight * 0.035,
-                              color: Colors.transparent,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 3,
-                                      ),
-                                      child: Text(
-                                        tanaman3,
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 1,
-                                    child: Text(
-                                      luas_satuan3,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn1_3, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn2_3, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn3_3, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //Bayam
-                            Container(
-                              height: screenHeight * 0.035,
-                              color: const Color.fromARGB(255, 238, 221, 189),
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 3,
-                                      ),
-                                      child: Text(
-                                        tanaman4,
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 1,
-                                    child: Text(
-                                      luas_satuan4,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn1_4, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn2_4, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn3_4, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //Blewah
-                            Container(
-                              height: screenHeight * 0.035,
-                              color: Colors.transparent,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 3,
-                                      ),
-                                      child: Text(
-                                        tanaman5,
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 1,
-                                    child: Text(
-                                      luas_satuan5,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn1_5, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn2_5, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn3_5, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //Buncis
-                            Container(
-                              height: screenHeight * 0.035,
-                              color: const Color.fromARGB(255, 238, 221, 189),
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 3,
-                                      ),
-                                      child: Text(
-                                        tanaman6,
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 1,
-                                    child: Text(
-                                      luas_satuan6,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn1_6, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn2_6, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn3_6, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //cabai besar
-                            Container(
-                              height: screenHeight * 0.035,
-                              color: Colors.transparent,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 3,
-                                      ),
-                                      child: Text(
-                                        tanaman7,
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 1,
-                                    child: Text(
-                                      luas_satuan7,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn1_7, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn2_7, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn3_7, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            // Cabai rawit
-                            Container(
-                              height: screenHeight * 0.035,
-                              color: const Color.fromARGB(255, 238, 221, 189),
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 3,
-                                      ),
-                                      child: Text(
-                                        tanaman8,
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 1,
-                                    child: Text(
-                                      luas_satuan8,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn1_8, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn2_8, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn3_8, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //Jamur
-                            Container(
-                              height: screenHeight * 0.035,
-                              color: Colors.transparent,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 3,
-                                      ),
-                                      child: Text(
-                                        tanaman9,
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 1,
-                                    child: Text(
-                                      luas_satuan9,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn1_9, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn2_9, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn3_9, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //Kacang merah
-                            Container(
-                              height: screenHeight * 0.035,
-                              color: const Color.fromARGB(255, 238, 221, 189),
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 3,
-                                      ),
-                                      child: Text(
-                                        tanaman10,
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 1,
-                                    child: Text(
-                                      luas_satuan10,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn1_10, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn2_10, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn3_10, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //kacang panjang
-                            Container(
-                              height: screenHeight * 0.035,
-                              color: Colors.transparent,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 3,
-                                      ),
-                                      child: Text(
-                                        tanaman11,
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 1,
-                                    child: Text(
-                                      luas_satuan11,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn1_11, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn2_11, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn3_11, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //kangkung
-                            Container(
-                              height: screenHeight * 0.035,
-                              color: const Color.fromARGB(255, 238, 221, 189),
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 3,
-                                      ),
-                                      child: Text(
-                                        tanaman12,
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 1,
-                                    child: Text(
-                                      luas_satuan12,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn1_12, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn2_12, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn3_12, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            // 13 kembang kol
-                            Container(
-                              height: screenHeight * 0.035,
-                              color: Colors.transparent,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 3,
-                                      ),
-                                      child: Text(
-                                        tanaman13,
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 1,
-                                    child: Text(
-                                      luas_satuan13,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn1_13, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn2_13, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn3_13, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //14 kentang
-                            Container(
-                              height: screenHeight * 0.035,
-                              color: const Color.fromARGB(255, 238, 221, 189),
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 3,
-                                      ),
-                                      child: Text(
-                                        tanaman14,
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 1,
-                                    child: Text(
-                                      luas_satuan14,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn1_14, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn2_14, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn3_14, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //15 ketimun
-                            Container(
-                              height: screenHeight * 0.035,
-                              color: Colors.transparent,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 3,
-                                      ),
-                                      child: Text(
-                                        tanaman15,
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 1,
-                                    child: Text(
-                                      luas_satuan15,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn1_15, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn2_15, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn3_15, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            // 16 Kubis
-                            Container(
-                              height: screenHeight * 0.035,
-                              color: const Color.fromARGB(255, 238, 221, 189),
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 3,
-                                      ),
-                                      child: Text(
-                                        tanaman16,
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 1,
-                                    child: Text(
-                                      luas_satuan16,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn1_16, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn2_16, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn3_16, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //17 Labu siam
-                            Container(
-                              height: screenHeight * 0.035,
-                              color: Colors.transparent,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 3,
-                                      ),
-                                      child: Text(
-                                        tanaman17,
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 1,
-                                    child: Text(
-                                      luas_satuan17,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn1_17, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn2_17, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn3_17, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //18 Lobak
-                            Container(
-                              height: screenHeight * 0.035,
-                              color: const Color.fromARGB(255, 238, 221, 189),
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 3,
-                                      ),
-                                      child: Text(
-                                        tanaman18,
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 1,
-                                    child: Text(
-                                      luas_satuan18,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn1_18, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn2_18, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn3_18, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //19 Melon
-                            Container(
-                              height: screenHeight * 0.035,
-                              color: Colors.transparent,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 3,
-                                      ),
-                                      child: Text(
-                                        tanaman19,
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 1,
-                                    child: Text(
-                                      luas_satuan19,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn1_19, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn2_19, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn3_19, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //20 Paprika
-                            Container(
-                              height: screenHeight * 0.035,
-                              color: const Color.fromARGB(255, 238, 221, 189),
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 3,
-                                      ),
-                                      child: Text(
-                                        tanaman20,
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 1,
-                                    child: Text(
-                                      luas_satuan20,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn1_20, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn2_20, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn3_20, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //21 Petsai/sawi
-                            Container(
-                              height: screenHeight * 0.035,
-                              color: Colors.transparent,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 3,
-                                      ),
-                                      child: Text(
-                                        tanaman21,
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 1,
-                                    child: Text(
-                                      luas_satuan21,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn1_21, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn2_21, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn3_21, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //22 Semangka
-                            Container(
-                              height: screenHeight * 0.035,
-                              color: const Color.fromARGB(255, 238, 221, 189),
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 3,
-                                      ),
-                                      child: Text(
-                                        tanaman22,
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 1,
-                                    child: Text(
-                                      luas_satuan22,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn1_22, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn2_22, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn3_22, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //23 Stroberi
-                            Container(
-                              height: screenHeight * 0.035,
-                              color: Colors.transparent,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 3,
-                                      ),
-                                      child: Text(
-                                        tanaman23,
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 1,
-                                    child: Text(
-                                      luas_satuan23,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn1_23, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn2_23, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn3_23, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //24 terung
-                            Container(
-                              height: screenHeight * 0.035,
-                              color: const Color.fromARGB(255, 238, 221, 189),
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 3,
-                                      ),
-                                      child: Text(
-                                        tanaman24,
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 1,
-                                    child: Text(
-                                      luas_satuan24,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn1_24, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn2_24, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn3_24, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //25 Tomat
-                            Container(
-                              height: screenHeight * 0.03,
-                              color: Colors.transparent,
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 3,
-                                      ),
-                                      child: Text(
-                                        tanaman25,
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 1,
-                                    child: Text(
-                                      luas_satuan25,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn1_25, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn2_25, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn3_25, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            //26 Wortel
-                            Container(
-                              height: screenHeight * 0.035,
-                              color: const Color.fromARGB(255, 238, 221, 189),
-                              child: Row(
-                                children: [
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 4,
-                                    child: Container(
-                                      margin: const EdgeInsets.symmetric(
-                                        vertical: 3,
-                                      ),
-                                      child: Text(
-                                        tanaman26,
-                                        textAlign: TextAlign.left,
-                                      ),
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 1,
-                                    child: Text(
-                                      luas_satuan26,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn1_26, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn2_26, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                  Flexible(
-                                    fit: FlexFit.tight,
-                                    flex: 2,
-                                    child: Text(
-                                      Format.convertTo(luas_thn3_26, 0),
-                                      textAlign: TextAlign.right,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            const Divider(thickness: 2),
-
-                            Container(
-                              alignment: Alignment.centerLeft,
-                              padding: const EdgeInsets.only(top: 4, left: 4),
-                              child: const Text(
-                                " Sumber Data : BPS, Statistik Pertanian Hortikultura SPH-SBS",
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.normal,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            );
-          }
-          if (snapshot.hasError) {
-            return const Text('Database Error');
-          } else {
+        future: _futureData,
+        builder: (scaffoldContext, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting &&
+              !snapshot.hasData) {
             return const Center(
               child: CircularProgressIndicator(strokeWidth: 3),
             );
           }
+
+          if (snapshot.hasError) {
+            return const Center(child: Text('Database Error'));
+          }
+
+          final allItems = snapshot.data as List? ?? const [];
+          if (allItems.isEmpty) {
+            return const Center(child: Text('Data tidak tersedia.'));
+          }
+
+          final rawTahun = (allItems[0].tahun ?? '').toString();
+          final thn1 = _safeSub(rawTahun, 0, 4, 'Thn 1');
+          final thn2 = _safeSub(rawTahun, 5, 9, 'Thn 2');
+          final thn3 = _safeSub(rawTahun, 10, 14, 'Thn 3');
+
+          final year1Clean = thn1.replaceAll(RegExp(r'[^0-9]'), '');
+          final year3Clean = thn3.replaceAll(RegExp(r'[^0-9]'), '');
+          final yearRange = (year1Clean.isNotEmpty && year3Clean.isNotEmpty)
+              ? '${year1Clean}_$year3Clean'
+              : (year3Clean.isNotEmpty ? year3Clean : year1Clean);
+
+          final exportFileName = yearRange.isNotEmpty
+              ? 'luaspanen_pertanian_horti_semusim_$yearRange'
+              : 'luaspanen_pertanian_horti_semusim';
+
+          final rows = _buildRows(allItems);
+
+          final colHeaders = [thn1, thn2, thn3];
+          final yearWidths = [
+            (screenWidth * 0.24).clamp(90.0, 160.0),
+            (screenWidth * 0.24).clamp(90.0, 160.0),
+            (screenWidth * 0.24).clamp(90.0, 160.0),
+          ];
+
+          final columns = <AdaptiveTableColumn<_HortiSemusimRow>>[
+            AdaptiveTableColumn<_HortiSemusimRow>(
+              id: 'jenis_tanaman',
+              title: 'Jenis Tanaman',
+              width: tanamanWidth,
+              pin: ColumnPin.start,
+              alignment: TableColumnAlignment.center,
+              headerBuilder: (_) => _headerCell('Jenis Tanaman'),
+              cellBuilder: (_, row) => Container(
+                alignment: Alignment.centerLeft,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Text(
+                  row.jenisTanaman,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.normal,
+                    fontSize: 12,
+                    color: Color.fromARGB(255, 17, 17, 17),
+                  ),
+                ),
+              ),
+            ),
+            AdaptiveTableColumn<_HortiSemusimRow>(
+              id: 'satuan',
+              title: 'Satuan',
+              width: satuanWidth,
+              alignment: TableColumnAlignment.center,
+              headerBuilder: (_) => _headerCell('Satuan'),
+              cellBuilder: (_, row) => Container(
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                child: Text(
+                  row.satuan,
+                  textAlign: TextAlign.center,
+                  softWrap: true,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.normal,
+                    fontSize: 12,
+                    color: Color.fromARGB(255, 17, 17, 17),
+                  ),
+                ),
+              ),
+            ),
+            for (int i = 0; i < colHeaders.length; i++)
+              AdaptiveTableColumn<_HortiSemusimRow>(
+                id: 'col_$i',
+                title: colHeaders[i],
+                width: yearWidths[i],
+                alignment: TableColumnAlignment.end,
+                headerBuilder: (_) => _headerCell(colHeaders[i]),
+                valueFormatter: (v) => Format.convertTo((v as double?) ?? 0.0, 0),
+                cellBuilder: (_, row) => Container(
+                  alignment: Alignment.centerRight,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Text(
+                    Format.convertTo(row.values[i], 0),
+                    textAlign: TextAlign.right,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.normal,
+                      fontSize: 12.0,
+                      color: Color.fromARGB(255, 17, 17, 17),
+                    ),
+                  ),
+                ),
+              ),
+          ];
+
+          final valueProviders = <String, Object? Function(_HortiSemusimRow)>{
+            'jenis_tanaman': (r) => r.jenisTanaman,
+            'satuan': (r) => r.satuan,
+            for (int i = 0; i < colHeaders.length; i++)
+              'col_$i': (r) => r.values[i],
+          };
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: PopupMenuTheme(
+                  data: const PopupMenuThemeData(menuPadding: EdgeInsets.zero),
+                  child: AdaptiveTableLayout<_HortiSemusimRow>(
+                    key: ValueKey(exportFileName),
+                    items: rows,
+                    rowKey: (row) => row.id,
+                    layoutMode: TableLayoutMode.table,
+                    fillHeight: true,
+                    showPagination: false,
+                    showSelection: false,
+                    showSearch: false,
+                    showPrint: false,
+                    showExport: true,
+                    density: TableDensity.compact,
+                    exportOptions: TableExportOptions(
+                      fileName: exportFileName,
+                      includeTotals: false,
+                      onExport: (format, bytes, exportedFileName) async {
+                        final normalizedBytes = _normalizeExportBytes(
+                          format,
+                          bytes,
+                          exportedFileName,
+                        );
+                        await _showExportDestinationSheet(
+                          scaffoldContext,
+                          normalizedBytes,
+                          exportedFileName,
+                        );
+                      },
+                    ),
+                    theme: AdaptiveTableTheme.light(
+                      scaffoldContext,
+                      accentColor: _bluePrimary,
+                    ).copyWith(
+                      cardMargin: EdgeInsets.zero,
+                      headerBackgroundColor: _bluePrimary,
+                      headerTextStyle: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12.5,
+                        color: Colors.white,
+                      ),
+                      rowBackgroundColor: const Color(0xFFF5FAFF),
+                      alternateRowBackgroundColor: const Color(0xFFE3F2FD),
+                      useAlternateRows: true,
+                    ),
+                    columns: columns,
+                    valueProviders: valueProviders,
+                  ),
+                ),
+              ),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(12, 6, 12, 20),
+                decoration: const BoxDecoration(
+                  color: Color(0xFFF5FAFF),
+                  border: Border(
+                    top: BorderSide(color: Color(0xFF90CAF9), width: 1),
+                  ),
+                ),
+                child: const Text(
+                  'Sumber Data : BPS, Statistik Pertanian Hortikultura SPH-SBS',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.normal,
+                  ),
+                ),
+              ),
+            ],
+          );
         },
       ),
     );
